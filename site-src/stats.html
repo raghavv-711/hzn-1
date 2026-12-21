@@ -156,7 +156,7 @@ body:not(.settled) .chart path.ar{opacity:0;animation:fade .9s .5s ease forwards
     <section aria-labelledby="h-method">
       <div class="sec-head"><h2 id="h-method">How it's <em>measured.</em></h2></div>
       <div class="cols">
-        <div>__SK_receivers__<h3>Flights</h3><p>From the OpenSky Network's ground receivers. A snapshot arrives about twice a day; the top of the page says how old it is.</p></div>
+        <div>__SK_receivers__<h3>Flights</h3><p>From the OpenSky Network's ground receivers. A new snapshot arrives about once an hour; the top of the page says how old it is.</p></div>
         <div>__SK_cloud__<h3>Fuel and CO₂</h3><p>The Fuel Horizon model, about 5% off on published figures. Each kg of fuel makes 3.16 kg of CO₂, or about 3.84 kg counting how it was made (ICAO CORSIA's 89 g/MJ).</p>
           <div class="go"><a href="../model/">See the accuracy check</a></div></div>
         <div>__SK_ocean__<h3>What's missing</h3><p>Flights the network can't see, mostly over Africa and the oceans. Types with no model count as planes, not fuel.</p></div>
@@ -283,7 +283,7 @@ function render(){
   const co2=S.burn*CO2/1000;
   // say when the snapshot was taken and how old it is; anything over a day old is flagged
   $('lede').innerHTML='Recorded <strong>'+when(S.t,{weekday:'long',month:'long',day:'numeric',hour:'numeric',minute:'2-digit',timeZoneName:'short'})+'</strong>, '+
-    ((Date.now()/1000-S.t)/3600>24?'<strong class="late">'+age(S.t)+'</strong>. The refresh is running behind, so these numbers are older than usual.':age(S.t)+'. A new snapshot usually arrives about twice a day.');
+    ((Date.now()/1000-S.t)/3600>24?'<strong class="late">'+age(S.t)+'</strong>. The refresh is running behind, so these numbers are older than usual.':age(S.t)+'. A new snapshot usually arrives about once an hour.');
   const hist=S.history.length?S.history:[[S.t,S.n,S.burn,S.modelled]];
   // headline tiles: the number counts up the first time, with a small line of its last 24 hours underneath
   const T=[[S.n,'','Planes in the air',h=>h[1]],[S.burn/1000,'t','Jet fuel burned per hour (modelled flights)',h=>h[2]/1000],
