@@ -288,3 +288,29 @@ html.touring{overflow:hidden}
 }
 @media (max-width:440px){.tour-h span{display:none}}
 @media (prefers-reduced-motion:reduce){.tour[open],.tour[open] .tour-in,.tour.at-end .tour-end{animation:none}.tour .tour-scene,.tour .tour-scene .tour-cap>*{transition:none!important;translate:none}}
+
+/* ---------- photo backdrops: a blurred, night-graded photo behind a page's opening words ----------
+   <div class="bd bd-NAME" aria-hidden="true"></div> as the first child of a section with .has-bd. The photos are made
+   by tools/make_backdrops.py (public-domain NASA photos, credited on the About page). The photo fills the section's top
+   (--bd-h, default all of it) and dissolves into the night below, so nothing ends on an edge; a scrim on the words' side
+   (--bd-side, --bd-scrim, --bd-reach) and on phones an even dimming (--bd-dim) keep them readable. */
+:where(.has-bd){position:relative}
+.has-bd{isolation:isolate;--bd-ink-2:#d3d8de}
+/* the grey second colour is too faint over a photo, so lead lines go almost white, with a soft shadow */
+.has-bd>.wrap>.lede,.has-bd>.wrap>.sub{color:var(--bd-ink-2);text-shadow:0 1px 16px rgba(11,13,16,.55)}
+.bd{position:absolute;inset:0 0 auto;height:var(--bd-h,100%);z-index:-1;pointer-events:none;overflow:hidden;border-radius:inherit}
+.bd::before{content:"";position:absolute;inset:0;background:var(--bd-img) var(--bd-pos,50% 50%)/cover no-repeat}
+.bd::after{content:"";position:absolute;inset:0;background:
+  linear-gradient(rgba(11,13,16,var(--bd-dim,0)),rgba(11,13,16,var(--bd-dim,0))),
+  linear-gradient(var(--bd-side,to right),rgba(11,13,16,var(--bd-scrim,.5)),rgba(11,13,16,0) var(--bd-reach,70%)),
+  linear-gradient(to bottom,rgba(11,13,16,var(--bd-top,.3)),rgba(11,13,16,.08) 26%,rgba(11,13,16,.18) 55%,rgba(11,13,16,.72) 82%,var(--ground))}
+@media (prefers-reduced-motion:no-preference){
+  .bd::before{animation:bd-in 2.4s var(--ease-out) both}
+}
+@keyframes bd-in{from{opacity:0;transform:scale(1.08)}to{opacity:1;transform:none}}
+.bd-about{--bd-img:url(bd/about.webp);--bd-pos:50% 40%;--bd-scrim:.84;--bd-reach:95%}
+.bd-how{--bd-img:url(bd/how.webp);--bd-pos:70% 55%;--bd-scrim:.8;--bd-reach:85%}
+.bd-chip{--bd-img:url(bd/chip.webp);--bd-pos:50% 50%}
+.bd-end{--bd-img:url(bd/end.webp);--bd-pos:50% 38%}
+/* on phones the words cover most of the photo, so it is dimmed all over */
+@media (max-width:760px){.bd{--bd-dim:.28}.bd-about{--bd-pos:72% 30%}.bd-how{--bd-pos:78% 50%}.bd-end{--bd-pos:40% 38%}}

@@ -3,7 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="../assets/site.css?v=0891d403f9">
+<link rel="stylesheet" href="../assets/site.css?v=aae249219f">
 <link rel="stylesheet" href="../assets/pages.css?v=db42d93c9b">
 <script src="../assets/analytics.js?v=d8e57b82e5" defer></script>
 <script src="../assets/sitenav.js?v=43473671c5" defer></script>
@@ -29,6 +29,7 @@
    glance; five things to keep in mind; names, sources and credit. Sketches and stamps are in assets/site.css, the
    shared page look in assets/pages.css. */
 .hero h1{max-width:12em}
+.hero{--bd-h:clamp(560px,78vh,760px)}
 .rows{display:flex;flex-direction:column;gap:clamp(56px,7vw,96px);margin-top:clamp(56px,7vw,96px)}
 .row-head{display:flex;align-items:center;gap:16px;margin-bottom:clamp(24px,3vw,40px);padding-bottom:16px;border-bottom:1px solid var(--rule)}
 .row-head h2{font:400 clamp(26px,2.4vw,34px)/1.1 var(--f-display);letter-spacing:-.01em}
@@ -82,7 +83,7 @@
 </header>
 <!-- /site header -->
 <main>
-  <div class="hero night"><div class="wrap">
+  <div class="hero night has-bd"><div class="bd bd-about" aria-hidden="true"></div><div class="wrap">
     
     <h1 class="display">What this is,<br> <em class="scrib">in two drawings.<svg class="sk sk-underline" viewBox="0 0 300 24" stroke-width="2.2" preserveAspectRatio="none" aria-hidden="true" focusable="false"><g class="sk-g ul" style="--k:0"><path class="c-hi" d="M4 13 C17 13,53 10,80 10 C108 10,133 13,169 12 C206 12,276 7,297 7" stroke-width="3" pathLength="1"/><path class="c-hi" d="M3 15 C15 14,52 9,79 9 C107 8,132 14,169 13 C205 13,276 8,297 7" stroke-width="3" pathLength="1"/><path class="c-hi" d="M29 20 C47 19,101 14,140 14 C178 13,239 16,259 16" stroke-width="2.4" pathLength="1"/><path class="c-hi" d="M31 19 C49 19,100 16,139 15 C177 14,240 14,261 14" stroke-width="2.4" pathLength="1"/></g></svg></em></h1>
     <p class="lede">Flight trackers show where planes are. Fuel Horizon estimates how much fuel each one has left.</p>
@@ -158,6 +159,7 @@
             <li>Published fuel figures: <a href="https://en.wikipedia.org/wiki/Fuel_economy_in_aircraft" target="_blank" rel="noopener">Wikipedia, “Fuel economy in aircraft”</a></li>
             <li>Imagery and coastlines: NASA Visible Earth and Black Marble, EOxCloudless, Natural Earth</li>
             <li>Chip layout: SkyWater SKY130, LibreLane and Tiny Tapeout</li>
+            <li>Blurred photos behind page openings, all NASA: <a href="https://images.nasa.gov/details/ED11-0211-06" target="_blank" rel="noopener">SOFIA at sunset</a> (Carla Thomas), <a href="https://images.nasa.gov/details/PIA26150" target="_blank" rel="noopener">a Goldstone antenna</a> (JPL-Caltech), <a href="https://images.nasa.gov/details/GRC-2015-C-00595" target="_blank" rel="noopener">a silicon carbide chip</a> (Glenn), <a href="https://images.nasa.gov/details/ARC-1989-AC89-0114-592" target="_blank" rel="noopener">a DC-8 wing over polar clouds</a> (Eric James)</li>
           </ul></div>
         <div><h3>Made by</h3>
           <p>Raghav Vijayapal. Site and fuel model: <a href="https://github.com/raghavv-711/hzn-1" target="_blank" rel="noopener">raghavv-711/hzn-1</a>. Chip block: <a href="https://github.com/raghavv-711/hzn-1-silicon" target="_blank" rel="noopener">raghavv-711/hzn-1-silicon</a>.</p></div>
