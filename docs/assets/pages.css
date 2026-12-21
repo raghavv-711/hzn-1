@@ -31,8 +31,12 @@ h1,h2,h3{margin:0;text-wrap:balance}
 .lede strong,.lede b{color:var(--ink);font-weight:500}
 .lede a{color:var(--ink)}
 /* what this page is: running, built, a concept or an idea */
-.state{display:inline-flex;align-items:center;margin:0 0 22px;font:500 14px/1.2 var(--f-sans);color:var(--ink-2);
-  border:1px solid var(--rule-2);border-radius:6px;padding:7px 10px}
+.state{display:inline-flex;align-items:center;margin:0 0 26px;font:600 22px/1 var(--f-hand);color:var(--sk-hi);
+  border:2px solid currentColor;border-radius:7px 9px 6px 10px;padding:4px 11px 6px;transform:rotate(-2deg);transform-origin:left center}
+.state.built{color:var(--sk-mid)}.state.concept{color:var(--sk-violet)}.state.idea{color:var(--sk-faint)}
+/* a drawn row of steps under the opening (see .flow in site.css) */
+.hero .flow{margin-top:clamp(48px,6vw,88px)}
+.sheet .flow small,.band .flow small{color:var(--muted)}
 .hero .subnav{margin-bottom:clamp(28px,4vw,48px)}
 
 /* a row of headline figures: a rule, a serif number, a plain label */
@@ -66,6 +70,7 @@ h3{font:600 17px/1.3 var(--f-sans)}
 .cols h3{font-size:19px;margin-bottom:12px}
 .cols p{color:var(--muted);max-width:30em}
 .cols p+p{margin-top:12px}
+.cols .sk{width:min(100%,130px);margin:0 0 14px -6px}
 @media (max-width:860px){.cols{grid-template-columns:minmax(0,1fr)}}
 /* text links that lead somewhere */
 .go{display:flex;flex-wrap:wrap;gap:6px 20px;margin-top:18px}

@@ -3,6 +3,7 @@
 //  - groups marked [data-stagger] come in one item after another, with a slight spring;
 //  - the page's own headings and blocks (lead paragraphs, figures, columns, rows, panels) ease up the first time
 //    they are scrolled to, the ones that arrive together one after another; nothing needs marking for this;
+//  - hand-drawn sketches (<svg class="sk">) draw themselves in, a row of them (.flow) one step after another;
 //  - a section marked [data-recede] sinks back a little as the sheet after it slides over it.
 (() => {
   if (matchMedia('(prefers-reduced-motion: reduce)').matches || !('IntersectionObserver' in window)) return;
@@ -61,6 +62,15 @@
   }, { rootMargin: '0px 0px -8% 0px' });
   blocks.forEach(el => { el.classList.add('rv'); rise.observe(el); });
   document.querySelectorAll('[data-stagger]').forEach(el => { [...el.children].forEach((c, i) => c.style.setProperty('--i', i)); seen.observe(el); });
+
+  // hand-drawn sketches draw themselves in the first time they are scrolled to: a row of steps (.flow) one step after
+  // another, a scribbled underline with its heading, anything else on its own (CSS in site.css)
+  document.querySelectorAll('.flow').forEach(f => [...f.children].forEach((c, i) => c.style.setProperty('--i', i)));
+  const draw = new IntersectionObserver(es => es.forEach(e => {
+    if (!e.isIntersecting) return;
+    e.target.classList.add('drawn'); draw.unobserve(e.target);
+  }), { rootMargin: '0px 0px -12% 0px' });
+  new Set([...document.querySelectorAll('.sk')].map(sk => sk.closest('.flow, .scrib, [data-draw]') || sk)).forEach(el => draw.observe(el));
 
   // the section under an arriving sheet sinks back and dims a little
   const recede = [...document.querySelectorAll('[data-recede]')];
