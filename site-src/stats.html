@@ -1,15 +1,18 @@
 <title>Fuel Horizon Dashboard</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&display=swap">
 <style>
 /* Layout: one 1040px report column. Headline numbers first, then the last day, then who burns it, then what could change. */
 :root{
-  --bg:#070b11; --surface:#0d141d; --raise:#121b27; --line:rgba(146,176,208,.16); --line-strong:rgba(146,176,208,.3);
-  --text:#e6edf5; --muted:#8c9bad; --faint:#5f6d7e;
-  --accent:#7cc4ff; --accent-soft:rgba(124,196,255,.12); --teal:#4fd1c5; --warn:#f5b041;
-  --f-sans:"Geist",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
-  --f-mono:"Geist Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+  --bg:#0b0d10; --surface:#111419; --raise:#161a20; --panel:#0e1115;
+  --line:#262c33; --line-2:#3a434d; --line-strong:#3a434d;
+  --text:#eceef1; --muted:#a7afb8; --faint:#8a939d;
+  --accent:#eceef1; --accent-soft:rgba(236,238,241,.07);
+  --good:#4fd1c5; --teal:#4fd1c5; --warn:#f5b041; --amber:#f5b041; --bad:#ff6b5e; --violet:#b69cff;
+  --raw:#8a939d; --raw-soft:rgba(138,147,157,.16);
+  --f-sans:Barlow,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-mono:ui-monospace,"SF Mono",SFMono-Regular,Menlo,Consolas,monospace;
   color-scheme:dark;
 }
 *{box-sizing:border-box}
@@ -99,16 +102,15 @@ body:not(.settled) .chart path.ar{opacity:0;animation:fade .9s .5s ease forwards
 .sources{padding-left:18px;margin:0;color:var(--muted);font-size:13px;display:flex;flex-direction:column;gap:4px}
 footer{display:flex;flex-direction:column;gap:8px;padding-top:22px;border-top:1px solid var(--line);font-size:13px;color:var(--muted)}
 .sitebar{position:sticky;top:0;z-index:40;display:flex;align-items:center;gap:12px;min-height:calc(65px + env(safe-area-inset-top,0px));padding:env(safe-area-inset-top,0px) 16px 0;
-  background:color-mix(in srgb,var(--bg) 82%,transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
-.sitebar .logo{display:flex;align-items:center;gap:11px;text-decoration:none;color:var(--text);font:500 16px var(--f-mono);letter-spacing:.06em}
-.sitebar .logo svg{width:34px;height:34px;color:var(--accent);filter:drop-shadow(0 0 8px rgba(124,196,255,.3))}
-h1,h2{font-family:"Bricolage Grotesque",Geist,ui-sans-serif,system-ui,sans-serif;font-optical-sizing:auto;font-weight:700}
+  background:var(--bg);border-bottom:1px solid var(--line)}
+.sitebar .logo{text-decoration:none;color:var(--text);font:600 19px var(--f-sans);letter-spacing:.01em}
+h1,h2{font-family:var(--f-sans);font-weight:600}
 </style>
 
-<div class="sitebar"><a class="logo" href="../" aria-label="HZN-1 home"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="7" y="7" width="18" height="18" rx="4"/><path d="M12 7V4M16 7V4M20 7V4M12 28v-3M16 28v-3M20 28v-3M7 12H4M7 16H4M7 20H4M28 12h-3M28 16h-3M28 20h-3"/><path d="M9.5 20.5h13" stroke-linecap="round"/><path d="M13 20.5a3 3 0 0 1 6 0M10.5 20.5a5.5 5.5 0 0 1 11 0" stroke-linecap="round"/><circle cx="16" cy="20.5" r="1.7" fill="currentColor" stroke="none"/></svg>HZN-1</a><div data-sitenav data-page="stats"></div></div>
+<div class="sitebar"><a class="logo" href="../" aria-label="HZN-1 home">HZN-1</a><div data-sitenav data-page="stats"></div></div>
 <main class="wrap">
   <header>
-    <div class="eyebrow"><a href="../">HZN-1</a><span>·</span><a href="../globe/">Fuel Horizon</a><span>·</span><span>Dashboard</span></div>
+    <nav data-subnav aria-label="In this section"></nav>
     <h1>Jet fuel burning in the sky right now</h1>
     <p class="lede" id="lede">Every flight the network can see, run through a fuel model of its exact aircraft type. Updated every hour.</p>
     <div class="tiles" id="tiles"></div>

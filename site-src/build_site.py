@@ -17,7 +17,8 @@ DOCS = SRC.parent / "docs"
 HEAD = ('<!doctype html>\n<html lang="en">\n<meta charset="utf-8">\n'
         '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">\n'
         '<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">\n'
-        + ''.join(f'<script src="../assets/{n}.js?v=__V_{n}__" defer></script>\n' for n in ("analytics", "sitenav", "tour", "fx"))
+        + '<link rel="stylesheet" href="../assets/site.css?v=__V_site.css__">\n'
+        + ''.join(f'<script src="../assets/{n}.js?v=__V_{n}__" defer></script>\n' for n in ("analytics", "sitenav", "tour"))
         + '<style>@view-transition{navigation:auto}::view-transition-old(root),::view-transition-new(root){animation-duration:.32s}</style>\n'
         + ''.join(f'<meta {k}="{n}" content="{v}">\n' for k, n, v in [
             ("property", "og:image:width", "1200"), ("property", "og:image:height", "630"),
@@ -61,14 +62,14 @@ DESCRIPTIONS = {  # what search engines and link previews show for each page
 }
 
 
-SHARED = ("analytics", "sitenav", "tour", "fx")  # scripts every page loads
+SHARED = ("analytics", "sitenav", "tour")  # scripts every page loads (and assets/site.css, the shared palette and type)
 
 
 def versioned(text):
     """Stamp the shared scripts' links with a hash of their contents, so browsers fetch them again only when they change."""
     for n in SHARED:
         text = text.replace(f"__V_{n}__", version(DOCS / "assets" / f"{n}.js"))
-    return text
+    return text.replace("__V_site.css__", version(DOCS / "assets" / "site.css"))
 
 
 def stamp_landing():
@@ -76,6 +77,7 @@ def stamp_landing():
     s = re.sub(r'assets/live\.json(\?v=[0-9a-f]+)?', 'assets/live.json?v=' + version(DOCS / "assets" / "live.json"), s)
     for n in SHARED:
         s = re.sub(rf'src="assets/{n}\.js(\?v=[0-9a-f]+)?"', f'src="assets/{n}.js?v={version(DOCS / "assets" / f"{n}.js")}"', s)
+    s = re.sub(r'href="assets/site\.css(\?v=[0-9a-f]+)?"', 'href="assets/site.css?v=' + version(DOCS / "assets" / "site.css") + '"', s)
     s = re.sub(r'(<meta property="og:image" content="[^"]*/assets/og\.jpg)(\?v=[0-9a-f]+)?"', lambda m: m.group(1) + "?v=" + version(DOCS / "assets" / "og.jpg") + '"', s)
     p.write_text(s)
 
@@ -252,7 +254,6 @@ def build(data_json=None):
 
     m = (SRC / "model.html").read_text()
     m = rep(m, "__DATA__", (SRC / "model-data.json").read_text().replace("</", "<\\/"))
-    m = rep(m, '<div class="eyebrow"><b>Fuel Horizon</b>', '<div class="eyebrow"><a href="../" style="text-decoration:none"><b>HZN-1</b></a><span>·</span><a href="../globe/" style="text-decoration:none"><b>Fuel Horizon</b></a>')
     write("model", m)
 
     write("silicon", (SRC / "silicon.html").read_text())

@@ -1,31 +1,27 @@
 <title>Fuel Horizon</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&display=swap">
 <style>
 /* Layout: the globe fills the screen; one top bar, one flight card, one key, one bottom control strip. Single committed dark look. */
 :root{
-  --bg:#060a10;
-  --panel:rgba(13,19,27,.82);
-  --line:rgba(255,255,255,.08);
-  --line-2:rgba(255,255,255,.15);
-  --text:#e9eef3;
-  --muted:#8b97a5;
-  --accent:#7cc4ff;
-  --good:#4fd1c5;
-  --warn:#f5b041;
-  --bad:#ff6b6b;
-  --f-sans:"Geist",ui-sans-serif,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif;
-  --f-mono:"Geist Mono",ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+  --bg:#0b0d10; --surface:#111419; --raise:#161a20; --panel:#0e1115;
+  --line:#262c33; --line-2:#3a434d; --line-strong:#3a434d;
+  --text:#eceef1; --muted:#a7afb8; --faint:#8a939d;
+  --accent:#eceef1; --accent-soft:rgba(236,238,241,.07);
+  --good:#4fd1c5; --teal:#4fd1c5; --warn:#f5b041; --amber:#f5b041; --bad:#ff6b5e; --violet:#b69cff;
+  --raw:#8a939d; --raw-soft:rgba(138,147,157,.16);
+  --f-sans:Barlow,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-mono:ui-monospace,"SF Mono",SFMono-Regular,Menlo,Consolas,monospace;
   color-scheme:dark;
 }
 *{box-sizing:border-box}
 html,body{height:100%}
-body{background:radial-gradient(120% 90% at 50% 45%,#0c1420 0%,var(--bg) 62%);color:var(--text);font:14px/1.45 var(--f-sans);overflow:hidden;-webkit-font-smoothing:antialiased}
+body{background:var(--bg);color:var(--text);font:14px/1.45 var(--f-sans);overflow:hidden;-webkit-font-smoothing:antialiased}
 #globe{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
 #globe:active{cursor:grabbing}
 .num{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
-.glass{background:var(--panel);border:1px solid var(--line);border-radius:14px;backdrop-filter:blur(14px) saturate(1.2);-webkit-backdrop-filter:blur(14px) saturate(1.2)}
+.glass{background:var(--panel);border:1px solid var(--line);border-radius:14px;}
 button{font:inherit;color:inherit}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 
@@ -42,7 +38,7 @@ button{font:inherit;color:inherit}
 .pill.stale i{background:var(--warn)}
 .pill.stale{color:var(--text)}
 .pill b{color:var(--text);font-weight:500}
-.area{display:inline-flex;align-items:center;gap:8px;height:34px;padding:0 4px 0 12px;border-radius:999px;font-size:13px;min-width:0;max-width:min(440px,50vw);border-color:rgba(124,196,255,.45)}
+.area{display:inline-flex;align-items:center;gap:8px;height:34px;padding:0 4px 0 12px;border-radius:999px;font-size:13px;min-width:0;max-width:min(440px,50vw);border-color:rgba(236,238,241,.45)}
 .area>svg{width:15px;height:15px;color:var(--accent);flex-shrink:0}
 .area-text{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .area-text b{font-weight:600}
@@ -51,7 +47,7 @@ button{font:inherit;color:inherit}
 .area-radius select{background:rgba(255,255,255,.06);color:var(--text);border:1px solid var(--line-2);border-radius:8px;font:12.5px var(--f-mono);padding:3px 4px}
 .spacer{flex:1}
 .search{position:relative}
-.search input{width:clamp(220px,19vw,280px);height:34px;border-radius:999px;border:1px solid var(--line);background:var(--panel);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);color:var(--text);padding:0 34px 0 34px;font:13px var(--f-sans);outline:none}
+.search input{width:clamp(220px,19vw,280px);height:34px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--text);padding:0 34px 0 34px;font:13px var(--f-sans);outline:none}
 .search .q-x{all:unset;cursor:pointer;position:absolute;right:5px;top:50%;transform:translateY(-50%);width:24px;height:24px;border-radius:50%;display:grid;place-items:center;color:var(--muted)}
 .search .q-x:hover{color:var(--text);background:rgba(255,255,255,.08)}
 .search .q-x:focus-visible{outline:2px solid var(--accent)}
@@ -87,7 +83,7 @@ button{font:inherit;color:inherit}
 @keyframes mespin{to{transform:rotate(360deg)}}
 .top>#meBtn{flex-shrink:0;white-space:nowrap}
 .about-btn:hover{border-color:var(--line-2)}
-.info{position:fixed;inset:0;z-index:20;display:grid;place-items:center;padding:24px 16px;background:rgba(3,6,10,.55);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
+.info{position:fixed;inset:0;z-index:20;display:grid;place-items:center;padding:24px 16px;background:rgba(3,6,10,.55);}
 .about{position:relative;width:min(580px,100%);max-height:100%;overflow-y:auto;overscroll-behavior:contain;padding:26px 28px;display:flex;flex-direction:column;gap:18px;font-size:14px;color:var(--muted);background:rgba(13,19,27,.94)}
 .about .kicker{font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
 .about h2{margin:2px 0 0;font-size:26px;font-weight:600;color:var(--text);letter-spacing:-.02em;text-wrap:balance}
@@ -95,14 +91,14 @@ button{font:inherit;color:inherit}
 .about h3{margin:0 0 10px;font-size:11.5px;font-weight:500;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
 .about ul{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:10px}
 .about li{display:flex;gap:12px;line-height:1.45}
-.about li>i{flex-shrink:0;width:26px;height:26px;border-radius:8px;display:grid;place-items:center;background:rgba(124,196,255,.1);color:var(--accent)}
+.about li>i{flex-shrink:0;width:26px;height:26px;border-radius:8px;display:grid;place-items:center;background:rgba(236,238,241,.1);color:var(--accent)}
 .about li>i svg{width:15px;height:15px}
 .about li b{color:var(--text);font-weight:500}
 .about p{margin:0;line-height:1.5}
 .about a{color:var(--accent);text-decoration:none}
 .about a:hover{text-decoration:underline}
 .about .actions{position:sticky;bottom:-26px;margin:0 -28px -26px;padding:14px 28px 18px;display:flex;background:linear-gradient(rgba(13,19,27,0),rgba(13,19,27,.98) 40%)}
-.about .go{all:unset;cursor:pointer;padding:10px 20px;border-radius:10px;background:var(--accent);color:#06121c;font-weight:600;font-size:14px}
+.about .go{all:unset;cursor:pointer;padding:10px 20px;border-radius:10px;background:var(--accent);color:#0b0d10;font-weight:600;font-size:14px}
 .about .go:hover{filter:brightness(1.08)}
 .about .go:focus-visible{outline:2px solid #fff;outline-offset:2px}
 .about .x{position:absolute;top:14px;right:14px}
@@ -150,7 +146,7 @@ button{font:inherit;color:inherit}
 .route-ends>div:last-child span{margin-left:auto}
 .track{position:relative;height:4px;border-radius:2px;background:rgba(255,255,255,.08)}
 .track .done{position:absolute;left:0;top:0;bottom:0;border-radius:2px;background:var(--accent)}
-.track .me{position:absolute;top:50%;width:10px;height:10px;margin:-5px 0 0 -5px;border-radius:50%;background:var(--text);box-shadow:0 0 0 3px rgba(124,196,255,.3)}
+.track .me{position:absolute;top:50%;width:10px;height:10px;margin:-5px 0 0 -5px;border-radius:50%;background:var(--text);box-shadow:0 0 0 3px rgba(236,238,241,.3)}
 .track .dead{position:absolute;top:-3px;bottom:-3px;width:2px;margin-left:-1px;background:var(--bad);border-radius:1px}
 .eta{font-size:12.5px;color:var(--muted)}
 .eta strong{color:var(--text);font-weight:500}
@@ -204,7 +200,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;heigh
 input[type=range]::-moz-range-thumb{width:16px;height:16px;border:0;border-radius:50%;background:var(--text);cursor:pointer}
 .summary{font-size:12.5px;color:var(--muted);padding-right:6px;white-space:nowrap}
 .replay{position:fixed;left:50%;bottom:calc(76px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);width:min(640px,calc(100vw - 32px));display:flex;align-items:center;gap:12px;padding:10px 10px 10px 12px;z-index:6}
-.rp-play{all:unset;cursor:pointer;flex-shrink:0;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:var(--text);color:#06121c}
+.rp-play{all:unset;cursor:pointer;flex-shrink:0;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:var(--text);color:#0b0d10}
 .rp-play svg{width:16px;height:16px}
 .rp-play:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .rp-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}
@@ -223,7 +219,7 @@ body.replaying #card,body.replaying #tip{display:none!important}
 .zoom svg{width:16px;height:16px}
 #attrib{position:fixed;right:16px;bottom:calc(18px + env(safe-area-inset-bottom,0px));display:flex;align-items:center;gap:10px;color:var(--muted);text-shadow:0 1px 3px rgba(0,0,0,.8);z-index:4}
 #attrib .made{font-size:13.5px;font-weight:500;color:var(--text);letter-spacing:-.005em}
-#attrib .cred-btn{all:unset;cursor:pointer;font-size:11.5px;color:var(--muted);padding:4px 10px;border-radius:999px;border:1px solid var(--line);background:var(--panel);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);text-shadow:none}
+#attrib .cred-btn{all:unset;cursor:pointer;font-size:11.5px;color:var(--muted);padding:4px 10px;border-radius:999px;border:1px solid var(--line);background:var(--panel);text-shadow:none}
 #attrib .cred-btn:hover,#attrib .cred-btn[aria-expanded="true"]{color:var(--text)}
 #attrib .cred-btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 #attrib .cred-pop{position:absolute;right:0;bottom:calc(100% + 8px);width:min(300px,calc(100vw - 32px));padding:12px 14px;font-size:12px;line-height:1.45;text-align:left;text-shadow:none;display:flex;flex-direction:column;gap:6px}
@@ -273,7 +269,7 @@ body.replaying #card,body.replaying #tip{display:none!important}
 }
 @media (prefers-reduced-motion:reduce){.key-head svg,.key{transition:none}}
 [hidden]{display:none!important}
-.about h2{font-family:"Bricolage Grotesque",Geist,ui-sans-serif,system-ui,sans-serif;font-weight:700}
+.about h2{font-family:var(--f-sans);font-weight:600}
 </style>
 
 <canvas id="globe" aria-label="Globe of aircraft in flight"></canvas>

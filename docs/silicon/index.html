@@ -3,10 +3,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../assets/site.css?v=8ff78b2193">
 <script src="../assets/analytics.js?v=d8e57b82e5" defer></script>
-<script src="../assets/sitenav.js?v=6a18ab0ab2" defer></script>
-<script src="../assets/tour.js?v=147fb9eda9" defer></script>
-<script src="../assets/fx.js?v=d1697dbf58" defer></script>
+<script src="../assets/sitenav.js?v=58ac78fb47" defer></script>
+<script src="../assets/tour.js?v=98baeaf8cb" defer></script>
 <style>@view-transition{navigation:auto}::view-transition-old(root),::view-transition-new(root){animation-duration:.32s}</style>
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -21,15 +21,18 @@
 <title>HZN-1 Real Silicon</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&display=swap">
 <style>
 /* One report column: what's real, the layout, the checker running in the browser, the tests, how it works, what's next */
 :root{
-  --bg:#070b11; --surface:#0d141d; --raise:#121b27; --line:rgba(146,176,208,.16); --line-strong:rgba(146,176,208,.3);
-  --text:#e6edf5; --muted:#8c9bad; --faint:#5f6d7e;
-  --accent:#7cc4ff; --amber:#f5b041; --good:#4fd1c5; --bad:#ff6b6b; --violet:#b69cff;
-  --f-sans:"Geist",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
-  --f-mono:"Geist Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+  --bg:#0b0d10; --surface:#111419; --raise:#161a20; --panel:#0e1115;
+  --line:#262c33; --line-2:#3a434d; --line-strong:#3a434d;
+  --text:#eceef1; --muted:#a7afb8; --faint:#8a939d;
+  --accent:#eceef1; --accent-soft:rgba(236,238,241,.07);
+  --good:#4fd1c5; --teal:#4fd1c5; --warn:#f5b041; --amber:#f5b041; --bad:#ff6b5e; --violet:#b69cff;
+  --raw:#8a939d; --raw-soft:rgba(138,147,157,.16);
+  --f-sans:Barlow,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-mono:ui-monospace,"SF Mono",SFMono-Regular,Menlo,Consolas,monospace;
   color-scheme:dark;
 }
 *{box-sizing:border-box}
@@ -37,7 +40,7 @@ body{margin:0;background:var(--bg);color:var(--text);font:15px/1.55 var(--f-sans
 .wrap{max-width:1000px;margin:0 auto;padding:48px 20px 72px;display:flex;flex-direction:column;gap:64px}
 a{color:var(--accent);text-underline-offset:3px}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:4px}
-h1,h2{margin:0;letter-spacing:-.022em;text-wrap:balance;font-family:"Bricolage Grotesque",Geist,ui-sans-serif,system-ui,sans-serif;font-optical-sizing:auto;font-weight:700}
+h1,h2{margin:0;letter-spacing:-.022em;text-wrap:balance;font-family:var(--f-sans);font-weight:600}
 h1{font-size:clamp(30px,5vw,48px);line-height:1.08;max-width:20ch}
 h2{font-size:24px;line-height:1.2}
 p{margin:0;max-width:68ch}
@@ -49,7 +52,7 @@ header{display:flex;flex-direction:column;gap:18px}
 .lede strong{color:var(--text);font-weight:500}
 .real{display:inline-flex;align-items:center;gap:8px;align-self:flex-start;padding:6px 12px;border-radius:999px;font:500 12.5px/1 var(--f-mono);letter-spacing:.04em;
   color:var(--good);background:rgba(79,209,197,.1);border:1px solid rgba(79,209,197,.3)}
-.real i{width:7px;height:7px;border-radius:50%;background:var(--good);box-shadow:0 0 10px var(--good)}
+.real i{width:7px;height:7px;border-radius:50%;background:var(--good)}
 
 .stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border:1px solid var(--line);border-radius:14px;background:var(--surface)}
 .stat{padding:18px 20px;display:flex;flex-direction:column;gap:6px;min-width:0}
@@ -64,7 +67,7 @@ section{display:flex;flex-direction:column;gap:16px}
 .sec-head p{color:var(--muted);font-size:15px}
 .panel{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:18px}
 .links{display:flex;gap:10px;flex-wrap:wrap}
-.btn{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:8px;padding:9px 15px;border-radius:999px;font-size:14px;font-weight:500;background:var(--text);color:#06121c;white-space:nowrap}
+.btn{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:8px;padding:9px 15px;border-radius:999px;font-size:14px;font-weight:500;background:var(--text);color:#0b0d10;white-space:nowrap}
 .btn.ghost{background:none;color:var(--text);border:1px solid var(--line-strong)}
 .btn:hover{filter:brightness(1.08)}.btn.ghost:hover{background:rgba(255,255,255,.05)}
 .btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
@@ -72,12 +75,12 @@ section{display:flex;flex-direction:column;gap:16px}
 
 /* the layout picture, with a magnifier */
 .layout{position:relative;margin:0;border-radius:14px;overflow:hidden;border:1px solid var(--line);background:#0b3d5c;touch-action:pan-y;cursor:zoom-in;
-  box-shadow:0 0 0 1px rgba(124,196,255,.05),0 30px 80px -30px rgba(124,196,255,.35)}
+  box-shadow:0 0 0 1px rgba(236,238,241,.05),0 30px 80px -30px rgba(236,238,241,.35)}
 .layout img{display:block;width:100%;height:auto}
 .lens{position:absolute;width:210px;height:210px;border-radius:50%;pointer-events:none;border:2px solid rgba(232,238,245,.85);box-shadow:0 12px 40px rgba(0,0,0,.55);
   background:#0b3d5c url(layout.png) no-repeat;opacity:0;transform:translate(-50%,-50%) scale(.85);transition:opacity .15s,transform .15s}
 .layout.on .lens{opacity:1;transform:translate(-50%,-50%) scale(1)}
-.layout .tag{position:absolute;left:12px;bottom:12px;padding:6px 10px;border-radius:8px;background:rgba(7,11,17,.78);font:500 12px/1.3 var(--f-mono);color:var(--muted);backdrop-filter:blur(6px)}
+.layout .tag{position:absolute;left:12px;bottom:12px;padding:6px 10px;border-radius:8px;background:rgba(7,11,17,.78);font:500 12px/1.3 var(--f-mono);color:var(--muted);}
 .layout .tag b{color:var(--text);font-weight:500}
 @media (hover:none){.layout{cursor:default}}
 .cap{font-size:13.5px;color:var(--muted);max-width:76ch}
@@ -94,7 +97,7 @@ section{display:flex;flex-direction:column;gap:16px}
 .bit{all:unset;cursor:pointer;aspect-ratio:1/1.25;border-radius:4px;display:grid;place-items:center;font:500 11px/1 var(--f-mono);color:var(--muted);
   background:color-mix(in srgb,var(--f) 10%,var(--raise));border-bottom:2px solid color-mix(in srgb,var(--f) 70%,transparent);transition:background .12s,color .12s,transform .12s}
 .bit.one{color:var(--text);background:color-mix(in srgb,var(--f) 26%,var(--raise))}
-.bit.cur{transform:translateY(-3px);background:var(--f);color:#06121c}
+.bit.cur{transform:translateY(-3px);background:var(--f);color:#0b0d10}
 .bit.flip{outline:2px solid var(--bad);outline-offset:-2px;color:var(--bad)}
 .bit:hover{filter:brightness(1.3)}
 .bit:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
@@ -107,12 +110,12 @@ section{display:flex;flex-direction:column;gap:16px}
 .lbl{font:500 11.5px/1 var(--f-mono);letter-spacing:.06em;text-transform:uppercase;color:var(--faint)}
 .reg{display:grid;grid-template-columns:repeat(24,minmax(0,1fr));gap:3px;max-width:560px}
 .reg i{height:22px;border-radius:3px;background:var(--raise);border:1px solid var(--line);transition:background .08s}
-.reg i.one{background:var(--amber);border-color:transparent;box-shadow:0 0 8px rgba(245,176,65,.45)}
+.reg i.one{background:var(--amber);border-color:transparent}
 .pins{display:flex;gap:8px;flex-wrap:wrap}
 .pin{display:flex;align-items:center;gap:7px;padding:7px 11px;border-radius:999px;border:1px solid var(--line);font:500 12px/1 var(--f-mono);color:var(--faint);transition:color .2s,border-color .2s,background .2s}
 .pin i{width:8px;height:8px;border-radius:50%;background:var(--raise);transition:background .2s,box-shadow .2s}
 .pin.on{color:var(--text);border-color:var(--line-strong)}
-.pin.on i{background:var(--c);box-shadow:0 0 10px var(--c)}
+.pin.on i{background:var(--c)}
 .pin.ok.on{background:rgba(79,209,197,.1);border-color:rgba(79,209,197,.45)}
 .pin.bad.on{background:rgba(255,107,107,.1);border-color:rgba(255,107,107,.45)}
 .sim-bot{display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;align-items:center;border-top:1px solid var(--line);padding-top:14px}
@@ -145,7 +148,7 @@ pre .c{color:var(--faint)}pre .k{color:var(--violet)}pre .n{color:var(--amber)}
 .pinout dd{margin:0;color:var(--muted)}
 
 .next{border:1px solid var(--line);border-radius:14px;padding:22px;display:flex;flex-direction:column;gap:12px;
-  background:radial-gradient(120% 140% at 0% 0%,rgba(124,196,255,.08),transparent 60%),var(--surface)}
+  background:radial-gradient(120% 140% at 0% 0%,rgba(236,238,241,.08),transparent 60%),var(--surface)}
 .next p{color:var(--muted)}
 footer{border-top:1px solid var(--line);padding-top:22px;display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--muted)}
 footer b{color:var(--text);font-weight:500}
@@ -155,15 +158,14 @@ footer b{color:var(--text);font-weight:500}
 @media (prefers-reduced-motion:reduce){.reveal{opacity:1;transform:none;transition:none}.bit,.reg i,.lens{transition:none}}
 
 .sitebar{position:sticky;top:0;z-index:40;display:flex;align-items:center;gap:12px;min-height:calc(65px + env(safe-area-inset-top,0px));padding:env(safe-area-inset-top,0px) 16px 0;
-  background:color-mix(in srgb,var(--bg) 82%,transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
-.sitebar .logo{display:flex;align-items:center;gap:11px;text-decoration:none;color:var(--text);font:500 16px var(--f-mono);letter-spacing:.06em}
-.sitebar .logo svg{width:34px;height:34px;color:var(--accent);filter:drop-shadow(0 0 8px rgba(124,196,255,.3))}
+  background:var(--bg);border-bottom:1px solid var(--line)}
+.sitebar .logo{text-decoration:none;color:var(--text);font:600 19px var(--f-sans);letter-spacing:.01em}
 </style>
 
-<div class="sitebar"><a class="logo" href="../" aria-label="HZN-1 home"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="7" y="7" width="18" height="18" rx="4"/><path d="M12 7V4M16 7V4M20 7V4M12 28v-3M16 28v-3M20 28v-3M7 12H4M7 16H4M7 20H4M28 12h-3M28 16h-3M28 20h-3"/><path d="M9.5 20.5h13" stroke-linecap="round"/><path d="M13 20.5a3 3 0 0 1 6 0M10.5 20.5a5.5 5.5 0 0 1 11 0" stroke-linecap="round"/><circle cx="16" cy="20.5" r="1.7" fill="currentColor" stroke="none"/></svg>HZN-1</a><div data-sitenav data-page="silicon"></div></div>
+<div class="sitebar"><a class="logo" href="../" aria-label="HZN-1 home">HZN-1</a><div data-sitenav data-page="silicon"></div></div>
 <main class="wrap">
   <header>
-    <div class="eyebrow"><a href="../">HZN-1</a><span>·</span><span>Real silicon</span></div>
+    <nav data-subnav aria-label="In this section"></nav>
     <h1>One piece of HZN-1, built as a real chip layout</h1>
     <p class="lede">Most of HZN-1 is a concept. <strong>This block is real.</strong> It's the checker that throws away damaged aircraft broadcasts, written in Verilog, tested on real ADS-B messages and turned into a layout for SkyWater's 130 nm chip process.</p>
     <span class="real"><i></i>Passes Tiny Tapeout's precheck · not yet fabricated</span>

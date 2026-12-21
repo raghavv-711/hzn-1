@@ -1,6 +1,6 @@
 // Guided tour: a narrated walk through the site, page by page.
 // A voice reads each step (the browser's own speech, no audio files) while the words light up as they're spoken,
-// and a glowing ring glides to whatever is being talked about. Speed, pause, back/next and voice on/off are in the bar.
+// and a plain ring moves to whatever is being talked about. Speed, pause, back/next and voice on/off are in the bar.
 // Start it from any element with [data-tour-start], or open a page with ?tour (or ?tour=N for step N).
 (() => {
   const root = new URL('../', document.currentScript.src);   // the site's home, wherever it's hosted
@@ -66,9 +66,9 @@
   const css = document.createElement('style');
   css.textContent = `
 .tour{position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:960;width:min(640px,calc(100vw - 24px));
-  display:flex;flex-direction:column;gap:12px;padding:14px 16px 14px;border-radius:20px;background:rgba(9,14,21,.84);border:1px solid rgba(124,196,255,.24);
-  backdrop-filter:blur(20px) saturate(1.3);-webkit-backdrop-filter:blur(20px) saturate(1.3);box-shadow:0 24px 60px rgba(0,0,0,.55),0 0 0 1px rgba(255,255,255,.03) inset;
-  font-family:Geist,ui-sans-serif,system-ui,sans-serif;color:#e8eef5;animation:trIn .45s cubic-bezier(.3,.7,.2,1)}
+  display:flex;flex-direction:column;gap:12px;padding:14px 16px 14px;border-radius:8px;background:#111419;border:1px solid #3a434d;
+  box-shadow:0 24px 60px rgba(0,0,0,.55);
+  font-family:Barlow,ui-sans-serif,system-ui,sans-serif;color:#eceef1;animation:trIn .45s cubic-bezier(.3,.7,.2,1)}
 @keyframes trIn{from{opacity:0;transform:translate(-50%,14px)}}
 /* on the globe: centred in the gap between the flight card (left) and the colour key (right) */
 .tour.at-top{bottom:auto;top:calc(112px + env(safe-area-inset-top,0px));left:calc(50% + 56px);width:max(360px,min(560px,calc(100vw - 640px)))}
@@ -76,43 +76,41 @@
 @keyframes trInR{from{opacity:0;transform:translateY(14px)}}
 .tr-top{display:flex;align-items:center;gap:10px}
 .tr-eq{display:flex;align-items:flex-end;gap:2px;height:14px;width:16px}
-.tr-eq i{flex:1;height:30%;border-radius:2px;background:linear-gradient(#7cc4ff,#4fd1c5);opacity:.5;transition:height .2s}
+.tr-eq i{flex:1;height:30%;border-radius:2px;background:#eceef1;opacity:.5;transition:height .2s}
 .tour.talking .tr-eq i{opacity:1;animation:trEq .9s ease-in-out infinite}
 .tour.talking .tr-eq i:nth-child(2){animation-delay:-.3s}.tour.talking .tr-eq i:nth-child(3){animation-delay:-.6s}.tour.talking .tr-eq i:nth-child(4){animation-delay:-.15s}
 @keyframes trEq{0%,100%{height:25%}50%{height:100%}}
-.tr-k{font:500 11px/1 "Geist Mono",ui-monospace,monospace;letter-spacing:.08em;text-transform:uppercase;color:#7cc4ff;margin-right:auto;white-space:nowrap}
+.tr-k{font:500 14px/1 Barlow,ui-sans-serif,sans-serif;color:#a7afb8;margin-right:auto;white-space:nowrap}
 .tr-ctl{display:flex;align-items:center;gap:4px}
-.tr-ctl button{all:unset;cursor:pointer;height:30px;min-width:30px;padding:0 8px;box-sizing:border-box;border-radius:999px;display:grid;place-items:center;color:#9aa8b8;font:500 12.5px/1 "Geist Mono",ui-monospace,monospace;transition:background .15s,color .15s}
-.tr-ctl button:hover{color:#e8eef5;background:rgba(255,255,255,.07)}
-.tr-ctl button:focus-visible{outline:2px solid #7cc4ff;outline-offset:1px}
+.tr-ctl button{all:unset;cursor:pointer;height:30px;min-width:30px;padding:0 8px;box-sizing:border-box;border-radius:5px;display:grid;place-items:center;color:#a7afb8;font:500 14px/1 Barlow,ui-sans-serif,sans-serif;transition:background .15s,color .15s}
+.tr-ctl button:hover{color:#eceef1;background:rgba(255,255,255,.07)}
+.tr-ctl button:focus-visible{outline:2px solid #eceef1;outline-offset:1px}
 .tr-ctl button[disabled]{opacity:.35;pointer-events:none}
 .tr-ctl svg{width:15px;height:15px}
 .tr-ctl .sep{width:1px;height:16px;background:rgba(160,190,225,.18);margin:0 3px}
-.tr-ctl [data-a="voice"][aria-pressed="true"]{color:#7cc4ff}
+.tr-ctl [data-a="voice"][aria-pressed="true"]{color:#eceef1}
 .tr-ctl [data-a="voice"].blocked{color:#f5b041;animation:trPulse 1.4s ease-in-out infinite}
 @keyframes trPulse{50%{background:rgba(245,176,65,.16)}}
 .tr-say{margin:0;font-size:17.5px;line-height:1.45;font-weight:500;letter-spacing:-.005em;min-height:26px}
 .tr-say .w{color:rgba(232,238,245,.34);transition:color .18s,text-shadow .18s}
-.tr-say .w.on{color:#e8eef5}
-.tr-say .w.cur{color:#fff;text-shadow:0 0 14px rgba(124,196,255,.65)}
+.tr-say .w.on{color:#eceef1}
+.tr-say .w.cur{color:#fff;text-decoration:underline;text-decoration-color:#8a939d;text-underline-offset:.25em}
 .tr-prog{display:flex;gap:3px}
 .tr-prog i{flex:1;height:3px;border-radius:2px;background:rgba(255,255,255,.09);overflow:hidden;position:relative}
-.tr-prog i.done{background:linear-gradient(90deg,#7cc4ff,#4fd1c5)}
-.tr-prog i b{position:absolute;inset:0;width:0;background:linear-gradient(90deg,#7cc4ff,#4fd1c5)}
+.tr-prog i.done{background:#eceef1}
+.tr-prog i b{position:absolute;inset:0;width:0;background:#eceef1}
 .tr-end{display:flex;gap:8px;flex-wrap:wrap}
-.tr-end a{font-size:13.5px;font-weight:500;text-decoration:none;padding:8px 14px;border-radius:999px;background:#e8eef5;color:#06121c}
-.tr-end a.ghost{background:none;color:#e8eef5;border:1px solid rgba(160,190,225,.25)}
-.tr-ring{position:fixed;left:0;top:0;z-index:955;pointer-events:none;border-radius:16px;border:2px solid rgba(150,210,255,.95);opacity:0;transition:opacity .35s;
-  box-shadow:0 0 0 5px rgba(124,196,255,.14),0 0 34px rgba(124,196,255,.45),inset 0 0 22px rgba(124,196,255,.12)}
+.tr-end a{font-size:13.5px;font-weight:500;text-decoration:none;padding:9px 15px;border-radius:5px;background:#eceef1;color:#0b0d10}
+.tr-end a.ghost{background:none;color:#eceef1;border:1px solid #3a434d}
+.tr-ring{position:fixed;left:0;top:0;z-index:955;pointer-events:none;border-radius:6px;border:2px solid #eceef1;opacity:0;transition:opacity .35s;
+  box-shadow:0 0 0 4px rgba(11,13,16,.7)}
 .tr-ring.on{opacity:1}
-.tr-ring.dim{box-shadow:0 0 0 5px rgba(124,196,255,.14),0 0 34px rgba(124,196,255,.45),0 0 0 200vmax rgba(3,6,10,.38)}
-.tr-ring::after{content:"";position:absolute;inset:-9px;border-radius:22px;border:1px solid rgba(124,196,255,.45);animation:trRing 2s ease-out infinite}
-@keyframes trRing{from{opacity:.9;transform:scale(.97)}to{opacity:0;transform:scale(1.06)}}
+.tr-ring.dim{box-shadow:0 0 0 4px rgba(11,13,16,.7),0 0 0 200vmax rgba(3,6,10,.38)}
 .tr-link{position:fixed;inset:0;width:100vw;height:100vh;z-index:958;pointer-events:none;overflow:visible}
-.tr-link path{fill:none;stroke:url(#trGrad);stroke-width:1.6;stroke-linecap:round;transition:opacity .3s}
-.tr-link circle{fill:#9fd4ff;transition:opacity .3s}
+.tr-link path{fill:none;stroke:#a7afb8;stroke-width:1.2;stroke-linecap:round;transition:opacity .3s}
+.tr-link circle{fill:#eceef1;transition:opacity .3s}
 @media (max-width:760px){.tour{padding:12px 13px 12px;gap:10px;border-radius:18px}.tr-say{font-size:15.5px}.tour.at-top{top:calc(150px + env(safe-area-inset-top,0px));left:50%;width:calc(100vw - 24px)}.tr-ctl button{min-width:28px;padding:0 6px}}
-@media (prefers-reduced-motion:reduce){.tour,.tr-ring::after{animation:none}.tour.talking .tr-eq i{animation:none}}`;
+@media (prefers-reduced-motion:reduce){.tour{animation:none}.tour.talking .tr-eq i{animation:none}}`;
   document.head.appendChild(css);
 
   const ICON = {
@@ -226,7 +224,7 @@
     document.body.appendChild(hud);
     ring = document.createElement('div'); ring.className = 'tr-ring'; document.body.appendChild(ring);
     link = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); link.setAttribute('class', 'tr-link'); link.setAttribute('aria-hidden', 'true');
-    link.innerHTML = '<defs><linearGradient id="trGrad" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#7cc4ff" stop-opacity=".15"/><stop offset="1" stop-color="#9fd4ff" stop-opacity=".9"/></linearGradient></defs><path/><circle r="3.5"/>';
+    link.innerHTML = '<path/><circle r="3.5"/>';
     document.body.appendChild(link);
     hud.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const a = b.dataset.a;
       if (a === 'exit') stop(true); else if (a === 'next') step(idx + 1); else if (a === 'back') step(Math.max(0, idx - 1));
