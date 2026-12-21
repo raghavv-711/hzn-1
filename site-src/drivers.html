@@ -1,7 +1,7 @@
 <title>Fuel Horizon for Drivers</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&display=swap">
 <style>
 /* A pitch page: the idea, a simulated shift you can watch, how the estimate works, who pays whom, what exists today */
 :root{
@@ -11,7 +11,7 @@
   --accent:#eceef1; --accent-soft:rgba(236,238,241,.07);
   --good:#4fd1c5; --teal:#4fd1c5; --warn:#f5b041; --amber:#f5b041; --bad:#ff6b5e; --violet:#b69cff;
   --raw:#8a939d; --raw-soft:rgba(138,147,157,.16);
-  --f-sans:Barlow,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-sans:Figtree,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
   --f-mono:ui-monospace,"SF Mono",SFMono-Regular,Menlo,Consolas,monospace;
   color-scheme:dark;
 }
@@ -20,7 +20,8 @@ body{margin:0;background:var(--bg);color:var(--text);font:15px/1.55 var(--f-sans
 .wrap{max-width:1080px;margin:0 auto;padding:48px 20px 72px;display:flex;flex-direction:column;gap:64px}
 a{color:var(--accent);text-underline-offset:3px}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:4px}
-h1,h2,h3{margin:0;letter-spacing:-.022em;text-wrap:balance;font-family:var(--f-sans);font-weight:600}
+h1,h2{margin:0;letter-spacing:-.015em;text-wrap:balance;font-family:var(--f-display);font-weight:400}
+h3{margin:0;text-wrap:balance;font-weight:600}
 h1{font-size:clamp(30px,5vw,50px);line-height:1.06;max-width:18ch}
 h2{font-size:24px;line-height:1.2}
 h3{font-size:16px;line-height:1.3}
@@ -425,7 +426,7 @@ mpg ← mpg × (estimated gallons / actual gallons)</div>
     const [x, y] = px(st.g), g = el('g', { transform: `translate(${x},${y})` });
     el('circle', { r: 15, fill: st.partner ? 'rgba(79,209,197,.16)' : 'rgba(95,109,126,.18)' }, g);
     el('circle', { r: 9, fill: st.partner ? '#4fd1c5' : '#5f6d7e', stroke: '#0a1118', 'stroke-width': 2 }, g);
-    const t = el('text', { x: 0, y: 4, 'text-anchor': 'middle', 'font-size': 10, 'font-weight': 700, fill: '#0b0d10', 'font-family': 'Barlow, sans-serif' }, g); t.textContent = st.id;
+    const t = el('text', { x: 0, y: 4, 'text-anchor': 'middle', 'font-size': 10, 'font-weight': 700, fill: '#0b0d10', 'font-family': 'Figtree, sans-serif' }, g); t.textContent = st.id;
     const lab = el('text', { x: 14, y: -12, 'font-size': 11.5, fill: st.partner ? '#4fd1c5' : '#a7afb8', 'font-family': 'ui-monospace, Menlo, monospace' }, g);
     lab.textContent = '$' + st.price.toFixed(2) + (st.partner ? ' · −20¢' : '');
     return g;
@@ -436,7 +437,7 @@ mpg ← mpg × (estimated gallons / actual gallons)</div>
 
   function pin(g, label, color) { const [x, y] = px(g), p = el('g', { transform: `translate(${x},${y})` }, gPins);
     el('path', { d: 'M0 0 C -8 -9 -9 -14 -9 -18 a 9 9 0 0 1 18 0 c 0 4 -1 9 -9 18z', fill: color }, p);
-    const t = el('text', { x: 0, y: -15, 'text-anchor': 'middle', 'font-size': 10, 'font-weight': 700, fill: '#0b0d10', 'font-family': 'Barlow, sans-serif' }, p); t.textContent = label; }
+    const t = el('text', { x: 0, y: -15, 'text-anchor': 'middle', 'font-size': 10, 'font-weight': 700, fill: '#0b0d10', 'font-family': 'Figtree, sans-serif' }, p); t.textContent = label; }
 
   // ---------- the live simulation ----------
   let seed = 11, carIdx = 0, smart = true, speed = 1, playing = true, sim, lastFrame = 0, lastHud = 0, visible = false;
