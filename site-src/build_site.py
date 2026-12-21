@@ -408,7 +408,9 @@ LOADING = """<style>
 #loading.imagery .mark{display:none}
 #loading.imagery i{display:block}
 #loading.imagery .pill{padding:10px 16px;border-radius:999px;background:rgba(13,19,27,.82);border:1px solid rgba(255,255,255,.08);font:500 13.5px/1.2 Geist,system-ui,sans-serif;letter-spacing:0;text-transform:none;color:#e6edf5;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
-@media (max-width:760px){#loading.imagery{top:calc(152px + env(safe-area-inset-top,0px))}}
+#loading.imagery .pill{max-width:calc(100vw - 32px);line-height:1.35;white-space:normal;height:auto}
+#loading.nogl i{display:none}
+@media (max-width:760px){#loading.imagery{top:calc(152px + env(safe-area-inset-top,0px))}#loading.imagery .pill{border-radius:14px}}
 #loading.done{opacity:0}
 #still{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:0;pointer-events:none;transition:opacity .7s ease;max-width:none}
 #still.out{opacity:0}
@@ -422,6 +424,10 @@ LOADING = """<style>
 <svg class="mark" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="7" y="7" width="18" height="18" rx="4"/><path d="M12 7V4M16 7V4M20 7V4M12 28v-3M16 28v-3M20 28v-3M7 12H4M7 16H4M7 20H4M28 12h-3M28 16h-3M28 20h-3"/><path d="M9.5 20.5h13" stroke-linecap="round"/><path class="a1" d="M13 20.5a3 3 0 0 1 6 0" stroke-linecap="round"/><path class="a2" d="M10.5 20.5a5.5 5.5 0 0 1 11 0" stroke-linecap="round"/><circle class="dot" cx="16" cy="20.5" r="1.7" fill="currentColor" stroke="none"/></svg>
 <div class="pill"><i aria-hidden="true"></i><span>Listening for flights…</span></div></div></div>
 <script>
+// lighter mode (fewer pixels, no sky, 30 frames a second, lighter imagery): on when the visitor turned it on, or by
+// default for Save-Data, phones reporting 2 GB of memory or less, and ?lite
+const FH_LITE=(function(){try{const v=localStorage.getItem('fh-lite');if(v!==null)return v==='1';}catch(e){}
+  const c=navigator.connection||{};return !!(c.saveData||(navigator.deviceMemory&&navigator.deviceMemory<=2)||/[?&]lite\\b/.test(location.search));})();
 // the opening view: the visitor's side of the world, guessed from their clock's time zone and rounded to one of eight
 // sides 45 degrees apart, looked at from the distance that fits the screen
 const FH_OPEN=(function(){const tz=-new Date().getTimezoneOffset()/4;let lon=0,best=1e9;
@@ -435,9 +441,11 @@ const FH_OPEN=(function(){const tz=-new Date().getTimezoneOffset()/4;let lon=0,b
   const img=new Image();img.id='still';img.alt='';img.decoding='async';img.fetchPriority='high';
   img.width=img.height=Math.round(size);img.onerror=()=>img.remove();
   img.src='still/'+(o.tall?'tall':'wide')+(o.lon<0?'w':'e')+Math.abs(o.lon)+'.webp?v=__STILL_V__';
-  document.getElementById('globe').after(img);document.getElementById('loading').classList.add('imagery');setLoading('Loading the 3D globe…');})();
+  document.getElementById('globe').after(img);document.getElementById('loading').classList.add('imagery');
+  let gl=null;try{gl=document.createElement('canvas').getContext('webgl');}catch(e){}
+  if(gl)setLoading('Loading the 3D globe…');else{setLoading('This device can’t show the 3D globe, so this is a picture of the latest snapshot.');window.FH_NO3D=true;document.getElementById('loading').classList.add('nogl');}})();
 function setLoading(t){const e=document.getElementById('loading');if(e){e.classList.add('imagery');e.querySelector('span').textContent=t;}}
-function hideLoading(){const e=document.getElementById('loading');if(e&&!e.classList.contains('done')){e.classList.add('done');setTimeout(()=>e.remove(),500);}}
+function hideLoading(){const e=document.getElementById('loading');if(window.FH_NO3D)return;if(e&&!e.classList.contains('done')){e.classList.add('done');setTimeout(()=>e.remove(),500);}}
 setTimeout(hideLoading,20000);
 // arriving from the home page's globe: open on the picture it handed over (the same Earth, same place, same size), and
 // fade to this page's globe once its imagery is drawn, so nothing flashes in between
@@ -477,9 +485,9 @@ def build(data_json=None):
             # and, on larger screens, the full-resolution imagery
             "function buildEarth(){\n  setLoading(STILL?'Loading the 3D globe…':'Loading satellite imagery…');\n"
             "  loadEarth(EARTH_FIRST,()=>{hideLoading();earthShown=true;if(coverWanted)uncover();\n"
-            "    loadLights(()=>loadEarth([EARTH_WEST,EARTH_EAST],()=>requestAnimationFrame(()=>requestAnimationFrame(()=>{uncover();loadStatic(()=>{loadSky();\n"
+            "    loadLights(()=>loadEarth(FH_LITE?[]:[EARTH_WEST,EARTH_EAST],()=>requestAnimationFrame(()=>requestAnimationFrame(()=>{uncover();loadStatic(()=>{loadSky();\n"
             "      if(EARTH_HI)loadEarth(EARTH_HI,()=>{window.__stillReady=true;});else window.__stillReady=true;});}))));});\n}\n"
-            "function loadEarth(srcs,done){let left=srcs.length;const finish=()=>{if(--left===0&&done)done();};\n"
+            "function loadEarth(srcs,done){let left=srcs.length;const finish=()=>{if(--left===0&&done)done();};if(!left)return done&&done();\n"
             "  srcs.forEach((src,i)=>{const img=new Image();img.onerror=finish;img.onload=()=>{")
     g = rep(g, "earthMats[i].uniforms.map.value=tex;earthMats[i].uniforms.hasMap.value=1;};img.src=src;});",
             "const old=earthMats[i].uniforms.map.value;earthMats[i].uniforms.map.value=tex;earthMats[i].uniforms.hasMap.value=1;if(old&&old.dispose)old.dispose();finish();};img.src=src;});")
