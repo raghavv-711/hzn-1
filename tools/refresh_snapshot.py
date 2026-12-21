@@ -10,7 +10,7 @@ which this leaves alone since they don't change.
 
 Exits with an error (leaving the site's data untouched) if OpenSky can't be reached or returns too few flights.
 """
-import argparse, gzip, json, re, sys, tempfile, time
+import argparse, gzip, json, math, re, sys, tempfile, time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -49,6 +49,46 @@ def compact_trails(encoded, hexes, now):
             flat.extend(cur if prev is None else [c - q for c, q in zip(cur, prev)]); prev = cur
         out[h] = flat
     return out
+
+
+CARRY_MAX_AGE = 14 * 3600   # longest a plane is carried along its route after it was last heard
+CARRY_MAX_GAP = 3 * 3600    # only carry from a recent snapshot
+EST = 17                    # row index of the "estimated" flag (1 = position worked out from the route, not heard)
+
+
+def carry_forward(rows, t):
+    """Planes in the site's previous snapshot that aren't in this one, usually because they flew out of range of the
+    volunteer receivers (most of Africa, the oceans). If they have a known route and can't have landed yet, keep them,
+    flagged as estimated: the page moves them along their route from where they were last heard."""
+    path = ROOT / "docs" / "globe" / "data.js"
+    try:
+        txt = path.read_text(encoding="utf-8")
+        prev = json.loads(txt[txt.index("=") + 1:].rstrip().rstrip(";"))
+    except (OSError, ValueError):
+        return [], {}, {}, {}
+    if not 0 < t - prev.get("t", 0) <= CARRY_MAX_GAP:
+        return [], {}, {}, {}
+    seen, out = {r[0] for r in rows}, []
+    for r in prev["p"]:
+        o, d = r[11], r[12]
+        if r[0] in seen or not (o and d) or d not in prev["ap"]:
+            continue
+        gs, alt, tpos = r[6] or 0, r[5] or 0, (r[14] or 0) / 1000  # position time is in milliseconds
+        if gs < 150 or alt < 8000 or t - tpos > CARRY_MAX_AGE:
+            continue
+        lat2, lon2 = prev["ap"][d][2], prev["ap"][d][3]
+        p1, p2, dl = math.radians(r[3]), math.radians(lat2), math.radians(lon2 - r[4])
+        left = 6371 * math.acos(max(-1, min(1, math.sin(p1) * math.sin(p2) + math.cos(p1) * math.cos(p2) * math.cos(dl))))
+        if gs * 1.852 * (t - tpos) / 3600 >= left - 60:  # would be landing by now
+            continue
+        row = list(r) + [0] * max(0, EST + 1 - len(r))
+        row[EST] = 1
+        out.append(row)
+    keep = {r[0] for r in out}
+    ap = {c: prev["ap"][c] for r in out for c in (r[11], r[12]) if c in prev["ap"]}
+    info = {h: v for h, v in prev.get("info", {}).items() if h in keep}
+    als = {k: v for k, v in prev.get("airlines", {}).items() if any(r[1][:3] == k for r in out)}
+    return out, ap, info, als
 
 
 def save_frame(rows, ap, t):
@@ -198,8 +238,14 @@ def main():
     als = {r[1][:3]: list(airlines[r[1][:3]]) for r in rows
            if re.match(r"^[A-Z]{3}\d", r[1]) and r[1][:3] in airlines and airlines[r[1][:3]][0]}
 
+    # planes that flew out of receiver range keep flying along their route, marked as estimated (globe only: the
+    # replay and the stats count only planes that were heard)
+    carried, c_ap, c_info, c_als = carry_forward(rows, t)
+    ap_all = {**c_ap, **payload["ap"]}
+    info.update({h: v for h, v in c_info.items() if h not in info}); als.update({k: v for k, v in c_als.items() if k not in als})
+    trails.update(compact_trails(live.trails(None, None, None, 60), {r[0] for r in carried}, t))
     # country/state/city shapes and place names don't change, so they stay in docs/globe/static.js
-    data = {"t": t, "ap": payload["ap"], "p": rows, "trails": trails, "info": info, "airlines": als}
+    data = {"t": t, "ap": ap_all, "p": rows + carried, "trails": trails, "info": info, "airlines": als}
     js = json.dumps(data, separators=(",", ":"), ensure_ascii=False).replace("</", "<\\/")
     js = re.sub(r"\s*[–—]\s*", lambda m: " - " if m.group(0).strip() != m.group(0) else "-", js)  # no en/em dashes in names on the site
     with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False, encoding="utf-8") as f:
@@ -210,7 +256,7 @@ def main():
     build_site.build(f.name)
     modelled = sum(1 for r in rows if len(r) > 16 and r[16])
     print(f"snapshot {time.strftime('%Y-%m-%d %H:%M UTC', time.gmtime(t))}: {len(rows):,} flights, "
-          f"{modelled:,} modelled by type, {len(trails):,} trails", flush=True)
+          f"{modelled:,} modelled by type, {len(trails):,} trails, {len(carried):,} carried along their route", flush=True)
 
 
 if __name__ == "__main__":
