@@ -112,7 +112,7 @@ def write(name, html):
     out = DOCS / name / "index.html"
     out.parent.mkdir(parents=True, exist_ok=True)
     d = DESCRIPTIONS[name].replace('"', "&quot;")
-    img = {"globe": "og-globe.jpg", "stats": "og-stats.jpg", "silicon": "og-silicon.jpg", "drivers": "og-drivers.jpg"}.get(name, "og.jpg")  # share image for this page
+    img = {"globe": "og-globe.jpg", "stats": "og-stats.jpg", "model": "og-model.jpg", "chip": "og-chip.jpg", "silicon": "og-silicon.jpg", "drivers": "og-drivers.jpg"}.get(name, "og.jpg")  # share image for this page
     img += "?v=" + version(DOCS / "assets" / img.split("?")[0])  # so link previews pick up a changed image
     page = (f'<meta property="og:image" content="{SITE}assets/{img}">\n'
             f'<meta name="description" content="{d}">\n<meta property="og:description" content="{d}">\n'
@@ -260,7 +260,7 @@ def build(data_json=None):
     g = rep(g, "earthMats[i].uniforms.map.value=tex;earthMats[i].uniforms.hasMap.value=1;};img.src=src;});",
             "const old=earthMats[i].uniforms.map.value;earthMats[i].uniforms.map.value=tex;earthMats[i].uniforms.hasMap.value=1;if(old&&old.dispose)old.dispose();finish();};img.src=src;});")
     g = rep(g, "replay.json?v=__RV__", f"replay.json?v={version(DOCS / 'globe' / 'replay.json')}")
-    g = re.sub(r'<div class="brand">(.*?)</div>', r'<a class="brand" href="../" style="pointer-events:auto;color:inherit;text-decoration:none" aria-label="HZN-1 home">\1</a>', g, count=1)
+    g = re.sub(r'<div class="brand">(.*?)</div>', r'<a class="brand" href="../" style="pointer-events:auto;color:inherit;text-decoration:none" aria-label="Fuel Horizon home">\1</a>', g, count=1)
     write("globe", g)
 
     c = (SRC / "chip.html").read_text()
