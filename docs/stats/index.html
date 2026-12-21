@@ -3,11 +3,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="../assets/site.css?v=a2d028cb06">
+<link rel="stylesheet" href="../assets/site.css?v=e929e79ad0">
 <link rel="stylesheet" href="../assets/pages.css?v=1be239104a">
 <script src="../assets/analytics.js?v=d8e57b82e5" defer></script>
 <script src="../assets/sitenav.js?v=e917738114" defer></script>
-<script src="../assets/motion.js?v=e2eb44d37f" defer></script>
+<script src="../assets/motion.js?v=98decceb1a" defer></script>
 <style>@view-transition{navigation:auto}::view-transition-old(root),::view-transition-new(root){animation-duration:.32s}</style>
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -98,7 +98,7 @@ body:not(.settled) .chart path.ar{opacity:0;animation:fade .9s .5s ease forwards
   <div class="band night"><div class="wrap stack">
     <section aria-labelledby="h-day">
       <div class="sec-head"><h2 id="h-day">Recent snapshots</h2>
-        <p>Each point is one recording of every flight in the air. Traffic rises and falls as the day moves around the world.</p></div>
+        <p>Each point is one snapshot. Traffic rises and falls as the day moves around the world.</p></div>
       <div class="grid2">
         <div class="plain"><h3>Planes in the air</h3><div class="chart" id="cPlanes"></div></div>
         <div class="plain"><h3>Fuel burned per hour <span class="muted" style="font-weight:400">(tonnes, modelled flights)</span></h3><div class="chart" id="cBurn"></div></div>
@@ -107,13 +107,13 @@ body:not(.settled) .chart path.ar{opacity:0;animation:fade .9s .5s ease forwards
 
     <section aria-labelledby="h-air">
       <div class="sec-head"><h2 id="h-air">Who's burning it</h2>
-        <p>Airlines ranked by the fuel their planes in the air were burning per hour at the snapshot, with the number of flights. Big long-haul fleets rank high even with fewer flights.</p></div>
+        <p>Airlines ranked by the fuel their planes were burning per hour at the snapshot. Long-haul fleets rank high even with fewer flights.</p></div>
       <div class="plain"><div class="bars" id="bAirlines"></div></div>
     </section>
 
     <section aria-labelledby="h-eff">
       <div class="sec-head"><h2 id="h-eff">Fuel per seat</h2>
-        <p>Grams of CO₂ per seat per kilometre for each airline's flights in the air, from the fuel model and typical seat counts for each aircraft type. Newer aircraft and longer trips score better; real cabins vary, so treat small gaps as noise. Airlines with at least 8 rated flights.</p></div>
+        <p>Grams of CO₂ per seat per kilometre, from the fuel model and typical seat counts. Real cabins vary, so treat small gaps as noise. Airlines with at least 8 rated flights.</p></div>
       <div class="grid2">
         <div class="plain"><h3>Least CO₂ per seat-km</h3><div class="bars" id="bBest"></div></div>
         <div class="plain"><h3>Most CO₂ per seat-km</h3><div class="bars" id="bWorst"></div></div>
@@ -130,7 +130,7 @@ body:not(.settled) .chart path.ar{opacity:0;animation:fade .9s .5s ease forwards
 
     <section aria-labelledby="h-what">
       <div class="sec-head"><h2 id="h-what">What if?</h2>
-        <p>Four ways to cut aviation's CO₂, applied to the flights in the air at the snapshot. Each uses published figures (sources below), and each aircraft is still years from service, so read these as rough upper bounds for today's traffic.</p></div>
+        <p>Four ways to cut aviation's CO₂, applied to the flights at the snapshot. Each uses published figures (sources below), and the aircraft are years from service, so read these as rough upper bounds.</p></div>
       <div class="grid2">
         <div class="panel sc">
           <h3>Sustainable aviation fuel</h3>
@@ -178,7 +178,7 @@ body:not(.settled) .chart path.ar{opacity:0;animation:fade .9s .5s ease forwards
     <section aria-labelledby="h-method">
       <div class="sec-head"><h2 id="h-method">How it's <em>measured.</em></h2></div>
       <div class="cols">
-        <div><h3>Flights</h3><p>Positions come from the OpenSky Network's public feed. A recording is scheduled every hour, but in practice one arrives about twice a day, so the top of this page says how old the numbers are.</p></div>
+        <div><h3>Flights</h3><p>Positions come from the OpenSky Network's public feed. A snapshot arrives about twice a day; the top of this page says how old it is.</p></div>
         <div><h3>Fuel and CO₂</h3><p>Fuel uses the Fuel Horizon model: OpenAP, tuned per aircraft type, about 5% average error on published figures. CO₂ is 3.16 kg per kg of fuel burned, or about 3.84 kg counting how the fuel was made (ICAO CORSIA's 89 g/MJ baseline).</p>
           <div class="go"><a href="../model/">See the accuracy check</a></div></div>
         <div><h3>What's missing</h3><p>Flights the network can't see, mostly over Africa and the oceans, aren't counted. Flights whose aircraft type has no model are counted as planes but not as fuel.</p></div>
