@@ -1,0 +1,89 @@
+<title>About · Fuel Horizon</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&display=swap">
+<style>
+/* Night: what the project is. Paper: which parts run, which is built, which are concepts; what to keep in mind; the names,
+   the sources and who made it. The shared look is in assets/pages.css. */
+.cols.four{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media (max-width:1040px){.cols.four{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:600px){.cols.four{grid-template-columns:minmax(0,1fr)}}
+.cols .what{display:block;font:500 14px/1.2 var(--f-sans);color:var(--faint);margin-bottom:10px}
+/* a list of plain statements: the short version on the left, the detail beside it */
+.facts{margin:0;border-top:1px solid var(--text)}
+.facts div{display:grid;grid-template-columns:minmax(0,22rem) minmax(0,1fr);gap:8px clamp(24px,4vw,64px);padding:22px 0;border-bottom:1px solid var(--line)}
+.facts dt{font:500 clamp(19px,1.6vw,22px)/1.3 var(--f-sans)}
+.facts dd{margin:0;color:var(--muted);max-width:40em}
+.facts a{color:var(--text);font-weight:500}
+@media (max-width:760px){.facts div{grid-template-columns:minmax(0,1fr)}}
+.cols ul{list-style:none;margin:0;padding:0;display:grid;gap:8px;color:var(--muted)}
+.cols li a,.cols p a{color:var(--text);text-decoration-color:var(--line-strong)}
+.cols li a:hover,.cols p a:hover{text-decoration-color:currentColor}
+</style>
+
+__TOP__
+<main>
+  <div class="hero night"><div class="wrap">
+    <nav data-subnav aria-label="In this section"></nav>
+    <h1 class="display">What Fuel Horizon is, <em>and what is real.</em></h1>
+    <p class="lede">Flight trackers show where planes are. Fuel Horizon estimates what is left in each plane's tanks, using the position reports airliners broadcast and a fuel model for each aircraft type.</p>
+    <p class="lede">It comes with HZN-1, a design for a chip that could do the same job from a single antenna. Some of this runs today, one piece exists as a real chip layout, and the rest is a concept. This page says which is which.</p>
+  </div></div>
+
+  <div class="sheet paper band"><div class="wrap stack">
+    <section aria-labelledby="h-real">
+      <div class="sec-head"><h2 id="h-real">Four parts, <em>each at a different stage.</em></h2></div>
+      <div class="cols four">
+        <div><span class="what">Running</span><h3>The globe and the data pages</h3>
+          <p>Every airliner at the latest snapshot, with search, airport boards and a 24-hour replay. A dashboard adds up fuel and CO₂, and an accuracy check tests the fuel model against published figures.</p>
+          <div class="go"><a href="../globe/">Globe</a><a href="../stats/">Dashboard</a><a href="../model/">Accuracy</a></div></div>
+        <div><span class="what">Built as a layout, not manufactured</span><h3>One block of the chip</h3>
+          <p>The checker that throws away damaged aircraft messages is written, tested and laid out for SkyWater's 130 nm process. It passes Tiny Tapeout's checks and runs in your browser. No chip has been made.</p>
+          <div class="go"><a href="../silicon/">See the layout</a></div></div>
+        <div><span class="what">Concept</span><h3>The HZN-1 chip</h3>
+          <p>A chip that would hear planes overhead, decode their messages and estimate fuel on the spot. Its size, speed, floorplan and layers are design figures, not a built part.</p>
+          <div class="go"><a href="../chip/">Explore the concept</a></div></div>
+        <div><span class="what">Idea</span><h3>The same estimate for drivers</h3>
+          <p>A sketch of how ride-hail apps could predict when a driver needs fuel. The city and prices on that page are simulated.</p>
+          <div class="go"><a href="../drivers/">Read the idea</a></div></div>
+      </div>
+    </section>
+
+    <section aria-labelledby="h-know">
+      <div class="sec-head"><h2 id="h-know">Worth knowing <em>before you trust a number.</em></h2></div>
+      <dl class="facts">
+        <div><dt>The flights are a snapshot, not live.</dt><dd>A recording of every flight is scheduled hourly, but in practice a new one arrives about twice a day. The home page, the globe and the dashboard each say how old theirs is.</dd></div>
+        <div><dt>Fuel left is an estimate.</dt><dd>Airlines don't broadcast fuel. The model works out what each aircraft type would load for its route and subtracts what it would have burned so far. On 107 published fuel figures it was not tuned on, it lands within about 5% on average; on a live flight the range is wider, at least ±12%. <a href="../model/">See the accuracy check.</a></dd></div>
+        <div><dt>Nothing here runs on the chip.</dt><dd>The globe runs on ordinary computers, from volunteers' ground receivers and a fuel model written in Python. HZN-1 asks how that could fit on one small chip.</dd></div>
+        <div><dt>The decoded messages are rebuilt.</dt><dd>Messages shown on the chip pages use the real aircraft broadcast format and a real check code, built from each flight's callsign or taken from public examples. They were not received off the air by this site.</dd></div>
+        <div><dt>Some planes are missing.</dt><dd>The receiver network sees little over the oceans and much of Africa. A plane with no known route appears grey, with no fuel estimate.</dd></div>
+      </dl>
+    </section>
+
+    <section aria-labelledby="h-credit">
+      <div class="sec-head"><h2 id="h-credit">Names, sources <em>and credit.</em></h2></div>
+      <div class="cols">
+        <div><h3>The names</h3>
+          <p>Fuel Horizon is the site. HZN-1 is the chip concept, and the address hzn1.com is named after it.</p></div>
+        <div><h3>Data and tools</h3>
+          <ul>
+            <li>Flight positions: <a href="https://opensky-network.org/" target="_blank" rel="noopener">OpenSky Network</a> and <a href="https://www.adsb.lol/" target="_blank" rel="noopener">adsb.lol</a></li>
+            <li>Aircraft details: the ADS-B Exchange database</li>
+            <li>Aircraft performance: <a href="https://github.com/TUDelft-CNS-ATM/openap" target="_blank" rel="noopener">OpenAP</a>, TU Delft</li>
+            <li>Published fuel figures: <a href="https://en.wikipedia.org/wiki/Fuel_economy_in_aircraft" target="_blank" rel="noopener">Wikipedia, “Fuel economy in aircraft”</a></li>
+            <li>Imagery and coastlines: NASA Visible Earth and Black Marble, EOxCloudless, Natural Earth</li>
+            <li>Chip layout: SkyWater SKY130, LibreLane and Tiny Tapeout</li>
+          </ul></div>
+        <div><h3>Made by</h3>
+          <p>Raghav Vijayapal. The site and the fuel model are in <a href="https://github.com/raghavv-711/hzn-1" target="_blank" rel="noopener">raghavv-711/hzn-1</a> on GitHub; the chip block's design, tests and layout are in <a href="https://github.com/raghavv-711/hzn-1-silicon" target="_blank" rel="noopener">raghavv-711/hzn-1-silicon</a>.</p></div>
+      </div>
+    </section>
+  </div></div>
+
+  <section class="sheet night end" aria-labelledby="h-end"><div class="wrap">
+    <h2 id="h-end" class="display" data-lines>Find a flight <em>you know.</em></h2>
+    <p class="sub">Search by flight number, airline or airport, and see how much fuel it likely has left.</p>
+    <div class="acts"><a class="btn" href="../globe/">Open the globe __ARROW__</a><a class="more" href="../drivers/">Another idea: the same estimate for drivers</a></div>
+    __FOOT__
+  </div></section>
+</main>
