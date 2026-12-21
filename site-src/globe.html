@@ -93,7 +93,7 @@ button{font:inherit;color:inherit}
 @media (max-width:760px){.about{padding:22px 18px}.about h2{font-size:24px}}
 
 /* the flight card: what the flight is, where it is on its route and how much fuel is left; everything else is under More details */
-.card{position:fixed;left:16px;top:calc(var(--side-top) + env(safe-area-inset-top,0px));width:320px;max-height:calc(100vh - var(--side-top) - var(--key-b) - 140px);overflow-y:auto;overscroll-behavior:contain;padding:16px 18px;display:flex;flex-direction:column;gap:14px}
+.card{--fade-pad:16px;position:fixed;left:16px;top:calc(var(--side-top) + env(safe-area-inset-top,0px));width:320px;max-height:calc(100vh - var(--side-top) - var(--key-b) - 140px);overflow-y:auto;overscroll-behavior:contain;padding:16px 18px;display:flex;flex-direction:column;gap:14px}
 .more-btn{all:unset;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:8px;border-top:1px solid var(--line);margin-bottom:-6px;padding:10px 0 4px;font-size:13px;color:var(--text)}
 .more-btn svg{width:14px;height:14px;color:var(--muted);transition:transform .2s}
 .more-btn[aria-expanded="true"] svg{transform:rotate(180deg)}
@@ -225,7 +225,7 @@ body.replaying #card,body.replaying #tip{display:none!important}
   .brand{display:none}
   .pill{max-width:calc(100vw - 150px);overflow:hidden}
   .key{width:168px;bottom:calc(132px + env(safe-area-inset-bottom,0px))}
-  .card{left:16px;right:16px;width:auto;top:auto;bottom:calc(132px + env(safe-area-inset-bottom,0px));max-height:min(56vh,calc(100vh - 330px));padding:14px 16px;gap:10px}
+  .card{left:16px;right:16px;width:auto;top:auto;bottom:calc(132px + env(safe-area-inset-bottom,0px));max-height:min(56vh,calc(100vh - 330px));padding:14px 16px;gap:10px;--fade-pad:14px}
   .card .metric{padding-top:10px;gap:6px}
   .card .metric .big{font-size:24px}
   .bar{left:16px;right:16px;transform:none;width:auto;max-width:none;gap:10px}
@@ -298,8 +298,8 @@ body.replaying #card,body.replaying #tip{display:none!important}
 </section>
 </div>
 
-<aside class="card glass" id="card" hidden aria-live="polite"></aside>
-<aside class="card glass board" id="board" hidden aria-label="Airport board"></aside>
+<aside class="card glass" id="card" hidden aria-live="polite" data-fade></aside>
+<aside class="card glass board" id="board" hidden aria-label="Airport board" data-fade></aside>
 
 <aside class="key glass" id="key" aria-label="Color key"></aside>
 

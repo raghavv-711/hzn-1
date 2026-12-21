@@ -52,6 +52,12 @@ input,textarea{caret-color:currentColor}
 .btn svg{width:18px;height:18px;transition:transform .2s var(--ease-out)}
 .btn:hover svg{transform:translateX(3px)}
 
+/* a scrolling panel marked [data-fade] dissolves into its own background where more is hidden below, instead of
+   ending on a line cut in half (motion.js adds .more-below while there is more; --fade-pad is the panel's bottom padding) */
+[data-fade]::after{content:"";display:block;flex:none;position:sticky;bottom:calc(-1 * var(--fade-pad,0px));height:48px;margin-top:-48px;pointer-events:none;
+  background:linear-gradient(to bottom,transparent,var(--fade-bg,var(--panel,var(--ground))));opacity:0;transition:opacity .25s}
+[data-fade].more-below::after{opacity:1}
+
 /* ---------- motion (motion.js adds .motion to <html> unless the visitor asks for reduced motion) ---------- */
 .motion [data-lines] .w{display:inline-block;overflow:hidden;vertical-align:top;padding-bottom:.1em;margin-bottom:-.1em}
 .motion [data-lines] .w>span{display:inline-block;transform:translateY(108%);transition:transform .9s var(--ease-out);transition-delay:calc(var(--i,0) * 32ms)}
