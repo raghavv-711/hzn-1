@@ -38,8 +38,10 @@ export async function loadData(src) {
   return { raw: d, P };
 }
 
+// fuel left (0 to 1) to a colour: red near the reserve (under 10%), amber when low (around 30%), and the third stop
+// (a quiet white) from 50% up, matching the Globe page
 export function rampColor(stops, t) {
-  const [a, b, k] = t < .5 ? [stops[0], stops[1], t / .5] : [stops[1], stops[2], (t - .5) / .5];
+  const [a, b, k] = t < .1 ? [stops[0], stops[0], 0] : t < .3 ? [stops[0], stops[1], (t - .1) / .2] : [stops[1], stops[2], Math.min(1, (t - .3) / .2)];
   const h = s => [1, 3, 5].map(j => parseInt(s.slice(j, j + 2), 16));
   const A = h(a), B = h(b);
   return 'rgb(' + A.map((v, j) => Math.round(v + (B[j] - v) * k)).join(',') + ')';

@@ -23,7 +23,7 @@
 <script src="assets/sitenav.js?v=43473671c5" defer></script>
 <script src="assets/motion.js?v=fb35395351" defer></script>
 <script src="assets/glossary.js?v=1ec3cdfa1b" defer></script>
-<script src="assets/tour.js?v=b8ee90a627" defer></script>
+<script src="assets/tour.js?v=8f2bec0c7d" defer></script>
 <style>@view-transition{navigation:auto}::view-transition-old(root),::view-transition-new(root){animation-duration:.32s}</style>
 <link rel="preload" as="image" href="assets/earth-2k.webp?v=ecb54bf64f" fetchpriority="high">
 <link rel="preload" as="image" href="assets/earth-lights.webp?v=38623e8c67">
@@ -254,7 +254,7 @@ a{color:inherit}
   <section class="hero night" data-recede aria-labelledby="h-hero">
     <div class="stage">
       <canvas id="g" aria-label="The Earth with every flight at the latest snapshot, coloured by estimated fuel left. Drag to turn it, select a flight to see its route, or select the Earth to open the full globe."></canvas>
-      <div class="key" role="img" aria-label="Colour key: red is close to reserve fuel, teal is full, grey has no known route."><span>Reserve</span><div class="bar" id="bar"></div><span>Full</span><span class="n"><i></i>No known route</span></div>
+      <div class="key" role="img" aria-label="Colour key: red is close to reserve fuel, amber is low, white has plenty, grey has no known route."><span>Reserve</span><div class="bar" id="bar"></div><span>Full</span><span class="n"><i></i>No known route</span></div>
       <div class="flag" id="flag" hidden><div class="t"><b id="fT"></b><small id="fR"></small><small id="fF"></small></div><i class="stem" id="fS"></i></div>
       <div class="flag tip" id="tip" hidden><div class="t"><b id="tT"></b><small id="tR"></small><small id="tF"></small></div></div>
       <div class="flag hint" id="hint" hidden><div class="t">Click to open the globe</div></div>
@@ -367,10 +367,10 @@ a{color:inherit}
 </main>
 
 <script type="module">
-import { loadData, mountGlobe, describe, snapshotAge, rampColor } from './assets/horizon.js?v=890dae134f';
+import { loadData, mountGlobe, describe, snapshotAge, rampColor } from './assets/horizon.js?v=6f738308d2';
 const $ = id => document.getElementById(id);
 const S = getComputedStyle(document.documentElement), v = n => S.getPropertyValue(n).trim();
-const RAMP = [v('--lo'), v('--mid'), v('--hi')];
+const RAMP = [v('--lo'), v('--mid'), '#e0e7f0'];  // red near reserve, amber low, quiet white with plenty (as on the Globe page)
 for (let k = 0; k <= 10; k++) { const i = document.createElement('i'); i.style.background = rampColor(RAMP, k / 10); $('bar').append(i); }
 
 // the three pictures in "From a radio signal to fuel left"; the first two need no data
