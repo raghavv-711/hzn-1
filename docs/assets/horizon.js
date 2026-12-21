@@ -9,7 +9,7 @@
 // centre and radius on the canvas, and optionally k: one over the camera's distance in Earth radii, for a view with real
 // perspective like the Globe page's (0, the default, is the flat far-away view), sky: how bright to draw the stars (1 by default), and skyTop: a height in pixels over which the stars fade in from the canvas's top edge.
 // Behind the Earth is the sky as it really was at the snapshot's moment (sky.js).
-import { sky, skyGL } from './sky.js?v=2f6a8712a3';
+import { sky, skyGL } from './sky.js?v=d9c2321813';
 const D2R = Math.PI / 180;
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
