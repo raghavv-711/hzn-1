@@ -1,7 +1,7 @@
 // The home page's 30-second walkthrough: from a plane's radio signal to the fuel estimate, in six hand-drawn scenes
 // that draw themselves in, with one short line each, for people who would rather watch than read.
 //
-// It opens by itself on a first visit (once per browser), a moment after the globe appears, unless the visitor has
+// It opens by itself on a first visit (once per browser), a moment after the page has loaded, unless the visitor has
 // already started scrolling or clicking, came from another page of the site, or arrived at a #section. Any element
 // marked [data-tour] opens it again (the hero's "How it works, in 30 seconds" link, which without scripts just
 // scrolls to the three steps). ?tour opens it on any visit; ?tour=0 never does.
@@ -175,5 +175,6 @@
     if (document.hidden) return document.addEventListener('visibilitychange', auto, { once: true });
     if ((!busy && scrollY < 40) || q !== null) open();
   };
-  setTimeout(auto, q !== null ? 300 : 1400);
+  const later = () => setTimeout(auto, q !== null ? 300 : 1500);  // counted from when the page has loaded, so the globe is up
+  document.readyState === 'complete' ? later() : addEventListener('load', later, { once: true });
 })();
