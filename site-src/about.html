@@ -30,6 +30,19 @@
 .knows b{font:500 clamp(19px,1.6vw,22px)/1.3 var(--f-sans);align-self:end}
 .knows span{color:var(--muted);align-self:start}
 .knows a{color:var(--text);font-weight:500}
+/* the glossary: every dotted word on the site, in three groups (written by build_site.py from glossary.json) */
+.words{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:40px clamp(24px,3vw,48px);border-top:1px solid var(--text);padding-top:20px}
+.words h3{font-size:19px;margin:0 0 6px}
+.words dl{margin:0}
+.words dl>div{padding:14px 0;border-bottom:1px solid var(--line);scroll-margin-top:96px}
+.words dl>div:last-child{border-bottom:0}
+.words dt{font-weight:600}
+.words dt small{display:block;font-weight:400;font-size:14px;color:var(--faint)}
+.words dd{margin:4px 0 0;color:var(--muted);text-wrap:pretty}
+.words dl>div:target{animation:gl-hi 3s ease both}  /* a word opened from a card glows for a moment */
+@keyframes gl-hi{0%,45%{background:var(--paper-2);box-shadow:-12px 0 0 var(--paper-2),12px 0 0 var(--paper-2)}}
+@media (max-width:1040px){.words{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:640px){.words{grid-template-columns:minmax(0,1fr);gap:28px}}
 .cols ul{list-style:none;margin:0;padding:0;display:grid;gap:8px;color:var(--muted)}
 .cols li a,.cols p a{color:var(--text);text-decoration-color:var(--line-strong)}
 .cols li a:hover,.cols p a:hover{text-decoration-color:currentColor}
@@ -94,7 +107,13 @@
       </ul>
     </section>
 
-    <section aria-labelledby="h-credit">
+    <section aria-labelledby="h-words" id="words">
+      <div class="sec-head"><h2 id="h-words">The words, <em>in plain language.</em></h2>
+        <p>Any word with a dotted line under it, anywhere on the site, opens its meaning when you tap it.</p></div>
+      __GLOSSARY__
+    </section>
+
+    <section aria-labelledby="h-credit" data-no-gloss>
       <div class="sec-head"><h2 id="h-credit">Names, sources <em>and credit.</em></h2></div>
       <div class="cols">
         <div><h3>The names</h3>
