@@ -1,0 +1,30 @@
+# Checks the built site for broken links and a consistent header on every pull request and push to main.
+# It reads the files in docs/ only (no server, nothing fetched), so it takes a few seconds and never blocks a deploy.
+name: Check site links
+
+on:
+  pull_request:
+    paths: ["docs/**", "site-src/**", "tools/check_site.py"]
+  push:
+    branches: [main]
+    paths: ["docs/**", "site-src/**", "tools/check_site.py"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: The pages match their sources
+        run: |
+          python site-src/build_site.py > /dev/null
+          git diff --stat --exit-code -- docs ':!docs/assets/horizon.json' || { echo "::error::docs/ is out of date: run python3 site-src/build_site.py and commit the result"; exit 1; }
+      - name: No broken links, one header on every page
+        run: python tools/check_site.py
