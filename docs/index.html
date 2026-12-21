@@ -18,10 +18,12 @@
 <meta property="og:type" content="website">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="assets/site.css?v=472936fb58">
+<link rel="stylesheet" href="assets/site.css?v=0891d403f9">
 <script src="assets/analytics.js?v=d8e57b82e5" defer></script>
 <script src="assets/sitenav.js?v=43473671c5" defer></script>
 <script src="assets/motion.js?v=fb35395351" defer></script>
+<script src="assets/glossary.js?v=1ec3cdfa1b" defer></script>
+<script src="assets/tour.js?v=b8ee90a627" defer></script>
 <style>@view-transition{navigation:auto}::view-transition-old(root),::view-transition-new(root){animation-duration:.32s}</style>
 <link rel="preload" as="image" href="assets/earth-2k.webp?v=ecb54bf64f" fetchpriority="high">
 <link rel="preload" as="image" href="assets/earth-lights.webp?v=38623e8c67">
@@ -52,6 +54,12 @@ a{color:inherit}
 .acts{display:flex;align-items:center;justify-content:center;gap:14px 28px;flex-wrap:wrap}
 .more{font-weight:500;text-decoration:underline;text-decoration-color:var(--ink-3)}
 .more:hover{text-decoration-color:currentColor}
+/* the walkthrough link: a drawn play button, then the words (assets/tour.js opens it; without scripts it scrolls to the steps) */
+.tour-link{display:inline-flex;align-items:center;gap:9px;text-decoration:none}
+.tour-link span{text-decoration:underline;text-decoration-color:var(--ink-3)}
+.tour-link:hover span{text-decoration-color:currentColor}
+.tour-link svg{width:24px;height:24px;flex:none;transition:transform .25s var(--ease-out)}
+.tour-link:hover svg{transform:scale(1.08)}
 .key{position:absolute;z-index:2;left:clamp(18px,3.4vw,48px);bottom:calc(var(--sheet-r) + 20px);display:flex;align-items:center;gap:10px;white-space:nowrap;
   font-size:14px;color:var(--ink-2);background:var(--ground);border:1px solid var(--rule);border-radius:6px;padding:8px 14px}
 /* the key and the pinned flight leave as soon as the page scrolls, before the next sheet reaches them (motion.js sets --p on the hero) */
@@ -132,7 +140,7 @@ a{color:inherit}
 .how .after p{max-width:28em;text-align:left}
 .how .after a{color:var(--ink);font-weight:600}
 .fig{margin:0;min-height:300px;border-radius:12px;background:var(--surface);border:1px solid var(--rule);overflow:hidden;display:flex;flex-direction:column}
-.fig figcaption{padding:12px 18px;font-size:14px;color:var(--ink-3);border-top:1px solid var(--rule)}
+.fig figcaption{flex:none;padding:12px 18px;font-size:14px;color:var(--ink-3);border-top:1px solid var(--rule)}
 .fig .body{flex:1;display:flex;flex-direction:column;justify-content:center;padding:clamp(20px,2.6vw,36px)}
 .msg .hex{display:flex;flex-wrap:wrap;gap:6px 12px;font:500 clamp(19px,2vw,28px)/1.2 var(--f-mono);letter-spacing:.02em;margin:0 0 24px}
 .msg .hex span{padding-bottom:8px;border-bottom:2px solid var(--rule-2)}
@@ -165,7 +173,10 @@ a{color:inherit}
   .pinned .how .step.on{opacity:1;visibility:visible;transition:opacity .45s ease .1s}
   .pinned .how .step .txt{transform:translateY(14px);transition:transform .7s var(--ease-out)}
   .pinned .how .step.on .txt{transform:none}
-  .pinned .how .fig{height:clamp(250px,44vh,400px);min-height:0}
+  /* at least this tall, and taller when the content needs it, so the caption under a figure is never cut off */
+  .pinned .how .fig{height:auto;min-height:clamp(250px,44vh,400px)}
+  .pinned .how .msg .hex{font-size:clamp(19px,min(1.9vw,3.4vh),28px);margin-bottom:clamp(14px,2.4vh,24px)}
+  .pinned .how .msg dl{gap:clamp(4px,1vh,8px) 20px}
   .pinned .how .layout .img{min-height:0}
   .pinned .how .after{margin-top:clamp(18px,3vh,36px)}
 }
@@ -259,12 +270,12 @@ a{color:inherit}
       </div>
     </div>
     <div class="copy">
-      <p class="snap" id="snap">Every flight at the latest snapshot</p>
+      <p class="snap" id="snap" data-no-gloss>Every flight at the latest snapshot</p>
       <h1 id="h-hero" class="display">Every airliner in the sky, <em>and the fuel it has left.</em></h1>
       <p class="lede">Each mark is a real flight, coloured by an estimate of how much fuel is still in its tanks.</p>
       <div class="acts">
         <a class="btn" href="globe/">Open the globe <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
-        <a class="more" href="#how">How the estimate works</a>
+        <a class="more tour-link" href="#how" data-tour><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M10 8.5v7l5.5-3.5z" fill="currentColor" stroke-linejoin="round"/></svg><span>How it works, in 30 seconds</span></a>
       </div>
     </div>
   </section>

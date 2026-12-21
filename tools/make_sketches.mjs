@@ -296,6 +296,25 @@ sketch('coin', 200, 140, ({ g, C, T }) => {
   g(); T(100, 88, '$', 50, 'c-ink');
 });
 
+// for the home page's 30-second walkthrough (assets/tour.js): a radio signal travelling down to the ground, and the
+// colour key (three dots, each with a handwritten label)
+sketch('beam', 200, 140, ({ g, CV, PL }) => {
+  g('waves');
+  const pts = [];
+  for (let i = 0; i <= 24; i++) {
+    const t = i / 24, x = 14 + t * 160, y = 18 + t * 96, w = Math.sin(t * PI * 7) * 9;
+    pts.push([x + w * .51, y - w * .86]);  // wobble across the direction of travel
+  }
+  CV(pts, { stroke: 'hi', strokeWidth: 2.2, roughness: .6 });
+  PL([[160, 98], [180, 118], [154, 120]], { stroke: 'hi', strokeWidth: 2.2, roughness: .6 });
+});
+sketch('key', 360, 110, ({ g, C, T }) => {
+  g();
+  [[60, 'lo'], [180, 'mid'], [300, 'hi']].forEach(([x, c]) => C(x, 40, 56, dots(c)));
+  g();
+  T(60, 100, 'near reserve', 23, 'c-ink'); T(180, 100, 'about half', 23, 'c-ink'); T(300, 100, 'nearly full', 23, 'c-ink');
+});
+
 // arrows between steps: across (left to right) and down (for narrow screens)
 sketch('arrow', 100, 50, ({ g, CV, PL }) => {
   g('arw');

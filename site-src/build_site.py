@@ -13,7 +13,9 @@ Each page source marks where the shared parts go: <header data-site-header></hea
 the header beside the wordmark), <nav data-subnav></nav>, __FOOT__ and __ARROW__. __SK_name__ inlines a hand-drawn
 sketch from sketches.json (drawn by tools/make_sketches.mjs); the landing page takes them between
 <!-- sketch name --> and <!-- /sketch --> markers.
-Every page but the globe and the chip explorer also loads assets/pages.css.
+Every page but the globe and the chip explorer also loads assets/pages.css and assets/glossary.js (tap-to-explain
+words). The glossary's words live in glossary.json: this script stamps them into assets/glossary.js and lists them on
+the About page wherever its source says __GLOSSARY__.
 The landing page (docs/index.html) and docs/assets are edited directly, except the landing page's header and footer
 links, which this script rewrites between their <!-- site header --> and <!-- site footer links --> markers.
 Passing a fresh fh-data.json (from the snapshot bundler) also refreshes the globe's recorded flights.
@@ -192,12 +194,49 @@ def sketches(html):
     return re.sub(r"__SK_([a-z-]+)__", lambda m: SKETCHES[m.group(1)], html)
 
 
+# ---------- the plain-language glossary (site-src/glossary.json) ----------
+GLOSSARY = json.loads((SRC / "glossary.json").read_text())
+
+
+def write_glossary():
+    """Stamp the words, and the few drawings their cards use, into assets/glossary.js between its markers."""
+    terms = [{k: t[k] for k in ("id", "term", "full", "def", "match", "sketch") if k in t} for t in GLOSSARY["terms"]]
+    sk = {n: SKETCHES[n] for n in dict.fromkeys(t["sketch"] for t in terms if "sketch" in t)}
+    data = json.dumps({"terms": terms, "sk": sk}, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
+    p = DOCS / "assets" / "glossary.js"; s = p.read_text()
+    s, n = re.subn(r"/\* glossary \*/.*?/\* /glossary \*/", lambda _: "/* glossary */" + data + "/* /glossary */", s, flags=re.S)
+    assert n == 1, "assets/glossary.js: expected one /* glossary */ ... /* /glossary */ block"
+    p.write_text(s)
+
+
+def write_tour():
+    """Stamp the drawings the home page's walkthrough uses (every ['name', ... in its scenes) into assets/tour.js."""
+    p = DOCS / "assets" / "tour.js"; s = p.read_text()
+    names = dict.fromkeys(re.findall(r"\['([a-z-]+)', \d", s))
+    data = json.dumps({n: SKETCHES[n] for n in names}, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
+    s, n = re.subn(r"/\* sketches \*/.*?/\* /sketches \*/", lambda _: "/* sketches */" + data + "/* /sketches */", s, flags=re.S)
+    assert n == 1, "assets/tour.js: expected one /* sketches */ ... /* /sketches */ block"
+    p.write_text(s)
+
+
+def glossary_list():
+    """Every word, grouped, for the About page. Each has an id (#w-<id>) that the glossary's cards link to."""
+    out = []
+    for gid, title in GLOSSARY["groups"]:
+        items = "".join(
+            f'<div id="w-{t["id"]}"><dt>{t["term"]}' + (f' <small>{t["full"]}</small>' if t.get("full") else "") +
+            f'</dt><dd>{t["def"]}</dd></div>' for t in GLOSSARY["terms"] if t["group"] == gid)
+        out.append(f'<section aria-label="{title}"><h3>{title}</h3><dl>{items}</dl></section>')
+    return '<div class="words" data-no-gloss>' + "".join(out) + "</div>"
+
+
 def chrome(name, html, root="../"):
     """Fill in the shared header (keeping whatever the page put inside its header), sub-tabs, footer and arrow icon."""
     m = re.search(r"<header data-site-header>(.*?)</header>", html, re.S)
     assert m, f"{name}: no <header data-site-header></header> in the page source"
     html = html[:m.start()] + header(name, root, m.group(1)) + html[m.end():]
     html = re.sub(r"<nav data-subnav[^>]*></nav>", lambda _: subnav(name, root), html)
+    html = html.replace("__GLOSSARY__", glossary_list())
     return sketches(html.replace("__FOOT__", footer(root)).replace("__ARROW__", ARROW))
 
 
@@ -213,7 +252,7 @@ def stamp_landing():
     hz.write_text(re.sub(r"'\./sky\.js(\?v=[0-9a-f]+)?'", "'./sky.js?v=" + version(DOCS / "assets" / "sky.js") + "'", hz.read_text()))
     s = re.sub(r'assets/horizon\.json(\?v=[0-9a-f]+)?', 'assets/horizon.json?v=' + version(DOCS / "assets" / "horizon.json"), s)
     s = re.sub(r'assets/horizon\.js(\?v=[0-9a-f]+)?\'', 'assets/horizon.js?v=' + version(DOCS / "assets" / "horizon.js") + "'", s)
-    for n in SHARED:
+    for n in SHARED + ("glossary", "tour"):
         s = re.sub(rf'src="assets/{n}\.js(\?v=[0-9a-f]+)?"', f'src="assets/{n}.js?v={version(DOCS / "assets" / f"{n}.js")}"', s)
     s = re.sub(r'href="assets/site\.css(\?v=[0-9a-f]+)?"', 'href="assets/site.css?v=' + version(DOCS / "assets" / "site.css") + '"', s)
     s = re.sub(r'assets/(earth-(?:8k|4k|2k|lights)|milkyway|moon)\.webp(\?v=[0-9a-f]+)?', lambda m: f'assets/{m.group(1)}.webp?v=' + version(DOCS / "assets" / f"{m.group(1)}.webp"), s)
@@ -270,6 +309,7 @@ def write(name, html):
     if name in PAGES_CSS:
         css = '<link rel="stylesheet" href="../assets/pages.css?v=' + version(DOCS / "assets" / "pages.css") + '">\n'
         head = head.replace('<script src="../assets/analytics.js', css + '<script src="../assets/analytics.js', 1)
+        head += '<script src="../assets/glossary.js?v=' + version(DOCS / "assets" / "glossary.js") + '" defer></script>\n'
     out.write_text(head + page + localize(chrome(name, html)))
     print(f"{out.relative_to(DOCS.parent)}  {out.stat().st_size / 1e3:.0f} kB")
 
@@ -396,6 +436,8 @@ setTimeout(arrived,8000);
 
 
 def build(data_json=None):
+    write_glossary()  # first, so every page links the glossary's new version
+    write_tour()
     if data_json:
         d = json.loads(Path(data_json).read_text())
         globe_points(d)
