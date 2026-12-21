@@ -3,10 +3,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="../assets/site.css?v=4c8d2e256b">
-<link rel="stylesheet" href="../assets/pages.css?v=1be239104a">
+<link rel="stylesheet" href="../assets/site.css?v=64beb02f80">
+<link rel="stylesheet" href="../assets/pages.css?v=f49bf43e2a">
 <script src="../assets/analytics.js?v=d8e57b82e5" defer></script>
-<script src="../assets/sitenav.js?v=e917738114" defer></script>
+<script src="../assets/sitenav.js?v=43473671c5" defer></script>
 <script src="../assets/motion.js?v=2d1aa5e58b" defer></script>
 <style>@view-transition{navigation:auto}::view-transition-old(root),::view-transition-new(root){animation-duration:.32s}</style>
 <meta property="og:image:width" content="1200">
@@ -89,11 +89,20 @@ pre .c{color:var(--ink-3)}pre .k{color:var(--violet)}pre .n{color:var(--amber)}
 @media (prefers-reduced-motion:reduce){.bit,.reg i,.lens{transition:none}}
 </style>
 
-<header class="top"><a class="mark" href="../">Fuel Horizon</a></header>
-<div data-sitenav data-page="silicon"></div>
+<!-- site header: written by site-src/build_site.py from SECTIONS -->
+<header class="sh" data-sh>
+  <a class="sh-home" href="../" aria-label="Fuel Horizon, home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.8 3 2.8 15 0 18M12 3c-2.8 3-2.8 15 0 18"/></svg><span>Fuel Horizon</span></a>
+  <nav class="sh-nav" aria-label="Site">
+    <ul class="sh-tabs"><li><a href="../globe/"><span>Globe</span></a></li><li><a href="../model/"><span>How it works</span></a></li><li><a href="../chip/" aria-current="true"><span>Chip</span></a></li><li><a href="../about/"><span>About</span></a></li></ul>
+    <button class="sh-menu" type="button" aria-expanded="false" aria-controls="sh-panel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg><span>Menu</span></button>
+    <div class="sh-panel" id="sh-panel" hidden><a class="sh-item" href="../"><b>Home</b><small>The horizon, and what this project is</small></a><hr class="sh-rule"><a class="sh-item" href="../globe/"><b>Globe</b><small>Every flight at the last snapshot, with fuel left</small></a><hr class="sh-rule"><h2 class="sh-group">How it works</h2><a class="sh-item" href="../model/"><b>Accuracy</b><small>How close the fuel estimates are to published figures</small></a><a class="sh-item" href="../stats/"><b>Dashboard</b><small>Fuel burned and CO₂ at the latest snapshot</small></a><a class="sh-item" href="../drivers/"><b>For drivers</b><small>An idea: the same estimate for ride-hail drivers</small></a><hr class="sh-rule"><h2 class="sh-group">Chip</h2><a class="sh-item" href="../chip/"><b>Concept</b><small>HZN-1, a chip design that would do this on board</small></a><a class="sh-item" href="../silicon/" aria-current="page"><b>Built in silicon</b><small>One block of it, laid out as a real chip</small></a><hr class="sh-rule"><a class="sh-item" href="../about/"><b>About</b><small>What runs, what is built and what is a concept</small></a></div>
+  </nav>
+  <noscript><style>.sh .sh-menu{display:none!important}.sh .sh-tabs{display:flex!important}</style></noscript>
+</header>
+<!-- /site header -->
 <main>
   <div class="hero night"><div class="wrap">
-    <nav data-subnav aria-label="In this section"></nav>
+    <nav class="subnav" aria-label="Chip"><a href="../chip/">Concept</a><a href="../silicon/" aria-current="page">Built in silicon</a></nav>
     <p class="state">Built as a layout, not yet manufactured</p>
     <h1 class="display">One piece of HZN-1, <em>built as a real chip layout.</em></h1>
     <p class="lede">Most of HZN-1 is a concept. <strong>This block is real.</strong> It's the checker that drops damaged aircraft broadcasts, written in Verilog (a language for describing circuits), tested on real messages and laid out for SkyWater's 130 nm process.</p>
@@ -219,9 +228,9 @@ count <= count + <span class="n">7'd1</span>;
     <footer class="foot">
       <div><a class="mark" href="../">Fuel Horizon</a><p>A globe of every airliner with the fuel it has left, and HZN-1, a concept chip with one block built for real.</p></div>
       <div><h3>Globe</h3><ul><li><a href="../globe/">Every flight</a></li></ul></div>
+      <div><h3>How it works</h3><ul><li><a href="../model/">Accuracy</a></li><li><a href="../stats/">Dashboard</a></li><li><a href="../drivers/">For drivers</a></li></ul></div>
       <div><h3>Chip</h3><ul><li><a href="../chip/">Concept</a></li><li><a href="../silicon/">Built in silicon</a></li></ul></div>
-      <div><h3>Data</h3><ul><li><a href="../stats/">Dashboard</a></li><li><a href="../model/">Accuracy</a></li></ul></div>
-      <div><h3>About</h3><ul><li><a href="../about/">The project</a></li><li><a href="../drivers/">Other ideas</a></li><li><a href="https://github.com/raghavv-711/hzn-1">Source on GitHub</a></li></ul></div>
+      <div><h3>About</h3><ul><li><a href="../about/">The project</a></li><li><a href="https://github.com/raghavv-711/hzn-1">Source on GitHub</a></li></ul></div>
       <div class="small"><span>Made by Raghav Vijayapal</span><span>Flight data: OpenSky Network, adsb.lol. Aircraft performance: OpenAP. Coastlines: Natural Earth.</span></div>
     </footer>
   </div></section>

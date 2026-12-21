@@ -70,10 +70,62 @@ input,textarea{caret-color:currentColor}
 /* the full-screen pages' controls arrive once, after the 3D view */
 @keyframes enter{from{opacity:0;translate:0 12px}}
 
-/* the section switch under a page's title, filled in by sitenav.js: Concept · Built in silicon, and so on */
-[data-subnav]{display:flex;flex-wrap:wrap;gap:4px 22px;margin:0 0 18px;font:500 16px/1.2 var(--f-sans)}
-[data-subnav] a{color:var(--ink-3);text-decoration:none;padding:6px 0;border-bottom:1px solid transparent}
-[data-subnav] a:hover{color:var(--ink)}
-[data-subnav] a[aria-current="page"]{color:var(--ink);border-bottom-color:var(--ink)}
+/* ---------- the site header, the same on every page ----------
+   site-src/build_site.py writes it from SECTIONS (the wordmark goes home; Globe, How it works, Chip, About; on narrow screens
+   one Menu button with every page) and sitenav.js opens and closes the menu. It scrolls away with the page, except on the
+   full-screen pages (.sh-fixed). A page can set --head-x and --head-top to line it up with its own controls. */
+.sh{position:absolute;inset:0 0 auto;z-index:25;display:flex;align-items:center;gap:10px;pointer-events:none;
+  padding:calc(var(--head-top,14px) + env(safe-area-inset-top,0px)) calc(var(--head-x,clamp(14px,3.4vw,44px)) + env(safe-area-inset-right,0px)) 0 calc(var(--head-x,clamp(14px,3.4vw,44px)) + env(safe-area-inset-left,0px));
+  font:500 16px/1 var(--f-sans);color:var(--ink);view-transition-name:site-header}
+.sh>*{pointer-events:auto;flex-shrink:0}
+.sh-fixed{position:fixed}
+.sh-fixed .sh-home,.sh-fixed .sh-tabs a{text-shadow:0 1px 6px rgba(0,0,0,.7)}
+.sh-home{display:inline-flex;align-items:center;gap:9px;height:44px;padding:0 6px;margin-left:-6px;border-radius:6px;
+  font:600 20px/1 var(--f-sans);letter-spacing:.01em;color:var(--ink);text-decoration:none;white-space:nowrap}
+.sh-home svg{width:20px;height:20px;flex:none;transition:transform .35s var(--ease-out)}
+.sh-home span{padding:3px 0;border-bottom:1px solid transparent;transition:border-color .15s}
+.sh-home:hover span{border-bottom-color:currentColor}
+.sh-home:hover svg{transform:rotate(-20deg)}
+.sh-home[aria-current="page"]{cursor:default}
+.sh-home[aria-current="page"] span{border-bottom-color:transparent}
+.sh-nav{position:relative;display:flex;align-items:center;margin-left:auto}
+.sh-tabs{display:flex;align-items:center;list-style:none;margin:0 -12px 0 0;padding:0}
+.sh-tabs a{display:flex;align-items:center;height:44px;padding:0 12px;border-radius:6px;color:var(--ink-2);text-decoration:none;white-space:nowrap;transition:color .15s}
+.sh-tabs a span{padding:4px 0;border-bottom:1px solid transparent;transition:border-color .15s}
+.sh-tabs a:hover{color:var(--ink)}
+.sh-tabs a:hover span{border-bottom-color:var(--rule-2)}
+.sh-tabs a[aria-current]{color:var(--ink)}
+.sh-tabs a[aria-current] span{border-bottom-color:currentColor}
+.sh-menu{all:unset;box-sizing:border-box;cursor:pointer;display:none;align-items:center;gap:9px;height:44px;padding:0 12px;margin-right:-4px;border-radius:6px;
+  border:1px solid var(--rule);background:color-mix(in srgb,var(--ground) 82%,transparent);color:var(--ink);white-space:nowrap;
+  -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+.sh-menu svg{width:18px;height:18px}
+.sh-menu[aria-expanded="true"]{background:var(--surface);border-color:var(--rule-2)}
+.sh-home:focus-visible,.sh-tabs a:focus-visible,.sh-menu:focus-visible,.sh-item:focus-visible{outline:2px solid var(--ink);outline-offset:-2px}
+.sh-panel{position:absolute;top:calc(100% + 8px);right:-4px;z-index:2;width:min(340px,calc(100vw - 24px));max-height:calc(100dvh - 90px);overflow-y:auto;overscroll-behavior:contain;
+  display:flex;flex-direction:column;padding:8px 0;border-radius:8px;background:var(--surface);border:1px solid var(--rule);box-shadow:0 18px 40px rgba(0,0,0,.5);text-shadow:none}
+.sh-panel[hidden]{display:none}
+.sh-rule{margin:6px 16px;border:0;border-top:1px solid var(--rule)}
+.sh-group{margin:10px 16px 2px;font:600 13px/1.2 var(--f-sans);letter-spacing:.02em;color:var(--ink-3)}
+.sh-item{display:flex;flex-direction:column;gap:3px;padding:9px 16px;color:var(--ink);text-decoration:none}
+.sh-item:hover{background:var(--raise)}
+.sh-item b{font-weight:500;font-size:16px}
+.sh-item small{font-size:14px;line-height:1.3;color:var(--ink-3)}
+.sh-item[aria-current="page"]{box-shadow:inset 2px 0 0 var(--ink)}
+.sh-item[aria-current="page"] b::after{content:" · this page";font-weight:400;color:var(--ink-3)}
+/* narrow screens: the tabs fold into the Menu button (without scripts the tabs stay, and scroll sideways if they must) */
+@media (max-width:760px){
+  .sh-tabs{display:none;overflow-x:auto;scrollbar-width:none}
+  .sh-menu{display:inline-flex}
+  .sh-home{font-size:19px}
+}
+@media (prefers-reduced-motion:reduce){.sh-home svg{transition:none}}
+
+/* the sub-tabs under a page's title, for sections with more than one page: Accuracy · Dashboard · For drivers, and so on */
+.subnav{display:flex;flex-wrap:wrap;gap:4px 22px;margin:0 0 18px;font:500 16px/1.2 var(--f-sans)}
+.subnav a{color:var(--ink-3);text-decoration:none;padding:6px 0;border-bottom:1px solid transparent;transition:color .15s,border-color .15s}
+.subnav a:hover{color:var(--ink);border-bottom-color:var(--rule-2)}
+.subnav a[aria-current="page"]{color:var(--ink);border-bottom-color:var(--ink)}
+.subnav a:focus-visible{outline:2px solid var(--ink);outline-offset:2px;border-radius:2px}
 
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
