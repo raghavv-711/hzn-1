@@ -127,7 +127,7 @@ table.tt td.ex{color:var(--muted)}
 .what:hover{border-color:var(--text)}
 .what:focus-visible{outline:2px solid var(--accent)}
 .intro{position:fixed;inset:0;z-index:30;display:grid;place-items:center;padding:calc(72px + env(safe-area-inset-top,0px)) 20px calc(24px + env(safe-area-inset-bottom,0px));
-  background:rgba(11,13,16,.95);overflow-y:auto;transition:opacity .5s ease,visibility 0s linear 0s}
+  background:var(--ground);overflow-y:auto;transition:opacity .5s ease,visibility 0s linear 0s}
 .intro[hidden]{display:grid;visibility:hidden;opacity:0;pointer-events:none;transition:opacity .45s ease,visibility 0s linear .45s}
 .intro .in-wrap{width:min(1100px,100%);display:flex;flex-direction:column;align-items:center;gap:clamp(28px,4vh,48px);text-align:center;
   transition:transform .6s var(--ease-out)}
@@ -141,7 +141,9 @@ table.tt td.ex{color:var(--muted)}
 .intro .go3d svg{width:18px;height:18px}
 .intro .go3d:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
 .intro .stamp{font-size:20px}
-@media (max-width:700px){.intro{place-items:start center;background:rgba(11,13,16,.98)}.intro .flow{text-align:left}}
+/* the photo stays put while the drawings scroll on small screens; words are centred, so the scrim is even */
+.intro .bd{position:fixed;--bd-side:to right;--bd-scrim:.35;--bd-top:.55}
+@media (max-width:700px){.intro{place-items:start center}.intro .flow{text-align:left}}
 @media (prefers-reduced-motion:reduce){.intro,.intro[hidden],.intro .in-wrap{transition:none}}
 </style>
 
@@ -155,7 +157,8 @@ table.tt td.ex{color:var(--muted)}
   <button class="what" id="whatBtn" aria-controls="intro">What it does</button>
 </div>
 
-<section class="intro" id="intro" role="dialog" aria-modal="true" aria-labelledby="introH" hidden>
+<section class="intro has-bd" id="intro" role="dialog" aria-modal="true" aria-labelledby="introH" hidden>
+  <div class="bd bd-chip" aria-hidden="true"></div>
   <div class="in-wrap">
     <span class="stamp concept">a design, not a built chip</span>
     <h2 id="introH">One small chip that hears planes <em>and works out their fuel.</em></h2>

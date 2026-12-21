@@ -11,3 +11,5 @@ __pycache__/
 fuel-horizon.html
 fuel-model-check.html
 inside-hzn-1.html
+# photos downloaded by tools/make_backdrops.py
+tools/.backdrops/
