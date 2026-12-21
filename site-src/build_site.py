@@ -22,7 +22,7 @@ HEAD = ('<!doctype html>\n<html lang="en">\n<meta charset="utf-8">\n'
         + '<style>@view-transition{navigation:auto}::view-transition-old(root),::view-transition-new(root){animation-duration:.32s}</style>\n'
         + ''.join(f'<meta {k}="{n}" content="{v}">\n' for k, n, v in [
             ("property", "og:image:width", "1200"), ("property", "og:image:height", "630"),
-            ("property", "og:site_name", "HZN-1"), ("name", "twitter:card", "summary_large_image")]))
+            ("property", "og:site_name", "Fuel Horizon"), ("name", "twitter:card", "summary_large_image")]))
 LINKS = {  # the published artifact links become relative links inside the site
     "https://claude.ai/artifact/BPyUVxays1xfAfQw4hxFaD": "../globe/",
     "https://claude.ai/artifact/QikibNNyAbzssymtuLyMsT": "../model/",
@@ -87,7 +87,7 @@ def write(name, html):
     out = DOCS / name / "index.html"
     out.parent.mkdir(parents=True, exist_ok=True)
     d = DESCRIPTIONS[name].replace('"', "&quot;")
-    img = {"globe": "og-globe.jpg", "stats": "og-stats.jpg", "silicon": "og-silicon.jpg", "drivers": "og-drivers.jpg"}.get(name, "og.jpg")  # share image for this page
+    img = {"globe": "og-globe.jpg", "stats": "og-stats.jpg", "model": "og-model.jpg", "chip": "og-chip.jpg", "silicon": "og-silicon.jpg", "drivers": "og-drivers.jpg"}.get(name, "og.jpg")  # share image for this page
     img += "?v=" + version(DOCS / "assets" / img.split("?")[0])  # so link previews pick up a changed image
     page = (f'<meta property="og:image" content="{SITE}assets/{img}">\n'
             f'<meta name="description" content="{d}">\n<meta property="og:description" content="{d}">\n'
