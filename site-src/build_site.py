@@ -104,6 +104,7 @@ def stamp_landing():
     for n in SHARED:
         s = re.sub(rf'src="assets/{n}\.js(\?v=[0-9a-f]+)?"', f'src="assets/{n}.js?v={version(DOCS / "assets" / f"{n}.js")}"', s)
     s = re.sub(r'href="assets/site\.css(\?v=[0-9a-f]+)?"', 'href="assets/site.css?v=' + version(DOCS / "assets" / "site.css") + '"', s)
+    s = re.sub(r'assets/(earth-(?:8k|4k|2k|lights))\.webp(\?v=[0-9a-f]+)?', lambda m: f'assets/{m.group(1)}.webp?v=' + version(DOCS / "assets" / f"{m.group(1)}.webp"), s)
     s = re.sub(r'(<meta property="og:image" content="[^"]*/assets/og\.jpg)(\?v=[0-9a-f]+)?"', lambda m: m.group(1) + "?v=" + version(DOCS / "assets" / "og.jpg") + '"', s)
     p.write_text(s)
 
@@ -133,11 +134,12 @@ WIDEBODY = ("A33", "A34", "A35", "A38", "B74", "B76", "B77", "B78")
 
 
 def write_horizon():
-    """Each flight's position, heading and fuel left, plus what the hover label needs, and one featured long-haul flight."""
+    """Each flight's position, heading and fuel left, plus what the hover label and the flight card need (airports and where
+    they are, for the route), and one featured long-haul flight."""
     src = (DOCS / "globe" / "data.js").read_text()
     d = json.loads(src[src.index("=") + 1:src.rstrip().rindex("}") + 1])
     ap, al = d["ap"], d.get("airlines") or {}
-    pts, meta, cities, airlines, feat = [], [], {}, {}, []
+    pts, meta, cities, at, airlines, feat = [], [], {}, {}, {}, []
     for r in d["p"]:
         if r[3] is None or r[4] is None:
             continue
@@ -150,13 +152,14 @@ def write_horizon():
         for code, key in ((o, r[11]), (de, r[12])):
             if code:
                 cities[code] = ap[key][1]
+                at[code] = [round(ap[key][2], 2), round(ap[key][3], 2)]  # where the airport is, for drawing a route
         if cs[:3] in al:
             airlines[cs[:3]] = al[cs[:3]][0]
         # a flight worth pointing at: a long-haul airliner partway through a known route, in the part of the globe shown first
         if o and de and cs[:3] in al and (r[2] or "").startswith(WIDEBODY) and .35 <= f <= .65 and 25 <= r[3] <= 58 and -40 <= r[4] <= 60:
             feat.append((-hav(ap[r[11]][2], ap[r[11]][3], ap[r[12]][2], ap[r[12]][3]), i))
     feat.sort()
-    out = {"t": d["t"], "n": len(meta), "pts": pts, "meta": meta, "cities": cities, "airlines": airlines, "feat": [i for _, i in feat[:12]]}
+    out = {"t": d["t"], "n": len(meta), "pts": pts, "meta": meta, "cities": cities, "at": at, "airlines": airlines, "feat": [i for _, i in feat[:12]]}
     (DOCS / "assets" / "horizon.json").write_text(json.dumps(out, separators=(",", ":"), ensure_ascii=False))
 
 
