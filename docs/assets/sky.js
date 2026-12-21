@@ -104,7 +104,8 @@ export async function loadStars(url) {
 
 // ---------- drawing the sky with WebGL 2, for the home page's globe ----------
 // The camera is given as `cam`: m, a 3x3 whose columns are the camera's right, up and forward in the Earth-fixed frame;
-// f, its focal length in canvas pixels; and W, H, the canvas size. Colours are added to whatever is behind the canvas.
+// f, its focal length in canvas pixels; and W, H, the canvas size. Each layer is laid over what is behind it, as
+// see-through as it is dim, so the page's own background shows between the stars.
 const TRI = `#version 300 es
 in vec2 a;void main(){gl_Position=vec4(a,0.,1.);}`;
 const MILKY = `#version 300 es
@@ -115,7 +116,8 @@ void main(){
   vec3 d=uM*normalize(vec3(gl_FragCoord.xy-uHalf,uF));
   float t=.5-atan(d.y,d.x)/(2.*PI),uA=fract(t),uB=fract(t+.5)-.5,u=fwidth(uA)<=fwidth(uB)+1e-6?uA:uB;
   vec3 c=texture(uTex,vec2(u,.5-asin(clamp(d.z,-1.,1.))/PI)).rgb;
-  o=vec4(c*c*.8*uGain*(uTop>0.?smoothstep(0.,uTop,2.*uHalf.y-gl_FragCoord.y):1.),0.);
+  c=c*c*.8*uGain*(uTop>0.?smoothstep(0.,uTop,2.*uHalf.y-gl_FragCoord.y):1.);
+  o=vec4(c,max(c.r,max(c.g,c.b)));
 }`;
 const STAR_V = `#version 300 es
 in vec3 aDir;in float aMag;in vec3 aTint;
@@ -128,7 +130,7 @@ void main(){
   float r=uDpr*(.8+.36*max(0.,5.4-aMag)+.05*pow(max(0.,1.5-aMag),2.));
   float b=clamp(pow(10.,-.4*(aMag-5.9)),.0,1.)*uGain;
   if(uTop>0.)b*=smoothstep(0.,uTop,(1.-gl_Position.y)*uHalf.y);
-  vR=r;gl_PointSize=r*2.+2.;vC=vec4(mix(vec3(1.),aTint,clamp(b*1.6,.0,1.))*b,0.);
+  vR=r;gl_PointSize=r*2.+2.;vC=vec4(mix(vec3(1.),aTint,clamp(b*1.6,.0,1.))*b,b);
 }`;
 const STAR_F = `#version 300 es
 precision highp float;in vec4 vC;in float vR;out vec4 o;
@@ -164,7 +166,7 @@ void main(){
   vec2 e=gl_FragCoord.xy-uC;float re=length(e);vec2 lp=uC+normalize(uAt-uC)*uR;
   float ring=exp(-pow((re-uR)/(2.2*uDpr),2.)),along=exp(-dot(gl_FragCoord.xy-lp,gl_FragCoord.xy-lp)/pow(uR*.16,2.));
   c+=mix(vec3(1.,.45,.15),vec3(1.,.85,.65),uBehind)*ring*along*uBehind*1.6;
-  o=vec4(min(c,vec3(1.)),0.);
+  c=min(c,vec3(1.));o=vec4(c,max(c.r,max(c.g,c.b)));
 }`;
 
 export function skyGL(gl, assets, onReady) {
@@ -273,8 +275,8 @@ export function skyThree(THREE, scene, axes, assets, dpr) {
   const m4 = F => new THREE.Matrix4().set(F[0][0], F[0][1], F[0][2], 0, F[1][0], F[1][1], F[1][2], 0, F[2][0], F[2][1], F[2][2], 0, 0, 0, 0, 1);
   const toScene = d => new THREE.Vector3(d[0], d[1], d[2]).applyMatrix4(A);
   const FAR = 80, gain = { value: 0 };
-  // light is added to what is behind, and the canvas stays see-through where nothing is drawn
-  const ADD = { blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor };
+  // each layer is laid over what is behind it, as see-through as it is dim, so the page's background shows between the stars
+  const ADD = { blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor };
   const fixed = new THREE.Group(); fixed.matrixAutoUpdate = false; scene.add(fixed);   // turns with the stars
   const add = (o, order, parent = fixed) => { o.frustumCulled = false; o.renderOrder = order; parent.add(o); return o; };
   const starMat = () => new THREE.ShaderMaterial({ uniforms: { uDpr: { value: dpr }, uGain: gain }, transparent: true, depthWrite: false, ...ADD,
@@ -282,7 +284,7 @@ export function skyThree(THREE, scene, axes, assets, dpr) {
       void main(){gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
         float r=uDpr*(.8+.36*max(0.,5.4-mag)+.05*pow(max(0.,1.5-mag),2.)),b=clamp(pow(10.,-.4*(mag-5.9)),0.,1.)*uGain;
         vR=r;gl_PointSize=r*2.+2.;vC=mix(vec3(1.),tint,clamp(b*1.6,0.,1.))*b;}`,
-    fragmentShader: `varying vec3 vC;varying float vR;void main(){float d=length(gl_PointCoord-.5)*(vR*2.+2.)/vR;gl_FragColor=vec4(vC*exp(-d*d*1.9),1.);}` });
+    fragmentShader: `varying vec3 vC;varying float vR;void main(){float d=length(gl_PointCoord-.5)*(vR*2.+2.)/vR;vec3 c=vC*exp(-d*d*1.9);gl_FragColor=vec4(c,max(c.r,max(c.g,c.b)));}` });
   const pointsOf = (dir, mag, tint) => { const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(dir, 3)); g.setAttribute('mag', new THREE.BufferAttribute(mag, 1)); g.setAttribute('tint', new THREE.BufferAttribute(tint, 3));
     return new THREE.Points(g, starMat()); };
@@ -294,7 +296,7 @@ export function skyThree(THREE, scene, axes, assets, dpr) {
     add(new THREE.Mesh(new THREE.SphereGeometry(FAR + 5, 48, 24), new THREE.ShaderMaterial({ uniforms: { uTex: { value: t }, uGain: gain }, side: THREE.BackSide, transparent: true, depthWrite: false, ...ADD,
       vertexShader: `varying vec3 vD;void main(){vD=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
       fragmentShader: `uniform sampler2D uTex;uniform float uGain;varying vec3 vD;void main(){vec3 d=normalize(vD);
-        vec3 c=texture2D(uTex,vec2(fract(.5-atan(d.y,d.x)/6.2831853),.5+asin(clamp(d.z,-1.,1.))/3.14159265)).rgb;gl_FragColor=vec4(c*c*.8*uGain,1.);}` })), -11); });
+        vec3 c=texture2D(uTex,vec2(fract(.5-atan(d.y,d.x)/6.2831853),.5+asin(clamp(d.z,-1.,1.))/3.14159265)).rgb;c=c*c*.8*uGain;gl_FragColor=vec4(c,max(c.r,max(c.g,c.b)));}` })), -11); });
   // the Moon: a ball at its real distance, lit by the real sun, its near side turned to the Earth
   const sunDir = { value: new THREE.Vector3(1, 0, 0) }, moonU = { uTex: { value: null }, uSun: sunDir, uEarth: { value: 0 } };
   const moon = add(new THREE.Mesh(new THREE.SphereGeometry(.2727 * (assets.moonScale || 1), 48, 24), new THREE.ShaderMaterial({ uniforms: moonU,
@@ -312,7 +314,7 @@ export function skyThree(THREE, scene, axes, assets, dpr) {
       const v = (d < .9 ? 3 : d < 1.15 ? 3 * (1.15 - d) / .25 : 0) + (1.6 / (1 + d * d * .6) + .5 / (1 + d * .22) * Math.exp(-d * .035)) * edge;
       im.data.set([255, 255, 255, Math.min(1, v) * 255], (y * 512 + x) * 4); }
     c.putImageData(im, 0, 0); }
-  const sun = add(new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(cv), blending: THREE.AdditiveBlending, depthTest: false, depthWrite: false, transparent: true, sizeAttenuation: false })), 20, scene);
+  const sun = add(new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(cv), depthTest: false, depthWrite: false, transparent: true, sizeAttenuation: false })), 20, scene);
   let S = null, at = -1e15;
   return {
     update(ms) {
