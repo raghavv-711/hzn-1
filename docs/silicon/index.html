@@ -3,11 +3,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="../assets/site.css?v=a2d028cb06">
+<link rel="stylesheet" href="../assets/site.css?v=4c8d2e256b">
 <link rel="stylesheet" href="../assets/pages.css?v=1be239104a">
 <script src="../assets/analytics.js?v=d8e57b82e5" defer></script>
 <script src="../assets/sitenav.js?v=e917738114" defer></script>
-<script src="../assets/motion.js?v=e2eb44d37f" defer></script>
+<script src="../assets/motion.js?v=2d1aa5e58b" defer></script>
 <style>@view-transition{navigation:auto}::view-transition-old(root),::view-transition-new(root){animation-duration:.32s}</style>
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -96,7 +96,7 @@ pre .c{color:var(--ink-3)}pre .k{color:var(--violet)}pre .n{color:var(--amber)}
     <nav data-subnav aria-label="In this section"></nav>
     <p class="state">Built as a layout, not yet manufactured</p>
     <h1 class="display">One piece of HZN-1, <em>built as a real chip layout.</em></h1>
-    <p class="lede">Most of HZN-1 is a concept. <strong>This block is real.</strong> It's the checker that throws away damaged aircraft broadcasts, written in Verilog (a language for describing circuits), tested on real aircraft messages and turned into a layout for SkyWater's 130 nm chip process.</p>
+    <p class="lede">Most of HZN-1 is a concept. <strong>This block is real.</strong> It's the checker that drops damaged aircraft broadcasts, written in Verilog (a language for describing circuits), tested on real messages and laid out for SkyWater's 130 nm process.</p>
     <div class="figures">
       <div><span class="v">161×112<small>µm</small></span><span class="k">About as wide as two human hairs</span></div>
       <div><span class="v">321</span><span class="k">Logic cells, including 73 flip-flops</span></div>
@@ -106,24 +106,24 @@ pre .c{color:var(--ink-3)}pre .k{color:var(--violet)}pre .n{color:var(--amber)}
   </div></div>
 
   <div class="band night"><div class="wrap stack">
-    <section class="reveal" aria-labelledby="h-layout">
+    <section aria-labelledby="h-layout">
       <div class="sec-head"><h2 id="h-layout">The layout</h2>
-        <p>This is the layout a chip factory would build from, drawn from the design file. Hover over it (or press and drag) to look closer.</p></div>
+        <p>The layout a chip factory would build from. Hover, or press and drag, to look closer.</p></div>
       <figure class="layout" id="layout">
         <img src="layout.png" width="1610" height="1116" alt="Chip layout of the HZN-1 CRC checker: rows of colored logic cells packed toward the top, with regular filler rows below and input and output wires along the top edge" decoding="async">
         <div class="lens" aria-hidden="true"></div>
         <span class="tag"><b>tt_um_raghavv711_hzn1_crc</b> · SKY130</span>
       </figure>
-      <p class="cap">Each colored block is one logic cell from SkyWater's library. They're packed near the top edge, where the pins are. The even pattern below is filler and power taps: the checker only needs about a third of its tile. The thin lines across the top are the 24 input and output wires.</p>
+      <p class="cap">Each colored block is one logic cell, packed near the top edge where the pins are. The even pattern below is filler: the checker needs only about a third of its tile.</p>
       <div class="links">
         <a class="btn sm" href="https://raghavv-711.github.io/hzn-1-silicon/" target="_blank" rel="noopener">Open the 3D viewer <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg></a>
         <a class="btn sm ghost" href="https://github.com/raghavv-711/hzn-1-silicon" target="_blank" rel="noopener">Source and test runs on GitHub <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg></a>
       </div>
     </section>
 
-    <section class="reveal" aria-labelledby="h-try">
+    <section aria-labelledby="h-try">
       <div class="sec-head"><h2 id="h-try">Run the checker</h2>
-        <p>Pick a real message and press Run. Your browser takes the same steps the chip does: one bit per tick. Click any bit to flip it, then run again.</p></div>
+        <p>Pick a real message and press Run. Your browser steps through it as the chip does, one bit per tick. Click any bit to flip it, then run again.</p></div>
       <div class="panel sim">
         <div class="sim-top">
           <div class="seg" id="msgs" role="group" aria-label="Message"></div>
@@ -150,9 +150,9 @@ pre .c{color:var(--ink-3)}pre .k{color:var(--violet)}pre .n{color:var(--amber)}
       </div>
     </section>
 
-    <section class="reveal" aria-labelledby="h-tests">
+    <section aria-labelledby="h-tests">
       <div class="sec-head"><h2 id="h-tests">The tests</h2>
-        <p>Each test runs twice on GitHub: once on the Verilog, and again on the finished netlist of SkyWater logic cells, the version a factory would build.</p></div>
+        <p>Each test runs twice on GitHub: on the Verilog, and on the finished netlist, the version a factory would build.</p></div>
       <div class="tbl">
         <table>
           <thead><tr><th>Test</th><th class="hide">What it shows</th><th>Design</th><th>Netlist</th></tr></thead>
@@ -170,13 +170,13 @@ pre .c{color:var(--ink-3)}pre .k{color:var(--violet)}pre .n{color:var(--amber)}
   </div></div>
 
   <div class="sheet paper band"><div class="wrap stack">
-    <section class="reveal" aria-labelledby="h-how">
+    <section aria-labelledby="h-how">
       <div class="sec-head"><h2 id="h-how">How the check <em>works.</em></h2></div>
       <div class="two">
         <div>
-          <p>Every aircraft message ends with a <strong>24-bit check code</strong>. The plane computes it by dividing the rest of the message by a fixed number, <span class="mono">0x1FFF409</span>, in a kind of arithmetic where adding is the same as flipping bits.</p>
-          <p>The chip does the same division one bit at a time with a <strong>24-bit shift register</strong>. When the top bit and the incoming bit differ, it flips a fixed pattern of bits. After the whole message, including the check code, a remainder of zero means nothing was damaged.</p>
-          <p>If it isn't zero, the leftover is called the <strong>syndrome</strong>. Each single wrong bit leaves a different one, so a full decoder can use it to find and fix the bit. The chip lets you read it back.</p>
+          <p>Every aircraft message ends with a <strong>24-bit check code</strong>: the remainder after dividing the rest of the message by a fixed number, <span class="mono">0x1FFF409</span>, in arithmetic where adding means flipping bits.</p>
+          <p>The chip does that division one bit at a time in a <strong>24-bit shift register</strong>. After the whole message, a remainder of zero means nothing was damaged.</p>
+          <p>A non-zero remainder is called the <strong>syndrome</strong>. Each single wrong bit leaves a different one, so a full decoder could use it to fix the bit. The chip lets you read it back.</p>
           <dl class="terms">
             <dt>DATA, STROBE</dt><dd>One message bit per rising edge, through two-flop synchronizers</dd>
             <dt>START</dt><dd>Clears for the next message</dd>
@@ -200,11 +200,11 @@ count <= count + <span class="n">7'd1</span>;
       </div>
     </section>
 
-    <section class="reveal next" aria-labelledby="h-next">
+    <section class="next" aria-labelledby="h-next">
       <div class="sec-head"><h2 id="h-next">From layout <em>to chip.</em></h2></div>
       <div class="cols">
-        <div><h3>How it was built</h3><p>The layout was made on GitHub's servers with the open-source LibreLane tools and SkyWater's SKY130 process kit, through Tiny Tapeout, a service that shares one chip run between hundreds of small designs.</p></div>
-        <div><h3>Where it stands</h3><p>It runs at 50 MHz with time to spare, checked hot, cold, slow and fast, and it passes Tiny Tapeout's precheck, so it's ready for a shared run. It hasn't been manufactured yet.</p></div>
+        <div><h3>How it was built</h3><p>Made on GitHub's servers with the open-source LibreLane tools and SkyWater's SKY130 kit, through Tiny Tapeout, which shares one chip run between hundreds of small designs.</p></div>
+        <div><h3>Where it stands</h3><p>It runs at 50 MHz with time to spare and passes Tiny Tapeout's precheck, so it's ready for a shared run. It hasn't been manufactured.</p></div>
         <div><h3>What would come next</h3><p>The bit slicer that turns radio pulses into these bits, and the decoder that turns checked messages into position and speed. Both are still part of the concept.</p>
           <div class="go"><a href="../chip/">Explore the concept</a></div></div>
       </div>
@@ -317,8 +317,5 @@ count <= count + <span class="n">7'd1</span>;
   fig.addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse') { fig.setPointerCapture(e.pointerId); move(e); } });
   ['pointerleave', 'pointerup', 'pointercancel'].forEach(t => fig.addEventListener(t, e => { if (t !== 'pointerup' || e.pointerType !== 'mouse') fig.classList.remove('on'); }));
 
-  // ---------- reveal on scroll ----------
-  const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { rootMargin: '0px 0px -8% 0px' });
-  document.querySelectorAll('.reveal').forEach(el => io.observe(el));
 })();
 </script>

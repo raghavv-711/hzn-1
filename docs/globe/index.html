@@ -3,10 +3,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="../assets/site.css?v=a2d028cb06">
+<link rel="stylesheet" href="../assets/site.css?v=4c8d2e256b">
 <script src="../assets/analytics.js?v=d8e57b82e5" defer></script>
 <script src="../assets/sitenav.js?v=e917738114" defer></script>
-<script src="../assets/motion.js?v=e2eb44d37f" defer></script>
+<script src="../assets/motion.js?v=2d1aa5e58b" defer></script>
 <style>@view-transition{navigation:auto}::view-transition-old(root),::view-transition-new(root){animation-duration:.32s}</style>
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -113,7 +113,7 @@ button{font:inherit;color:inherit}
 @media (max-width:760px){.about{padding:22px 18px}.about h2{font-size:24px}}
 
 /* the flight card: what the flight is, where it is on its route and how much fuel is left; everything else is under More details */
-.card{position:fixed;left:16px;top:calc(var(--side-top) + env(safe-area-inset-top,0px));width:320px;max-height:calc(100vh - var(--side-top) - var(--key-b) - 140px);overflow-y:auto;overscroll-behavior:contain;padding:16px 18px;display:flex;flex-direction:column;gap:14px}
+.card{--fade-pad:16px;position:fixed;left:16px;top:calc(var(--side-top) + env(safe-area-inset-top,0px));width:320px;max-height:calc(100vh - var(--side-top) - var(--key-b) - 140px);overflow-y:auto;overscroll-behavior:contain;padding:16px 18px;display:flex;flex-direction:column;gap:14px}
 .more-btn{all:unset;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:8px;border-top:1px solid var(--line);margin-bottom:-6px;padding:10px 0 4px;font-size:13px;color:var(--text)}
 .more-btn svg{width:14px;height:14px;color:var(--muted);transition:transform .2s}
 .more-btn[aria-expanded="true"] svg{transform:rotate(180deg)}
@@ -245,7 +245,7 @@ body.replaying #card,body.replaying #tip{display:none!important}
   .brand{display:none}
   .pill{max-width:calc(100vw - 150px);overflow:hidden}
   .key{width:168px;bottom:calc(132px + env(safe-area-inset-bottom,0px))}
-  .card{left:16px;right:16px;width:auto;top:auto;bottom:calc(132px + env(safe-area-inset-bottom,0px));max-height:min(56vh,calc(100vh - 330px));padding:14px 16px;gap:10px}
+  .card{left:16px;right:16px;width:auto;top:auto;bottom:calc(132px + env(safe-area-inset-bottom,0px));max-height:min(56vh,calc(100vh - 330px));padding:14px 16px;gap:10px;--fade-pad:14px}
   .card .metric{padding-top:10px;gap:6px}
   .card .metric .big{font-size:24px}
   .bar{left:16px;right:16px;transform:none;width:auto;max-width:none;gap:10px}
@@ -258,6 +258,10 @@ body.replaying #card,body.replaying #tip{display:none!important}
   body.replaying #attrib,body.replaying .key{display:none}
 }
 @media (prefers-reduced-motion:reduce){.more-btn svg{transition:none}}
+@media (prefers-reduced-motion:no-preference){
+  .top,.finder,.key,.bar,.zoom{animation:enter .9s var(--ease-out) .15s both}
+  .finder{animation-delay:.25s}.bar,.key,.zoom{animation-delay:.4s}
+}
 [hidden]{display:none!important}
 </style>
 
@@ -267,7 +271,7 @@ body.replaying #card,body.replaying #tip{display:none!important}
 <header class="top">
   <a class="brand" href="../" style="pointer-events:auto;color:inherit;text-decoration:none" aria-label="Fuel Horizon home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.8 3 2.8 15 0 18M12 3c-2.8 3-2.8 15 0 18"/></svg><span>Fuel Horizon</span></a>
   <div data-sitenav data-page="globe"></div>
-  <div class="pill glass" id="snap" title="Real air traffic, recorded every hour."><i></i><span id="snapTxt">Snapshot</span></div>
+  <div class="pill glass" id="snap" title="Real air traffic at the latest snapshot."><i></i><span id="snapTxt">Snapshot</span></div>
 </header>
 
 <div class="finder">
@@ -297,16 +301,16 @@ body.replaying #card,body.replaying #tip{display:none!important}
   <h2 id="aboutTitle">How to read the globe</h2>
   <p class="lede">Each arrow is a real plane, recorded at <b id="snapWhen"></b>. Its color is an estimate of how much fuel it has left.</p>
   <ul>
-    <li><b>Click a plane</b> for its route and fuel estimate. The line behind it is where it flew over the previous two hours.</li>
-    <li><b>Search</b> for a flight number (UA123), a city or an airport, or ask something like “longest flight” or “A380s over Europe”. Picking an airport lists every flight heading there.</li>
-    <li><b>Electric</b> shows how far each plane would get on batteries weighing the same as its full tank of fuel. Drag the slider to try better batteries.</li>
-    <li><b>Replay 24h</b> plays back the last day of air traffic, one recording per hour.</li>
-    <li><b>To share</b> what is on screen, copy the address bar. It always links to the flight, place or replay you are looking at.</li>
+    <li><b>Click a plane</b> for its route and fuel estimate. The line behind it is its last two hours.</li>
+    <li><b>Search</b> a flight number (UA123), city or airport, or ask “longest flight” or “A380s over Europe”. Picking an airport lists every flight heading there.</li>
+    <li><b>Electric</b> shows how far each plane would get on batteries as heavy as its full fuel load. Drag the slider to try better batteries.</li>
+    <li><b>Replay 24h</b> plays back the last day of air traffic.</li>
+    <li><b>To share</b> a view, copy the address bar. It links to the flight, place or replay on screen.</li>
   </ul>
   <h3>Good to know</h3>
   <ul>
-    <li><b>Fuel is an estimate.</b> Planes don't broadcast it, so it is worked out from the route and a performance model of each aircraft type (OpenAP, from TU Delft), tuned to match 126 published fuel figures. On flights it hadn't seen, it was off by about 5% on average. Expect a range of about ±12%. <a href="../model/">See how the model was checked</a></li>
-    <li><b>Empty areas usually mean no receivers nearby, not no planes.</b> Positions come from volunteers' ground stations, which each hear planes within about 400 km. There are very few across Africa, much of Asia and the oceans.</li>
+    <li><b>Fuel is an estimate.</b> Planes don't broadcast it, so it's worked out from the route and a model of each aircraft type (OpenAP, from TU Delft), tuned on 126 published fuel figures. On figures it hadn't seen, it was off by about 5% on average. Expect about ±12% on a live flight. <a href="../model/">See how the model was checked</a></li>
+    <li><b>Empty areas usually mean no receivers nearby, not no planes.</b> Positions come from volunteers' ground stations, each hearing planes within about 400 km. Few cover Africa, much of Asia or the oceans.</li>
     <li><b>This is a snapshot, not a live feed.</b> The top left corner says how old it is. Each plane keeps moving along its route for up to 30 minutes after it was recorded.</li>
   </ul>
   <p>Fuel Horizon runs on ground-receiver data. <a href="../chip/">HZN-1</a> is a concept for a chip that could do the same job from a single antenna.</p>
@@ -314,8 +318,8 @@ body.replaying #card,body.replaying #tip{display:none!important}
 </section>
 </div>
 
-<aside class="card glass" id="card" hidden aria-live="polite"></aside>
-<aside class="card glass board" id="board" hidden aria-label="Airport board"></aside>
+<aside class="card glass" id="card" hidden aria-live="polite" data-fade></aside>
+<aside class="card glass board" id="board" hidden aria-label="Airport board" data-fade></aside>
 
 <aside class="key glass" id="key" aria-label="Color key"></aside>
 
@@ -818,7 +822,7 @@ function summary(){
   const mins=Math.round((Date.now()-LOADED)/60000);
   const ageH=(Date.now()-SNAP)/3.6e6,stale=ageH>2.5;$('snap').classList.toggle('stale',stale);
   const age=ageH<48?Math.round(ageH)+' hours':Math.round(ageH/24)+' days';
-  $('snap').title=stale?'The update is running late, so these flights are from '+age+' ago ('+$('snapWhen').textContent+').':'Real air traffic, recorded every hour.';
+  $('snap').title=stale?'The update is running late, so these flights are from '+age+' ago ('+$('snapWhen').textContent+').':'Real air traffic at the latest snapshot.';
   $('snapTxt').innerHTML=stale?'Data from <b>'+age+' ago</b>'+(ageH<48?' · '+ct(SNAP):''):'Snapshot · <b class="num">'+ct(SNAP)+'</b>'+(mins>=1?' <span class="num">+'+Math.min(mins,30)+' min</span>':'');
   const asked=state.q?' matching “'+esc(state.q.label)+'”':'';
   const where=asked+(!area.on||(state.q&&/(^| · )over /.test(state.q.label))?'':area.circle?' within '+fmt(area.circle.km)+' km of '+esc(area.name):' over '+esc(area.name));
@@ -1094,7 +1098,7 @@ function runAsk(text){
   if(state.q){state.q=null;$('askChip').hidden=true;} // each question starts from the whole sky
   if(A.areaId){if(!area.on||area.id!==A.areaId)setArea(A.areaId);}else if(area.on)clearArea();
   const list=askMatches(A);
-  if(!list.length){recolor();summary();toast('No planes match “'+text+'” right now. The flights refresh every hour.');return;}
+  if(!list.length){recolor();summary();toast('No planes match “'+text+'” in this snapshot.');return;}
   state.q={label:A.label,set:new Set(list),text};
   $('askText').textContent=A.label;$('askCount').textContent=list.length===1?'1 plane':list.length+' planes';$('askChip').hidden=false;
   if(A.record){select(list[0],true);}
