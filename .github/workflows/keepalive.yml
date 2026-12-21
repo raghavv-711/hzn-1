@@ -1,6 +1,6 @@
 # GitHub pauses scheduled workflows in repositories with no commits for 60 days. This makes one empty commit a
-# month so the hourly refresh never stops on its own. (Commits made with the workflow token don't trigger other
-# workflows, so this doesn't cause an extra deploy.)
+# month so the refresh check (refresh-tick.yml) never stops on its own. (Commits made with the workflow token
+# don't trigger other workflows, so this doesn't cause an extra deploy.)
 name: Keep the hourly refresh active
 
 on:

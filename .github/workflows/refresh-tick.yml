@@ -1,0 +1,41 @@
+# Starts the hourly flight refresh. GitHub drops most runs of an hourly schedule on a quiet repository (the old
+# "23 * * * *" schedule in site.yml ran only every 4 to 15 hours), so this small check is scheduled every 10
+# minutes instead: every run it does get looks at how old the site's flights are and, once they are 55 minutes
+# old and no refresh is already under way, starts "Build and deploy site". It takes a few seconds and changes
+# nothing itself, and runs started with workflow_dispatch are allowed to start other workflows.
+name: Start the hourly refresh
+
+on:
+  schedule:
+    - cron: "4,14,24,34,44,54 * * * *"
+  workflow_dispatch:
+
+permissions:
+  actions: write
+  contents: read
+
+concurrency:
+  group: refresh-tick
+  cancel-in-progress: true
+
+jobs:
+  tick:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+      SITE: https://hzn1.com
+    steps:
+      - name: Start a refresh if the site's flights are an hour old
+        run: |
+          t=$(curl -fsS --max-time 30 "$SITE/globe/data.js" | grep -o '"t":[0-9]*' | head -1 | cut -d: -f2 || true)
+          now=$(date +%s)
+          if [ -n "$t" ]; then age=$(( (now - t) / 60 )); else age=9999; fi
+          echo "flight data is $age minutes old"
+          if [ "$age" -lt 55 ]; then echo "fresh enough, nothing to do"; exit 0; fi
+          busy=$(gh api "repos/$REPO/actions/workflows/site.yml/runs?per_page=20" \
+            --jq '[.workflow_runs[] | select(.status != "completed")] | length')
+          if [ "$busy" -gt 0 ]; then echo "a build is already queued or running"; exit 0; fi
+          gh workflow run site.yml --repo "$REPO" --ref main
+          echo "started a refresh"

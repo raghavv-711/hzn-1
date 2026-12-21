@@ -247,12 +247,16 @@ def stamp_landing():
     s, n = re.subn(r"(<!-- site footer links -->).*?(<!-- /site footer links -->)", lambda m: m.group(1) + footer_links("") + m.group(2), s, flags=re.S)
     assert n == 1, "docs/index.html: expected one <!-- site footer links --> ... <!-- /site footer links --> block"
     s, n = re.subn(r"(<!-- sketch ([a-z-]+) -->).*?(<!-- /sketch -->)", lambda m: m.group(1) + SKETCHES[m.group(2)] + m.group(3), s, flags=re.S)
+    # the home globe's script imports the sky's; stamp that import first, since it changes the script's own version
+    hz = DOCS / "assets" / "horizon.js"
+    hz.write_text(re.sub(r"'\./sky\.js(\?v=[0-9a-f]+)?'", "'./sky.js?v=" + version(DOCS / "assets" / "sky.js") + "'", hz.read_text()))
     s = re.sub(r'assets/horizon\.json(\?v=[0-9a-f]+)?', 'assets/horizon.json?v=' + version(DOCS / "assets" / "horizon.json"), s)
     s = re.sub(r'assets/horizon\.js(\?v=[0-9a-f]+)?\'', 'assets/horizon.js?v=' + version(DOCS / "assets" / "horizon.js") + "'", s)
     for n in SHARED + ("glossary", "tour"):
         s = re.sub(rf'src="assets/{n}\.js(\?v=[0-9a-f]+)?"', f'src="assets/{n}.js?v={version(DOCS / "assets" / f"{n}.js")}"', s)
     s = re.sub(r'href="assets/site\.css(\?v=[0-9a-f]+)?"', 'href="assets/site.css?v=' + version(DOCS / "assets" / "site.css") + '"', s)
-    s = re.sub(r'assets/(earth-(?:8k|4k|2k|lights))\.webp(\?v=[0-9a-f]+)?', lambda m: f'assets/{m.group(1)}.webp?v=' + version(DOCS / "assets" / f"{m.group(1)}.webp"), s)
+    s = re.sub(r'assets/(earth-(?:8k|4k|2k|lights)|milkyway|moon)\.webp(\?v=[0-9a-f]+)?', lambda m: f'assets/{m.group(1)}.webp?v=' + version(DOCS / "assets" / f"{m.group(1)}.webp"), s)
+    s = re.sub(r'assets/stars\.bin(\?v=[0-9a-f]+)?', 'assets/stars.bin?v=' + version(DOCS / "assets" / "stars.bin"), s)
     s = re.sub(r'(<meta property="og:image" content="[^"]*/assets/og\.jpg)(\?v=[0-9a-f]+)?"', lambda m: m.group(1) + "?v=" + version(DOCS / "assets" / "og.jpg") + '"', s)
     p.write_text(s)
 
@@ -406,6 +410,9 @@ LOADING = """<style>
 #loading.imagery .pill{padding:10px 16px;border-radius:999px;background:rgba(13,19,27,.82);border:1px solid rgba(255,255,255,.08);font:500 13.5px/1.2 Geist,system-ui,sans-serif;letter-spacing:0;text-transform:none;color:#e6edf5;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
 @media (max-width:760px){#loading.imagery{top:calc(152px + env(safe-area-inset-top,0px))}}
 #loading.done{opacity:0}
+#arrive{position:fixed;inset:0;z-index:24;background:#0b0d10 center/100% 100% no-repeat;pointer-events:none;transition:opacity .7s ease}
+#arrive.out{opacity:0}
+.arriving #loading{display:none}
 @keyframes spin{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){#loading i{animation-duration:3s}#loading .mark *{animation:none!important}}
 </style>
@@ -416,6 +423,14 @@ LOADING = """<style>
 function setLoading(t){const e=document.getElementById('loading');if(e){e.classList.add('imagery');e.querySelector('span').textContent=t;}}
 function hideLoading(){const e=document.getElementById('loading');if(e&&!e.classList.contains('done')){e.classList.add('done');setTimeout(()=>e.remove(),500);}}
 setTimeout(hideLoading,20000);
+// arriving from the home page's globe: open on the picture it handed over (the same Earth, same place, same size), and
+// fade to this page's globe once its imagery is drawn, so nothing flashes in between
+(function(){try{const s=sessionStorage.getItem('fh-arrive');if(!s)return;sessionStorage.removeItem('fh-arrive');const o=JSON.parse(s);
+  if(Date.now()-o.t>20000||o.w!==innerWidth||o.h!==innerHeight||!o.img.startsWith('data:image/jpeg'))return;
+  const d=document.createElement('div');d.id='arrive';d.style.backgroundImage='url('+o.img+')';document.body.appendChild(d);document.documentElement.classList.add('arriving');}catch(e){}})();
+function arrived(){const d=document.getElementById('arrive');if(!d||d.classList.contains('out'))return;d.classList.add('out');
+  setTimeout(()=>{d.remove();document.documentElement.classList.remove('arriving');},800);}
+setTimeout(arrived,8000);
 </script>
 """
 
@@ -440,11 +455,13 @@ def build(data_json=None):
     g = rep(g, '<script>const EARTH_EAST="data:image/jpeg;base64,__EARTH1__";</script>\n', '')
     g = rep(g, "const DATA=JSON.parse(document.getElementById('fh').textContent);", "const DATA=Object.assign({},window.FH_STATIC,window.FH_DATA);")
     g = rep(g, "function buildEarth(){\n  [EARTH_WEST,EARTH_EAST].forEach((src,i)=>{const img=new Image();img.onload=()=>{",
-            "function buildEarth(){\n  setLoading('Loading satellite imagery…');\n  loadEarth([EARTH_WEST,EARTH_EAST],()=>{hideLoading();loadLights();if(EARTH_HI)loadEarth(EARTH_HI);});\n}\n"
+            "function buildEarth(){\n  setLoading('Loading satellite imagery…');\n  loadEarth([EARTH_WEST,EARTH_EAST],()=>{hideLoading();loadLights(()=>requestAnimationFrame(()=>requestAnimationFrame(arrived)));if(EARTH_HI)loadEarth(EARTH_HI);});\n}\n"
             "function loadEarth(srcs,done){let left=srcs.length;const finish=()=>{if(--left===0&&done)done();};\n"
             "  srcs.forEach((src,i)=>{const img=new Image();img.onerror=finish;img.onload=()=>{")
     g = rep(g, "earthMats[i].uniforms.map.value=tex;earthMats[i].uniforms.hasMap.value=1;};img.src=src;});",
             "const old=earthMats[i].uniforms.map.value;earthMats[i].uniforms.map.value=tex;earthMats[i].uniforms.hasMap.value=1;if(old&&old.dispose)old.dispose();finish();};img.src=src;});")
+    for name, file in (("sky", "sky.js"), ("stars", "stars.bin"), ("milkyway", "milkyway.webp"), ("moon", "moon.webp")):
+        g = rep(g, f"__V_{name}__", version(DOCS / "assets" / file))
     g = rep(g, "replay.json?v=__RV__", f"replay.json?v={version(DOCS / 'globe' / 'replay.json')}")
     write("globe", g)
 
