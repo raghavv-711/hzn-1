@@ -362,6 +362,7 @@ body.replaying #card,body.replaying #tip{display:none!important}
   <div class="cred-pop glass" id="credPop" role="dialog" aria-label="Credits" hidden>
     <b>Credits</b>
     <p>Earth imagery: NASA Visible Earth and Black Marble.</p>
+    <p>Sky: NASA Scientific Visualization Studio (Deep Star Maps 2020, CGI Moon Kit) and the Yale Bright Star Catalogue. The sun, Moon, planets and stars are where they were at the recorded moment.</p>
     <p>Close-up imagery: <a href="https://cloudless.eox.at" target="_blank" rel="noopener">EOxCloudless</a> by EOX IT Services GmbH (contains modified Copernicus Sentinel data 2024).</p>
     <p>Flights: OpenSky Network, adsb.lol, VRS standing data. Aircraft and airlines: ADS-B Exchange, OpenFlights. Borders: Natural Earth.</p>
     <p>Made by Raghav Vijayapal.</p>
@@ -387,6 +388,9 @@ body.replaying #card,body.replaying #tip{display:none!important}
 #loading.imagery .pill{padding:10px 16px;border-radius:999px;background:rgba(13,19,27,.82);border:1px solid rgba(255,255,255,.08);font:500 13.5px/1.2 Geist,system-ui,sans-serif;letter-spacing:0;text-transform:none;color:#e6edf5;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
 @media (max-width:760px){#loading.imagery{top:calc(152px + env(safe-area-inset-top,0px))}}
 #loading.done{opacity:0}
+#arrive{position:fixed;inset:0;z-index:24;background:#0b0d10 center/100% 100% no-repeat;pointer-events:none;transition:opacity .7s ease}
+#arrive.out{opacity:0}
+.arriving #loading{display:none}
 @keyframes spin{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){#loading i{animation-duration:3s}#loading .mark *{animation:none!important}}
 </style>
@@ -397,6 +401,14 @@ body.replaying #card,body.replaying #tip{display:none!important}
 function setLoading(t){const e=document.getElementById('loading');if(e){e.classList.add('imagery');e.querySelector('span').textContent=t;}}
 function hideLoading(){const e=document.getElementById('loading');if(e&&!e.classList.contains('done')){e.classList.add('done');setTimeout(()=>e.remove(),500);}}
 setTimeout(hideLoading,20000);
+// arriving from the home page's globe: open on the picture it handed over (the same Earth, same place, same size), and
+// fade to this page's globe once its imagery is drawn, so nothing flashes in between
+(function(){try{const s=sessionStorage.getItem('fh-arrive');if(!s)return;sessionStorage.removeItem('fh-arrive');const o=JSON.parse(s);
+  if(Date.now()-o.t>20000||o.w!==innerWidth||o.h!==innerHeight||!o.img.startsWith('data:image/jpeg'))return;
+  const d=document.createElement('div');d.id='arrive';d.style.backgroundImage='url('+o.img+')';document.body.appendChild(d);document.documentElement.classList.add('arriving');}catch(e){}})();
+function arrived(){const d=document.getElementById('arrive');if(!d||d.classList.contains('out'))return;d.classList.add('out');
+  setTimeout(()=>{d.remove();document.documentElement.classList.remove('arriving');},800);}
+setTimeout(arrived,8000);
 </script>
 <script src="static.js?v=8056029b1e"></script>
 <script src="data.js?v=02d2bb9f86"></script>
@@ -514,7 +526,7 @@ function subsolar(ms){const d=new Date(ms),doy=(ms-Date.UTC(d.getUTCFullYear(),0
   const mins=d.getUTCHours()*60+d.getUTCMinutes()+d.getUTCSeconds()/60;let lon=(720-mins-eqt)/4;lon=((lon+540)%360)-180;
   return vec(decl/D2R,lon);}
 let sunAt=-1;
-function updateSun(ms){if(Math.abs(ms-sunAt)<60000)return;sunAt=ms;sunU.value.copy(subsolar(ms));}
+function updateSun(ms){if(SKY)sunU.value.copy(SKY.update(ms));else if(Math.abs(ms-sunAt)>=60000){sunAt=ms;sunU.value.copy(subsolar(ms));}}
 earthMats.forEach((m,i)=>scene.add(new THREE.Mesh(new THREE.SphereGeometry(1,96,160,i*Math.PI,Math.PI),m)));
 // atmosphere: a soft halo around the limb, brighter and bluer on the side the sun is lighting, dim on the night side
 scene.add(new THREE.Mesh(new THREE.SphereGeometry(1.08,96,96),new THREE.ShaderMaterial({side:THREE.BackSide,blending:THREE.AdditiveBlending,transparent:true,depthWrite:false,uniforms:{sun:sunU},
@@ -523,13 +535,10 @@ scene.add(new THREE.Mesh(new THREE.SphereGeometry(1.08,96,96),new THREE.ShaderMa
     float day=smoothstep(-.35,.45,dot(vW,sun));vec3 c=mix(vec3(.16,.26,.55),vec3(.38,.66,1.),day)*(.45+.65*day);
     c+=vec3(1.,.55,.25)*exp(-pow(dot(vW,sun)+.05,2.)/.012)*.35*i;  // a faint warm band where day turns to night
     gl_FragColor=vec4(c*i*.95,i);}`})));
-// stars: a few thousand points on a far sphere, fixed in space, so they drift past as the globe turns
-{const N=2600,pos=new Float32Array(N*3),col=new Float32Array(N*3),R=(()=>{let x=7;return()=>(x=(x*16807)%2147483647)/2147483647;})();
-  for(let i=0;i<N;i++){const u=R()*2-1,t=R()*Math.PI*2,r=Math.sqrt(1-u*u),d=40+R()*10;pos.set([r*Math.cos(t)*d,u*d,r*Math.sin(t)*d],i*3);
-    const b=.25+Math.pow(R(),3)*.75,w=R();col.set([b*(.82+.18*w),b*(.88+.1*w),b],i*3);}
-  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('color',new THREE.BufferAttribute(col,3));
-  const stars=new THREE.Points(g,new THREE.PointsMaterial({size:1.6,sizeAttenuation:false,vertexColors:true,transparent:true,opacity:.85,depthWrite:false}));
-  stars.renderOrder=-10;scene.add(stars);}
+// the sky: real stars, the Milky Way, the planets, the Moon and the sun, each where it was at the recorded moment (assets/sky.js)
+let SKY=null;
+import('../assets/sky.js?v=8f0ef87e94').then(m=>{SKY=m.skyThree(THREE,scene,[vec(0,0),vec(0,90),vec(90,0)],
+  {stars:'../assets/stars.bin?v=6b3818f7d7',milky:'../assets/milkyway.webp?v=6af65d6bc3',moon:'../assets/moon.webp?v=d5f119dcdf'},Math.min(devicePixelRatio,2));sunAt=-1;}).catch(e=>console.warn('Sky failed to load',e));
 
 // ---------- close-up imagery: Sentinel-2 cloudless tiles (10 m per pixel), streamed in only for the area in view ----------
 // Zoomed out, the globe uses its two 6,144-pixel NASA images (about 3 km per pixel). Closer in, 256-pixel Web Mercator tiles
@@ -614,11 +623,12 @@ function updateTiles(now){
 
 // earth texture: NASA imagery, plus country borders and names drawn on top
 const countryIds=Object.keys(DATA.areas.shapes).filter(k=>k.startsWith('country:'));
-function loadLights(){['lights-west.webp','lights-east.webp'].forEach((src,i)=>{const img=new Image();img.onload=()=>{
-  const tex=new THREE.Texture(img);tex.minFilter=THREE.LinearMipmapLinearFilter;tex.needsUpdate=true;earthMats[i].uniforms.lights.value=tex;earthMats[i].uniforms.hasLights.value=1;};img.src=src;});}
+function loadLights(done){let left=2;const finish=()=>{if(--left===0&&done)done();};
+  ['lights-west.webp','lights-east.webp'].forEach((src,i)=>{const img=new Image();img.onerror=finish;img.onload=()=>{
+  const tex=new THREE.Texture(img);tex.minFilter=THREE.LinearMipmapLinearFilter;tex.needsUpdate=true;earthMats[i].uniforms.lights.value=tex;earthMats[i].uniforms.hasLights.value=1;finish();};img.src=src;});}
 function buildEarth(){
   setLoading('Loading satellite imagery…');
-  loadEarth([EARTH_WEST,EARTH_EAST],()=>{hideLoading();loadLights();if(EARTH_HI)loadEarth(EARTH_HI);});
+  loadEarth([EARTH_WEST,EARTH_EAST],()=>{hideLoading();loadLights(()=>requestAnimationFrame(()=>requestAnimationFrame(arrived)));if(EARTH_HI)loadEarth(EARTH_HI);});
 }
 function loadEarth(srcs,done){let left=srcs.length;const finish=()=>{if(--left===0&&done)done();};
   srcs.forEach((src,i)=>{const img=new Image();img.onerror=finish;img.onload=()=>{
@@ -1320,6 +1330,7 @@ function frame(t){
     canvas.style.cursor=p?'pointer':'';
     if(p){tip.hidden=false;tip.style.left=ptr[0]+'px';tip.style.top=ptr[1]+'px';tip.innerHTML=esc(p.cs)+' <span>'+esc(p.B?AP[p.o][0]+' → '+AP[p.d][0]:(p.type||CLS[p.cls]))+' · tap for details</span>';}else tip.hidden=true;}
   if(t-lastCity>200){lastCity=t;updateCities();}
+  if(SKY)SKY.frame(camera,.85);
   updateTiles(t);
   placeLabels();
   if(t-lastSlow>1000){lastSlow=t;if(area.on)refreshArea();recolor();summary();if(state.sel){renderCard();if(state.sel.B)buildRoute();}else if(area.on&&(area.kind==='Airport'||area.kind==='Near you'))renderBoard();}
