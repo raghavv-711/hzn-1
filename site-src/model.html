@@ -1,7 +1,7 @@
 <title>How accurate the fuel estimates are · Fuel Horizon</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@600&family=Figtree:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&display=swap">
 <style>
 /* Night: the verdict and its numbers, then the evidence (two charts, the misses, the corrections, every figure).
    Paper: how the check works and what it can't tell you. The shared look is in assets/pages.css. */
@@ -99,13 +99,6 @@ tbody tr:hover{background:var(--surface)}
 .na{color:var(--faint);font-size:14px}
 
 /* how the check works: four numbered steps, then what it can't tell you */
-.steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:40px clamp(24px,3vw,48px);counter-reset:s;padding:0;margin:0;list-style:none}
-@media (max-width:1000px){.steps{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media (max-width:560px){.steps{grid-template-columns:minmax(0,1fr)}}
-.steps li{counter-increment:s;border-top:1px solid var(--text);padding-top:16px}
-.steps li::before{content:counter(s);display:block;font:400 34px/1 var(--f-display);margin-bottom:14px}
-.steps b{display:block;font:600 19px/1.3 var(--f-sans);margin-bottom:10px}
-.steps p{color:var(--muted)}
 .caveats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 clamp(24px,4vw,64px);padding:0;margin:0;list-style:none;border-top:1px solid var(--text)}
 @media (max-width:760px){.caveats{grid-template-columns:minmax(0,1fr)}}
 .caveats li{padding:20px 0;border-bottom:1px solid var(--line);color:var(--muted)}
@@ -155,7 +148,7 @@ tbody tr:hover{background:var(--surface)}
     <nav data-subnav aria-label="In this section"></nav>
     <p class="state">Running, checked against published figures</p>
     <h1 class="display" id="headline">The fuel model lands within 5% <em>of published figures it never saw.</em></h1>
-    <p class="lede">This page checks Fuel Horizon's fuel model against <strong id="nFigs">126</strong> published fuel-burn figures for real airliners. It compares <strong>OpenAP</strong>, an open aircraft performance model, as it comes, with the version Fuel Horizon uses: tuned per aircraft type, then tested on figures it wasn't tuned on.</p>
+    <p class="lede">Fuel Horizon's fuel model, checked against <strong id="nFigs">126</strong> published fuel-burn figures for real airliners. It starts from <strong>OpenAP</strong>, an open aircraft model, tuned per aircraft type.</p>
     <div class="figures" id="stats"></div>
   </div></div>
 
@@ -228,20 +221,21 @@ tbody tr:hover{background:var(--surface)}
   <div class="sheet paper band"><div class="wrap stack">
     <section aria-labelledby="h-method">
       <div class="sec-head"><h2 id="h-method">How the check <em>works.</em></h2></div>
-      <ol class="steps">
-        <li><b>Fly each published trip in OpenAP</b><p>The model climbs at 2,000 ft/min to its cruise height, cruises at its usual speed, and descends, getting lighter as it burns fuel. Payload is the published seat count at 82% full, 100 kg per passenger.</p></li>
-        <li><b>Compare fuel per kilometre</b><p>Taxi plus trip fuel, divided by the trip length, is compared with the published figure in kg/km. Untuned OpenAP is off by <span id="mRaw"></span> on average.</p></li>
-        <li><b>Fit one correction per type</b><p>Each aircraft type gets a single multiplier on fuel flow: the geometric mean of the multipliers that would match each of its published figures exactly.</p></li>
-        <li><b>Test on figures it didn't see</b><p>For every figure, the correction is refitted using only that type's other figures, then used to predict the one left out. That held-out error is what this page reports.</p></li>
+      <ol class="flow">
+        <li>__SK_trip__<b>Fly each published trip</b><small>In OpenAP: climb, cruise, descend, getting lighter as fuel burns.</small>__SK_arrow__</li>
+        <li>__SK_balance__<b>Compare fuel per kilometre</b><small>Untuned OpenAP is off by <span id="mRaw"></span> on average.</small>__SK_arrow__</li>
+        <li>__SK_knob__<b>One correction per type</b><small>A single multiplier on fuel flow for each aircraft type.</small>__SK_arrow__</li>
+        <li>__SK_target__<b>Test on figures it didn't see</b><small>Each figure is predicted with a correction fitted without it.</small></li>
       </ol>
+      <p class="note">Climb is 2,000 ft/min; payload is the published seat count at 82% full, 100 kg a passenger; fuel includes taxi. The multiplier is the geometric mean of the ones that would match each of a type's figures exactly.</p>
     </section>
     <section aria-labelledby="h-limits">
       <div class="sec-head"><h2 id="h-limits">What this check <em>can't tell you.</em></h2></div>
       <ul class="caveats">
-        <li><b><span id="nSingle">19</span> figures can't be tested this way.</b> Their types have only one published figure, so there is nothing left to fit on once it's held out. They are in the table but not in the charts.</li>
-        <li><b>Sources use different assumptions.</b> Seat layouts, how full the plane is and reserve rules vary between the figures, which caps how close any single model can get.</li>
-        <li><b>Live flights add more uncertainty.</b> Real payload, winds and routing aren't broadcast, so the globe shows each estimate as a range of at least ±12%.</li>
-        <li><b>Turboprops aren't simulated.</b> The <span id="nRated">9</span> turboprop and utility types use their published figures directly, so they aren't part of this check.</li>
+        <li><b><span id="nSingle">19</span> figures can't be tested this way.</b> Their type has only one figure, so nothing is left to fit on. They're in the table, not the charts.</li>
+        <li><b>Sources use different assumptions.</b> Seats, load and reserves vary between figures, which limits how close any model can get.</li>
+        <li><b>Real flights add uncertainty.</b> Payload, wind and routing aren't broadcast, so the globe shows at least ±12%.</li>
+        <li><b>Turboprops aren't simulated.</b> The <span id="nRated">9</span> turboprop and utility types use their published figures directly.</li>
       </ul>
       <div class="credits">
         <p>Published figures: <a href="https://en.wikipedia.org/wiki/Fuel_economy_in_aircraft" target="_blank" rel="noopener">Wikipedia, “Fuel economy in aircraft”</a>, per-model tables, which compile manufacturer, airline and analyst figures. Performance model: <a href="https://github.com/TUDelft-CNS-ATM/openap" target="_blank" rel="noopener">OpenAP</a> (Sun, Hoekstra and Ellerbroek, TU Delft, 2020).</p>
