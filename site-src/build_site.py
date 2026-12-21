@@ -474,7 +474,7 @@ def build(data_json=None):
             LOADING.replace("__STILL_V__", version(DOCS / "globe" / "data.js"))
             + f'<script src="data.js?v={version(DOCS / "globe" / "data.js")}"></script>')
     g = rep(g, '<script>const EARTH_WEST="data:image/jpeg;base64,__EARTH0__";</script>',
-            f'<script>const STATIC_JS="static.js?v={version(DOCS / "globe" / "static.js")}";'
+            f'<script>const STATIC_JS="static.js?v={version(DOCS / "globe" / "static.js")}",LINES_BIN="lines.bin?v={version(DOCS / "globe" / "lines.bin")}";'
             'const EARTH_FIRST=["earth-west-1k.webp","earth-east-1k.webp"],EARTH_WEST="earth-west-small.webp",EARTH_EAST="earth-east-small.webp";'
             'const EARTH_HI=Math.min(screen.width,screen.height)<820||(navigator.connection&&navigator.connection.saveData)?null:["earth-west.webp","earth-east.webp"];</script>')
     g = rep(g, '<script>const EARTH_EAST="data:image/jpeg;base64,__EARTH1__";</script>\n', '')
