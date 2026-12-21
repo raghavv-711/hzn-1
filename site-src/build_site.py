@@ -10,7 +10,9 @@ Pages: docs/globe (Fuel Horizon snapshot), docs/chip (the HZN-1 concept explorer
 docs/stats (fuel & CO2 dashboard), docs/silicon (the real CRC-24 checker layout; its images live in docs/silicon and
 come from the hzn-1-silicon repo's GDS action), docs/about (the project) and docs/drivers (another idea).
 Each page source marks where the shared parts go: <header data-site-header></header> (anything inside it is kept, in
-the header beside the wordmark), <nav data-subnav></nav>, __FOOT__ and __ARROW__.
+the header beside the wordmark), <nav data-subnav></nav>, __FOOT__ and __ARROW__. __SK_name__ inlines a hand-drawn
+sketch from sketches.json (drawn by tools/make_sketches.mjs); the landing page takes them between
+<!-- sketch name --> and <!-- /sketch --> markers.
 Every page but the globe and the chip explorer also loads assets/pages.css.
 The landing page (docs/index.html) and docs/assets are edited directly, except the landing page's header and footer
 links, which this script rewrites between their <!-- site header --> and <!-- site footer links --> markers.
@@ -182,13 +184,21 @@ def versioned(text):
     return text.replace("__V_site.css__", version(DOCS / "assets" / "site.css"))
 
 
+SKETCHES = json.loads((SRC / "sketches.json").read_text())  # hand-drawn sketches, from tools/make_sketches.mjs
+
+
+def sketches(html):
+    """Inline the hand-drawn sketches a page asks for with __SK_name__ (they must be inline to draw themselves in)."""
+    return re.sub(r"__SK_([a-z-]+)__", lambda m: SKETCHES[m.group(1)], html)
+
+
 def chrome(name, html, root="../"):
     """Fill in the shared header (keeping whatever the page put inside its header), sub-tabs, footer and arrow icon."""
     m = re.search(r"<header data-site-header>(.*?)</header>", html, re.S)
     assert m, f"{name}: no <header data-site-header></header> in the page source"
     html = html[:m.start()] + header(name, root, m.group(1)) + html[m.end():]
     html = re.sub(r"<nav data-subnav[^>]*></nav>", lambda _: subnav(name, root), html)
-    return html.replace("__FOOT__", footer(root)).replace("__ARROW__", ARROW)
+    return sketches(html.replace("__FOOT__", footer(root)).replace("__ARROW__", ARROW))
 
 
 def stamp_landing():
@@ -197,6 +207,7 @@ def stamp_landing():
     assert n == 1, "docs/index.html: expected one <!-- site header --> ... <!-- /site header --> block"
     s, n = re.subn(r"(<!-- site footer links -->).*?(<!-- /site footer links -->)", lambda m: m.group(1) + footer_links("") + m.group(2), s, flags=re.S)
     assert n == 1, "docs/index.html: expected one <!-- site footer links --> ... <!-- /site footer links --> block"
+    s, n = re.subn(r"(<!-- sketch ([a-z-]+) -->).*?(<!-- /sketch -->)", lambda m: m.group(1) + SKETCHES[m.group(2)] + m.group(3), s, flags=re.S)
     s = re.sub(r'assets/horizon\.json(\?v=[0-9a-f]+)?', 'assets/horizon.json?v=' + version(DOCS / "assets" / "horizon.json"), s)
     s = re.sub(r'assets/horizon\.js(\?v=[0-9a-f]+)?\'', 'assets/horizon.js?v=' + version(DOCS / "assets" / "horizon.js") + "'", s)
     for n in SHARED:
@@ -222,7 +233,7 @@ def write_404():
 <header data-site-header></header>
 <main>
   <div class="hero night"><div class="wrap">
-    <p class="state">Page not found</p>
+    <p class="state idea">Page not found</p>
     <h1 class="display">Nothing here, <em>but the sky is still full.</em></h1>
     <p class="lede">This address doesn't match a page. Every page on the site is listed below.</p>
   </div></div>
