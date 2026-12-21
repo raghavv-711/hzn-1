@@ -3,10 +3,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="../assets/site.css?v=a2d028cb06">
+<link rel="stylesheet" href="../assets/site.css?v=e929e79ad0">
 <script src="../assets/analytics.js?v=d8e57b82e5" defer></script>
 <script src="../assets/sitenav.js?v=e917738114" defer></script>
-<script src="../assets/motion.js?v=e2eb44d37f" defer></script>
+<script src="../assets/motion.js?v=98decceb1a" defer></script>
 <style>@view-transition{navigation:auto}::view-transition-old(root),::view-transition-new(root){animation-duration:.32s}</style>
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -133,6 +133,10 @@ table.tt td.ex{color:var(--muted)}
   .blbl{font-size:10.5px}
 }
 @media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+@media (prefers-reduced-motion:no-preference){
+  .top,.panel,.tabs,.hint{animation:enter .9s var(--ease-out) .15s both}
+  .panel{animation-delay:.3s}.tabs,.hint{animation-delay:.45s}
+}
 </style>
 
 <canvas id="stage" aria-label="3D model of the HZN-1 chip"></canvas>
@@ -386,7 +390,7 @@ const STEPS=[
   {from:'dec',to:'track',block:'track',title:'Saving it to memory',viz:'track',
     text:'The chip writes what it learned into the <strong>aircraft memory</strong>, in this plane\'s row. Its location and speed fill in when those messages arrive.'},
   {from:'track',to:'fuel',block:'fuel',title:'Estimating fuel',viz:'fuel',
-    text:'Once a second, the <strong>fuel calculator</strong> adds up how much fuel the plane has burned, using fuel figures for its exact aircraft type that were checked against published numbers. It also works out how long a battery-powered version would last.'},
+    text:'Once a second, the <strong>fuel calculator</strong> adds up how much fuel the plane has burned, using fuel figures for its exact aircraft type. It also works out how long a battery-powered version would last.'},
   {from:'fuel',to:'area',block:'area',title:'Is it in your area?',viz:'area',
     text:'If you\'ve picked a place to focus on, the <strong>area filter</strong> checks whether the plane is inside it. It uses a math shortcut that skips slow steps, so it can check many planes at once.'},
   {from:'area',to:'padOut',block:'out',title:'Sending it to the app',viz:'out',
@@ -403,12 +407,12 @@ const sw=c=>'<span class="sw" style="background:'+c+'"></span>';
 function layersPanel(){
   const L=state.sel;
   let h='<div><span class="eyebrow">The physical stack</span><h2>What a chip is made of</h2></div>'+
-    '<p>A chip is like a tiny building with many floors. The ground floor is silicon covered in microscopic switches. The floors above are wiring that connects those switches. Drag the slider to pull the floors apart.</p>'+
+    '<p>A chip is like a tiny building. The ground floor is silicon covered in microscopic switches; the floors above are wiring that connects them. Drag the slider to pull the floors apart.</p>'+
     '<label class="slider" for="explode">Pull apart<input id="explode" type="range" min="0" max="100" value="'+Math.round(state.explode*100)+'"></label>'+
     '<ul class="list">'+LAYERS.slice().reverse().map(x=>'<li><button data-layer="'+x.id+'" aria-pressed="'+(L===x)+'">'+sw(x.color)+x.name+'<span class="r">'+x.real+'</span></button></li>').join('')+'</ul>';
   if(L)h+='<div class="detail"><h3>'+L.name+'</h3><p>'+L.what+'</p><dl class="dl"><dt>Thickness</dt><dd><span class="num">'+L.real+'</span>, '+L.scale+'</dd><dt>Made of</dt><dd>'+L.material+'</dd><dt>In HZN-1</dt><dd>'+L.hzn+'</dd></dl></div>';
-  else h+='<p class="note">Click a layer, in the list or on the chip, to learn what it does. The colors are only there to tell layers apart; the real wires are silver.</p>';
-  h+='<p class="note">Thicknesses come from SKY130, a free chipmaking process that students can use. The model stretches the thinnest layers so you can see them. A human hair is about 70 µm (micrometers) across.</p>';
+  else h+='<p class="note">Click a layer to learn what it does. The colors only tell layers apart; the real wires are silver.</p>';
+  h+='<p class="note">Thicknesses come from SKY130, a free chipmaking process. The thinnest layers are stretched so you can see them. A human hair is about 70 µm (micrometers) across.</p>';
   panel.innerHTML=h;
   $('explode').addEventListener('input',e=>{state.explode=e.target.value/100;state.eTarget=state.explode;});
   panel.querySelectorAll('[data-layer]').forEach(b=>b.addEventListener('click',()=>selectLayer(LAYERS.find(x=>x.id===b.dataset.layer))));
@@ -416,12 +420,12 @@ function layersPanel(){
 function floorPanel(){
   const B=state.selBlock;
   let h='<div><span class="eyebrow">Floorplan</span><h2>What each part does</h2></div>'+
-    '<p>From above, the chip is divided into areas that each have one job, like rooms in a house. Together they listen to planes, work out where they are, and estimate how much fuel they have.</p>'+
+    '<p>From above, the chip is divided into areas with one job each, like rooms in a house. Together they hear planes, work out where they are and estimate their fuel.</p>'+
     '<ul class="list">'+BLOCKS.map(x=>'<li><button data-block="'+x.id+'" aria-pressed="'+(B===x)+'">'+sw(x.color)+x.name+'<span class="r">'+x.size+'</span></button></li>').join('')+'</ul>';
   if(B)h+='<div class="detail"><h3>'+B.name+'</h3><p>'+B.does+'</p><dl class="dl"><dt>Takes in</dt><dd>'+B.input+'</dd><dt>Gives back</dt><dd>'+B.output+'</dd><dt>Size</dt><dd>'+B.gates+(B.id==='track'?'':' logic gates')+'</dd></dl>'+
     '<p><strong>What it replaces in Fuel Horizon:</strong> '+B.replaces+'</p></div>';
-  else h+='<p class="note">Click an area on the chip, or in the list, to learn what it does.</p>';
-  h+='<p class="note">Sizes are counted in logic gates: tiny groups of switches that each make one simple yes-or-no decision. This is a planned design, so the sizes are estimates until the chip is built.</p>';
+  else h+='<p class="note">Click an area to learn what it does.</p>';
+  h+='<p class="note">Sizes are in logic gates: tiny groups of switches that each make one yes-or-no decision. This is a planned design, so sizes are estimates.</p>';
   panel.innerHTML=h;
   panel.querySelectorAll('[data-block]').forEach(b=>b.addEventListener('click',()=>selectBlock(BLOCKS.find(x=>x.id===b.dataset.block))));
 }
@@ -470,7 +474,7 @@ function signalPanel(){
     '<div class="ctrl"><button id="sPrev" aria-label="Previous step">'+icon('prev')+'</button><button id="sPlay" aria-label="'+(state.playing?'Pause':'Play')+'">'+icon(state.playing?'pause':'play')+'</button><button id="sNext" aria-label="Next step">'+icon('next')+'</button></div></div>'+
     '<div class="dots">'+STEPS.map((_,i)=>'<button aria-label="Step '+(i+1)+'"'+(i===state.step?' aria-current="step"':'')+(i<state.step?' class="done"':'')+' data-step="'+i+'"></button>').join('')+'</div>'+
     '<h2>'+S.title+'</h2><p>'+S.text+'</p><div class="viz">'+vizHTML(S.viz)+'</div>'+
-    '<p class="note">This follows a real message from a well-known textbook on aircraft radio, <em>The 1090 MHz Riddle</em>. The digits and the mistake check are calculated live as you watch.</p>';
+    '<p class="note">This follows a real message from <em>The 1090 MHz Riddle</em>, a well-known textbook on aircraft radio. The digits and the check are calculated live.</p>';
   $('sPrev').addEventListener('click',()=>goStep(state.step-1,true));
   $('sNext').addEventListener('click',()=>goStep(state.step+1,true));
   $('sPlay').addEventListener('click',()=>{state.playing=!state.playing;state.playAt=performance.now();if(state.playing&&state.step===STEPS.length-1)goStep(0);else signalPanel();});

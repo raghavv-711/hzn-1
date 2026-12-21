@@ -3,11 +3,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="../assets/site.css?v=a2d028cb06">
+<link rel="stylesheet" href="../assets/site.css?v=e929e79ad0">
 <link rel="stylesheet" href="../assets/pages.css?v=1be239104a">
 <script src="../assets/analytics.js?v=d8e57b82e5" defer></script>
 <script src="../assets/sitenav.js?v=e917738114" defer></script>
-<script src="../assets/motion.js?v=e2eb44d37f" defer></script>
+<script src="../assets/motion.js?v=98decceb1a" defer></script>
 <style>@view-transition{navigation:auto}::view-transition-old(root),::view-transition-new(root){animation-duration:.32s}</style>
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -177,7 +177,7 @@ tbody tr:hover{background:var(--surface)}
     <nav data-subnav aria-label="In this section"></nav>
     <p class="state">Running, checked against published figures</p>
     <h1 class="display" id="headline">The fuel model lands within 5% <em>of published figures it never saw.</em></h1>
-    <p class="lede">Fuel Horizon estimates how much fuel each plane in the sky has left. This page checks the model behind that estimate against <strong id="nFigs">126</strong> published fuel-burn figures for real airliners on real trip lengths. It compares two versions: <strong>OpenAP</strong>, an open aircraft performance model, straight out of the box, and the version Fuel Horizon uses, which is tuned per aircraft type and then tested on figures it wasn't tuned on.</p>
+    <p class="lede">This page checks Fuel Horizon's fuel model against <strong id="nFigs">126</strong> published fuel-burn figures for real airliners. It compares <strong>OpenAP</strong>, an open aircraft performance model, as it comes, with the version Fuel Horizon uses: tuned per aircraft type, then tested on figures it wasn't tuned on.</p>
     <div class="figures" id="stats"></div>
   </div></div>
 
@@ -200,7 +200,7 @@ tbody tr:hover{background:var(--surface)}
     <section aria-labelledby="h-hist">
       <div class="sec-head split">
         <div><h2 id="h-hist">How far off each prediction is</h2>
-          <p>The same figures, sorted by how far above or below the published number the prediction lands. Tuning pulls almost everything into the middle band, where the model is within 5% either way.</p></div>
+          <p>The same figures, sorted by how far the prediction lands from the published number. Tuning pulls almost everything to within 5% either way.</p></div>
         <div class="legend"><span><i style="background:var(--raw)"></i>OpenAP as it comes (above)</span><span><i style="background:var(--ink)"></i>Tuned, held out (below)</span></div>
       </div>
       <div><svg id="hist" viewBox="0 0 640 330" role="img" aria-label="Histograms of prediction error before and after tuning"></svg></div>
@@ -208,7 +208,7 @@ tbody tr:hover{background:var(--surface)}
 
     <section aria-labelledby="h-miss">
       <div class="sec-head"><h2 id="h-miss">Where it still misses</h2>
-        <p>The largest held-out errors mostly come from aircraft types whose published figures disagree with each other. A single correction per type can't match two sources that are 20% apart for nearly the same trip.</p></div>
+        <p>The largest held-out errors come mostly from aircraft types whose published figures disagree. One correction per type can't match two sources 20% apart for nearly the same trip.</p></div>
       <div class="grid2">
         <div class="plain"><div class="miss-list" id="missList"></div></div>
         <div class="plain pair" id="pairs"></div>
@@ -217,7 +217,7 @@ tbody tr:hover{background:var(--surface)}
 
     <section aria-labelledby="h-fac">
       <div class="sec-head"><h2 id="h-fac">Correction per aircraft type</h2>
-        <p>The multiplier applied to OpenAP's fuel flow for each type. Below 1 means untuned OpenAP burned more than published figures; above 1 means it burned less. Types without published figures borrow a correction from a close relative.</p></div>
+        <p>The multiplier applied to OpenAP's fuel flow for each type. Below 1 means untuned OpenAP burned too much; above 1, too little. Types without published figures borrow one from a close relative.</p></div>
       <div>
         <div class="factors" id="factors"></div>
         <div class="f-axis"><span>← OpenAP burned too much</span><span class="num" id="fRange"></span><span>OpenAP burned too little →</span></div>
@@ -226,7 +226,7 @@ tbody tr:hover{background:var(--surface)}
 
     <section aria-labelledby="h-table">
       <div class="sec-head"><h2 id="h-table">Every figure</h2>
-        <p>All published figures used, with both predictions. Click a column heading to sort. Errors are colour-coded: within 5%, 10%, 20%, and beyond.</p></div>
+        <p>Every published figure, with both predictions. Click a column heading to sort. Errors are colour-coded: within 5%, 10%, 20% and beyond.</p></div>
       <div class="controls">
         <input type="search" id="q" placeholder="Filter by aircraft or type code" aria-label="Filter by aircraft or type code">
         <label><input type="checkbox" id="heldOnly">Held-out figures only</label>
@@ -262,7 +262,7 @@ tbody tr:hover{background:var(--surface)}
       <ul class="caveats">
         <li><b><span id="nSingle">19</span> figures can't be tested this way.</b> Their types have only one published figure, so there is nothing left to fit on once it's held out. They are in the table but not in the charts.</li>
         <li><b>Sources use different assumptions.</b> Seat layouts, how full the plane is and reserve rules vary between the figures, which caps how close any single model can get.</li>
-        <li><b>Live flights add more uncertainty.</b> Real payload, winds and routing aren't known from the broadcast signal, so the globe shows each estimate as a range of at least ±12%, wider than the 5% here.</li>
+        <li><b>Live flights add more uncertainty.</b> Real payload, winds and routing aren't broadcast, so the globe shows each estimate as a range of at least ±12%.</li>
         <li><b>Turboprops aren't simulated.</b> The <span id="nRated">9</span> turboprop and utility types use their published figures directly, so they aren't part of this check.</li>
       </ul>
       <div class="credits">
