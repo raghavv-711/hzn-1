@@ -348,14 +348,14 @@ a{color:inherit}
       <footer class="foot">
         <a class="mark" href="./">Fuel Horizon</a>
         <!-- site footer links --><ul><li><a href="globe/">Globe</a></li><li><a href="model/">Accuracy</a></li><li><a href="stats/">Dashboard</a></li><li><a href="drivers/">For drivers</a></li><li><a href="chip/">HZN-1 chip concept</a></li><li><a href="silicon/">Built in silicon</a></li><li><a href="about/">About</a></li><li><a href="https://github.com/raghavv-711/hzn-1">Source on GitHub</a></li></ul><!-- /site footer links -->
-        <p>Made by Raghav Vijayapal. Flight data: OpenSky Network, adsb.lol. Aircraft details: ADS-B Exchange. Aircraft performance: OpenAP. Coastlines: Natural Earth.</p>
+        <p>Made by Raghav Vijayapal. Flight data: OpenSky Network, adsb.lol. Aircraft details: ADS-B Exchange. Aircraft performance: OpenAP. Earth and sky imagery: NASA. Stars: Yale Bright Star Catalogue.</p>
       </footer>
     </div>
   </section>
 </main>
 
 <script type="module">
-import { loadData, mountGlobe, describe, snapshotAge, rampColor } from './assets/horizon.js?v=abbf6a757c';
+import { loadData, mountGlobe, describe, snapshotAge, rampColor } from './assets/horizon.js?v=253856d967';
 const $ = id => document.getElementById(id);
 const S = getComputedStyle(document.documentElement), v = n => S.getPropertyValue(n).trim();
 const RAMP = [v('--lo'), v('--mid'), v('--hi')];
@@ -412,21 +412,22 @@ if (FEATURE >= 0) {
     '<figcaption>One of the flights on the globe above, picked for being far from home.</figcaption>';
 }
 
-// the three views of the globe, for a canvas w by h
+// the three views of the globe, for a canvas w by h. Behind the headline the stars are drawn at about half strength, so the words stay easy to read.
 const wide = () => innerWidth > 860;
 const layouts = {
-  horizon: (w, h) => wide() ? (R => ({ cx: w * .5, cy: h * .6 + R, R }))(Math.max(w * .8, h * 1.3))
-                            : (R => ({ cx: w * .5, cy: h * .12 + R, R }))(Math.max(w * 1.9, 700)),
+  horizon: (w, h) => wide() ? (R => ({ cx: w * .5, cy: h * .6 + R, R, sky: .55 }))(Math.max(w * .8, h * 1.3))
+                            : (R => ({ cx: w * .5, cy: h * .12 + R, R, sky: .7, skyTop: 70 }))(Math.max(w * 1.9, 700)),
   focus: (w, h) => wide() ? { cx: w * (w > 1100 ? .4 : .36), cy: h * .52, R: Math.max(w, h) * .62 } : { cx: w * .5, cy: h * .24, R: w * 1.15 },
   // the Globe page's first view: its camera is 1 + 2.2 x fit Earth radii away with a 38 degree field of view
   whole: (w, h) => { const a = w / h, fit = a < 1.1 ? Math.min(2.3, 1.05 / a) : 1, d = 1 + 2.2 * Math.min(fit, 1.6);
-    return { cx: w / 2, cy: h / 2, R: h / 2 / Math.sqrt(d * d - 1) / Math.tan(19 * Math.PI / 180) }; },
+    return { cx: w / 2, cy: h / 2, R: h / 2 / Math.sqrt(d * d - 1) / Math.tan(19 * Math.PI / 180), k: 1 / d }; },
 };
 const big = Math.min(screen.width, screen.height) >= 820, save = navigator.connection && navigator.connection.saveData;
 const globe = mountGlobe($('g'), data, {
   lon0: 18, lat0: 2, spin: -0.5, feature: FEATURE, layouts,
   imagery: { day: [{ url: 'assets/earth-2k.webp?v=ecb54bf64f', w: 2048 }, { url: 'assets/earth-4k.webp?v=fd669fca76', w: 4096 }, { url: 'assets/earth-8k.webp?v=ec9f564713', w: 8192 }],
              lights: 'assets/earth-lights.webp?v=38623e8c67', maxWidth: save ? 2048 : big ? 8192 : 4096 },
+  sky: { stars: 'assets/stars.bin?v=6b3818f7d7', milky: 'assets/milkyway.webp?v=6af65d6bc3', moon: 'assets/moon.webp?v=d5f119dcdf' },
   style: { ocean: v('--disc'), land: v('--land'), coast: v('--rule-2'), landRes: '50m', planeSize: 3.2,
            ramp: RAMP, unknown: v('--none'), mark: v('--ink'), route: v('--ink'), font: v('--f-sans') },
   onFrame: ({ feature, mode }) => {
@@ -503,6 +504,8 @@ async function openGlobe(hash, face) {
   const pulled = globe.pullBack(face, 1150, [r.left, r.top]);
   requestAnimationFrame(() => requestAnimationFrame(() => { ov.style.clipPath = 'inset(0px 0px 0px 0px)'; ov.classList.add('go'); }));
   await pulled;
+  // hand the Globe page this exact picture, so it can open on it and fade to its own globe once that is ready
+  try { sessionStorage.setItem('fh-arrive', JSON.stringify({ t: Date.now(), w: innerWidth, h: innerHeight, img: globe.picture(v('--ground')) })); } catch (e) { /* storage off or full: the page just opens */ }
   location.href = href;
 }
 // coming back with the browser's back button: put the globe back as it was
@@ -523,7 +526,7 @@ function prefetchGlobe() {
   const add = href => { const l = document.createElement('link'); l.rel = 'prefetch'; l.href = href; document.head.append(l); };
   fetch('globe/').then(r => r.text()).then(html => {
     for (const m of html.matchAll(/<script[^>]+src="([^"]+)"/g)) add(new URL(m[1], location.origin + location.pathname.replace(/[^/]*$/, '') + 'globe/').href);
-    ['earth-west-small.webp', 'earth-east-small.webp'].forEach(f => add('globe/' + f));
+    ['earth-west-small.webp', 'earth-east-small.webp', 'lights-west.webp', 'lights-east.webp'].forEach(f => add('globe/' + f));
   }).catch(() => {});
 }
 stage.addEventListener('pointerenter', prefetchGlobe, { once: true });
