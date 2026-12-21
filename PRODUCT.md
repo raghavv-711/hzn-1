@@ -20,7 +20,7 @@ Flight trackers show where planes are. Fuel Horizon estimates what is left in ea
 
 ## Operating Context
 
-- Flight data comes from the OpenSky Network (with adsb.lol and the ADS-B Exchange aircraft database). A GitHub Actions workflow is scheduled hourly, but GitHub only runs it every 10 to 15 hours in practice, so the data is a snapshot that can be many hours old. The site must always say how old it is.
+- Flight data comes from the OpenSky Network (with adsb.lol and the ADS-B Exchange aircraft database). GitHub drops most scheduled runs, so a self-restarting check workflow (`refresh-tick.yml`) starts a refresh whenever the data is 55+ minutes old; in practice a snapshot lands about once an hour (measured 2026-12-21: 21:09, 22:13, 23:17 UTC). It is still a snapshot, not live, and the site must always say how old it is.
 - The site is static files in `docs/`, served by GitHub Pages at hzn1.com. Sub-pages are generated from `site-src/` by `site-src/build_site.py`; the landing page and `docs/assets/` are edited directly.
 - Visitors arrive on desktop and on phones.
 
