@@ -107,6 +107,7 @@ button{font:inherit;color:inherit}
 .link-btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:4px}
 .toast{position:fixed;left:50%;top:calc(var(--find-top) + 100px + env(safe-area-inset-top,0px));transform:translateX(-50%);z-index:30;padding:10px 14px;font-size:13.5px;max-width:calc(100vw - 32px)}
 .results small{color:var(--muted);font-weight:400;margin-left:4px}
+.results .fl{font-style:normal;white-space:nowrap}.results .fl small{margin-left:8px}
 .results button.askq{font-family:var(--f-sans);align-items:flex-start}
 .results button.askq .pl b{white-space:normal}
 .results button.askq i{flex-shrink:0;width:18px;height:18px;color:var(--muted);margin-top:1px}
@@ -300,7 +301,7 @@ html.still-mode body>:not(#globe){display:none!important}
   <p class="lede">Each plane is a real flight, recorded at <b id="snapWhen"></b>. White ones have plenty of fuel left, amber ones are running low and red ones are close to their reserve.</p>
   <ul>
     <li><b>Click a plane</b> for its route, its fuel estimate and the path it has flown. The short tail behind each plane shows which way it's heading. Grey planes have no known route, so no estimate.</li>
-    <li><b>Search</b> a flight number (UA123), city or airport, or ask “longest flight” or “A380s over Europe”. Picking an airport lists every flight heading there.</li>
+    <li><b>Search</b> a flight number (UA123 or “Delta 123”), a route (JFK to LHR), city or airport, or ask “longest flight” or “A380s over Europe”. Picking an airport lists every flight heading there.</li>
     <li><b>If electric</b> asks whether each flight could be flown on batteries as heavy as its full fuel load: white makes it, red runs out. Drag the slider to try better batteries (today's best are about 300 Wh/kg).</li>
     <li><b>Replay 24h</b> plays back the last day of air traffic.</li>
     <li><b>On a keyboard</b>, the arrow keys turn the globe, + and − zoom, and L lists the flights on screen, so you can pick one without a mouse.</li>
@@ -1166,18 +1167,27 @@ info.addEventListener('click',e=>{if(e.target===info)setAbout(false);});
 // search: flights in this snapshot, plus countries, states, cities and airports
 const IATA2ICAO={};for(const [icao,a] of Object.entries(DATA.airlines))if(a[2])IATA2ICAO[a[2]]=icao;
 const norm=x=>String(x||'').toUpperCase().replace(/[\s-]/g,'');
-function findFlights(raw,max){ // callsign (UAL123), airline flight number (UA123), registration (N12345 / G-EUPT) or hex code
+// accents and special letters folded away, so “zurich”, “sao paulo” and “koln” find Zürich, São Paulo and Köln
+const fold=x=>String(x||'').toLowerCase().replace(/ß/g,'ss').replace(/[øœ]/g,m=>m==='ø'?'o':'oe').replace(/æ/g,'ae').replace(/ł/g,'l').replace(/đ/g,'d').normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+function airlineFlight(raw){ // “Delta 123” or “emirates 7” → DAL123 / UAE7
+  const m=/^(.*[a-z].*?)\s*(\d{1,4}[a-z]?)$/i.exec(fold(raw).trim());if(!m||m[1].trim().length<3)return null;
+  const t=' '+m[1].trim()+' ';let al=null;for(const a of ASK_AIRLINES)if(a.re.test(t)&&(!al||a.len>al.len))al=a;
+  return al?al.icao+m[2].toUpperCase():null;}
+function findFlights(raw,max,exactOnly){ // callsign (UAL123), airline flight number (UA123), registration (N12345 / G-EUPT) or hex code
   const s=norm(raw);if(s.length<2)return [];const out=[],seen=new Set();
-  const m=/^([A-Z0-9]{2})(\d{1,4}[A-Z]?)$/.exec(s),alt=m&&IATA2ICAO[m[1]]?IATA2ICAO[m[1]]+m[2]:null;
+  const m=/^([A-Z0-9]{2})(\d{1,4}[A-Z]?)$/.exec(s),alt=m&&IATA2ICAO[m[1]]?IATA2ICAO[m[1]]+m[2]:airlineFlight(raw);
   const add=p=>{if(!seen.has(p)&&!p.landed){seen.add(p);out.push(p);}};
   for(const p of planes)if(p.cs===s||(alt&&p.cs===alt)||p.hex===s.toLowerCase()||norm(p.info&&p.info[0])===s)add(p);
-  for(const p of planes){if(out.length>=max)break;if(p.cs.startsWith(s)||(alt&&p.cs.startsWith(alt))||(s.length>=3&&norm(p.info&&p.info[0]).startsWith(s)))add(p);}
+  if(!exactOnly)for(const p of planes){if(out.length>=max)break;if(p.cs.startsWith(s)||(alt&&p.cs.startsWith(alt))||(s.length>=3&&norm(p.info&&p.info[0]).startsWith(s)))add(p);}
   return out.slice(0,max);}
 const PLACE_RANK={Country:0,State:1,City:2,Airport:3};
-function searchPlaces(q){q=q.trim().toLowerCase();if(q.length<2||!DATA.areas)return [];const hits=[];
-  for(const [id,kind,name,detail,pop,alt] of DATA.areas.index){const low=name.toLowerCase();let score;
-    if(alt&&alt===q||low===q)score=0;else if(low.startsWith(q))score=1;else if(low.split(/[\s,·()-]+/).some(w=>w.startsWith(q)))score=2;else continue;
-    hits.push([score,PLACE_RANK[kind],-pop,name.length,id,kind,name,detail]);}
+let FOLDED=null;
+function searchPlaces(q){q=fold(q).trim().replace(/\s+/g,' ');if(q.length<2||!DATA.areas)return [];const hits=[];
+  if(!FOLDED)FOLDED=DATA.areas.index.map(r=>[fold(r[2]),r[1]==='Airport'?fold(r[3]):'']);
+  DATA.areas.index.forEach(([id,kind,name,detail,pop,alt],i)=>{const [low,city]=FOLDED[i];let score;
+    if(alt&&alt===q||low===q)score=0;else if(low.startsWith(q))score=1;else if(low.split(/[\s,·()-]+/).some(w=>w.startsWith(q)))score=2;
+    else if(city&&q.length>=4&&city.startsWith(q))score=3;else return;
+    hits.push([score,PLACE_RANK[kind],-pop,name.length,id,kind,name,detail]);});
   hits.sort((a,b)=>{for(let i=0;i<4;i++)if(a[i]!==b[i])return a[i]-b[i];return 0;});return hits.slice(0,7);}
 // ---------- ask the globe: plain-English questions answered from the flights on screen (no AI service) ----------
 // A question is read as filters (aircraft, airline, where it's going or coming from, a place it's over) plus an
@@ -1240,23 +1250,28 @@ const PLACE_RE={
   over:new RegExp('\\b(?:over|above|across|in|near|around|within)\\s+(?:the\\s+)?([a-z][a-z .\'-]*?)'+STOP),
 };
 function airportsFor(name){ // airport codes (ICAO keys of AP) for a city, IATA/ICAO code or airport name
-  const n=name.trim().toLowerCase();if(n.length<2)return null;const out=new Set();
-  for(const [icao,a] of Object.entries(AP)){const iata=(a[0]||'').toLowerCase(),city=(a[1]||'').toLowerCase();
+  const n=fold(name).trim();if(n.length<2)return null;const out=new Set();
+  for(const [icao,a] of Object.entries(AP)){const iata=(a[0]||'').toLowerCase(),city=fold(a[1]);
     if(n===iata||n===icao.toLowerCase()||(n.length>=4&&(city===n||city.startsWith(n+' ')||city.startsWith(n+',')||city.startsWith(n+'-'))))out.add(icao);}
   return out.size?out:null;}
 function parseAsk(text){
-  const t=' '+text.toLowerCase().replace(/[’`]/g,"'").replace(/\s+/g,' ')+' ',parts=[],tests=[];let record=null,areaId=null;
-  for(const [re,label,fn] of ASK_TYPES)if(re.test(t)){parts.push(label);tests.push(fn);break;}
+  let t=' '+fold(text).replace(/[’`]/g,"'").replace(/\s+/g,' ').trim()+' ';const parts=[],tests=[];let record=null,areaId=null;
+  // a bare route: “JFK to LHR”, “Dubai to London”, “LAX-JFK”, “SFO → NRT” reads as from … to …
+  const rt=/^ (?:(?:flights?|planes?) )?([a-z][a-z .']*?) ?(?:\bto\b|→|->|>|–|—) ?([a-z][a-z .']*?) $/.exec(t)||/^ ([a-z]{3,4})-([a-z]{3,4}) $/.exec(t);
+  if(rt&&airportsFor(rt[1])&&airportsFor(rt[2]))t=' from '+rt[1].trim()+' to '+rt[2].trim()+' ';
+  let isType=false;for(const [re,label,fn] of ASK_TYPES)if(re.test(t)){parts.push(label);tests.push(fn);isType=true;break;}
   let al=null;for(const a of ASK_AIRLINES)if(a.re.test(t)&&(!al||a.len>al.len))al=a;
   if(al){parts.unshift(al.name);tests.push(p=>p.cs.slice(0,3)===al.icao);}
-  const d=PLACE_RE.dest.exec(t),dAp=d&&airportsFor(d[1]);if(dAp){parts.push('to '+titleCase(d[1]));tests.push(p=>!!p.B&&dAp.has(p.d));}
-  const o=PLACE_RE.orig.exec(t),oAp=o&&airportsFor(o[1]);if(oAp){parts.push('from '+titleCase(o[1]));tests.push(p=>!!p.B&&oAp.has(p.o));}
+  const d=PLACE_RE.dest.exec(t),dAp=d&&airportsFor(d[1]),o=PLACE_RE.orig.exec(t),oAp=o&&airportsFor(o[1]);
+  if(oAp&&dAp)parts.push(placeWord(o[1])+' → '+placeWord(d[1]));else if(dAp)parts.push('to '+placeWord(d[1]));else if(oAp)parts.push('from '+placeWord(o[1]));
+  if(dAp)tests.push(p=>!!p.B&&dAp.has(p.d));if(oAp)tests.push(p=>!!p.B&&oAp.has(p.o));
   const ov=PLACE_RE.over.exec(t);
   if(ov&&!/^(the )?(air|sky|world)$/.test(ov[1].trim())){const hit=searchPlaces(ov[1].trim())[0];if(hit){areaId=hit[4];parts.push('over '+(hit[5]==='Airport'?hit[6].split(' · ')[0]:hit[6]));}}
   for(const r of ASK_RECORDS)if(r[0].test(t)){record=r;break;}
   if(!parts.length&&!record)return null;
-  return {text,label:(record?record[1]+(parts.length?' · ':''):'')+parts.join(' · '),tests,areaId,record};}
+  return {text,label:(record?record[1]+(parts.length?' · ':''):'')+parts.join(' · '),tests,areaId,record,isType};}
 const titleCase=s=>s.trim().replace(/\b[a-z]/g,c=>c.toUpperCase());
+const placeWord=s=>{s=s.trim();if(/^[a-z]{3,4}$/.test(s)){const up=s.toUpperCase();if(AP[up]||Object.values(AP).some(a=>a[0]===up))return up;}return titleCase(s);};
 function askMatches(A){ // planes that pass every filter (and the area, if one was asked for and is active)
   let list=planes.filter(p=>!p.landed&&A.tests.every(f=>f(p))&&(!A.areaId||!area.on||area.id!==A.areaId||p.inA));
   if(A.record){list=list.map(p=>[p,A.record[2](p)]).filter(x=>x[1]!=null&&isFinite(x[1])).sort((a,b)=>b[1]-a[1]).slice(0,10).map(x=>x[0]);}
@@ -1299,10 +1314,10 @@ function suggest(){
   if(A){const list=askMatches(A);sec('Ask the globe');
     const what=A.areaId&&(!area.on||area.id!==A.areaId)?'Shows the planes there':list.length?(A.record?'Top: '+(list[0].cs||list[0].hex.toUpperCase())+(list[0].B?' · '+AP[list[0].o][0]+' → '+AP[list[0].d][0]:''):list.length+' plane'+(list.length===1?'':'s')+' right now'):'No planes match right now';
     opt('<span class="pl"><b>'+esc(A.label)+'</b><small>'+esc(what)+'</small></span><i aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></i>','askq',()=>runAsk(raw));}
-  const places=searchPlaces(raw),flights=findFlights(raw,6);
+  const places=searchPlaces(raw),flights=findFlights(raw,6,!!(A&&A.isType)); // “A380” is a plane type, not Aegean flight A3 80…
   const listPlaces=()=>{if(places.length){sec('Places');places.forEach(h=>opt('<span class="pl"><b>'+esc(h[6])+'</b>'+(h[7]?'<small>'+esc(h[7])+'</small>':'')+'</span><span class="kind">'+esc(h[5])+'</span>','',()=>setArea(h[4])));}};
   const listFlights=()=>{if(flights.length){sec('Flights');flights.forEach(p=>{const reg=p.info&&p.info[0];
-    opt(esc(p.cs||p.hex.toUpperCase())+(reg?' <small>'+esc(reg)+'</small>':'')+'<span>'+esc(p.B?AP[p.o][0]+' → '+AP[p.d][0]:(p.type||CLS[p.cls]))+'</span>','',()=>select(p,true));});}};
+    opt('<em class="fl">'+esc(p.cs||p.hex.toUpperCase())+(reg?' <small>'+esc(reg)+'</small>':'')+'</em><span>'+esc(p.B?AP[p.o][0]+' → '+AP[p.d][0]:(p.type||CLS[p.cls]))+(p.est?' <small>estimated</small>':'')+'</span>','',()=>select(p,true));});}};
   if(/\d/.test(raw)){listFlights();listPlaces();}else{listPlaces();listFlights();}  // a digit means a flight number, so flights go first
   const first=res.querySelector('button');
   if(first)first.classList.add('on');  // Enter takes the top match unless the arrow keys move the highlight
