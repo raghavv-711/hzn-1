@@ -12,6 +12,7 @@ The public website lives in [`docs/`](docs/) and is plain static files, so GitHu
 | [`docs/model/`](docs/model/) | Fuel model check against 126 published figures |
 | [`docs/stats/`](docs/stats/) | Hourly fuel & CO₂ dashboard with what-if scenarios (sources in [`site-src/scenario-sources.md`](site-src/scenario-sources.md)) |
 | [`docs/drivers/`](docs/drivers/) | Concept: Fuel Horizon for ride-hail drivers, with a simulated shift and the economics (source: `site-src/drivers.html`) |
+| [`docs/about/`](docs/about/) | About: what runs, what is built, what is a concept, the sources and the credit (source: `site-src/about.html`) |
 | [`docs/silicon/`](docs/silicon/) | Real silicon: the Mode S CRC-24 checker as a SKY130 layout, with an in-browser run. Design, tests and GDS live in [raghavv-711/hzn-1-silicon](https://github.com/raghavv-711/hzn-1-silicon); `layout.png` comes from its `gds_render` artifact |
 
 The globe also has a 24-hour replay, search by flight number or registration, airport boards, "Ask the globe"
@@ -41,7 +42,7 @@ Then open http://localhost:8770. Add `?debug` to the landing page URL to expose 
 ## Editing
 
 - The landing page is edited directly: `docs/index.html` (markup and styles) and `docs/assets/story.js` (the 3D scene and scroll keyframes, see `KEYS`).
-- The other three pages are generated from `site-src/` with `python3 site-src/build_site.py`, which turns the published-artifact links into relative site links.
+- The other pages are generated from `site-src/` with `python3 site-src/build_site.py`. Silicon, Dashboard, Accuracy, About and Drivers share `docs/assets/pages.css` (header, headline, figures, paper sheet, footer); the build script fills in their shared header and footer.
 - To refresh the globe with a new recording, run the snapshot bundler to get a new `fh-data.json`, then `python3 site-src/build_site.py path/to/fh-data.json`.
 
 ## Live version (local)

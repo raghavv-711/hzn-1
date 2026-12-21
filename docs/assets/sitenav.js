@@ -1,96 +1,84 @@
-// One navigation for every page: Home · Globe · Dashboard · Chip · Silicon · Drivers · Model check.
-// Put <div data-sitenav data-page="globe"></div> anywhere on the page. It's docked in the same place on every page,
-// top right, so switching pages never moves it: full tabs on wide windows, one Menu button below COLLAPSE pixels.
-// Pages keep the top 65px of their right side clear for it (12px gap + 41px bar + 12px).
+// One navigation for every page: Globe · Chip · Data · About. The Fuel Horizon wordmark on each page goes home.
+// Put <div data-sitenav data-page="globe"></div> anywhere on the page: it's docked top right, in the same spot on every
+// page, so switching pages never moves it. Add data-inline to keep it where it is instead (the home page's header).
+// Pages with two parts (Chip: Concept · Built in silicon; Data: Dashboard · Accuracy; About: The project · Other ideas)
+// get a section switch in any <nav data-subnav> on the page. Below COLLAPSE pixels the links fold into one Menu button.
 (() => {
   const base = new URL('../', document.currentScript.src);
-  const ICON = {
-    home: '<rect x="7" y="7" width="18" height="18" rx="4"/><path d="M12 7V4M16 7V4M20 7V4M12 28v-3M16 28v-3M20 28v-3M7 12H4M7 16H4M7 20H4M28 12h-3M28 16h-3M28 20h-3"/><path d="M9.5 20.5h13" stroke-linecap="round"/><path d="M13 20.5a3 3 0 0 1 6 0M10.5 20.5a5.5 5.5 0 0 1 11 0" stroke-linecap="round"/><circle cx="16" cy="20.5" r="1.7" fill="currentColor" stroke="none"/>',
-    globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.8 3 2.8 15 0 18M12 3c-2.8 3-2.8 15 0 18"/>',
-    stats: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
-    chip: '<path d="m12 3 9 5-9 5-9-5 9-5z"/><path d="m3 13 9 5 9-5"/>',
-    model: '<circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/>',
-    drivers: '<path d="M5 16V11l2-5h10l2 5v5"/><path d="M3 16h18v3H3z"/><circle cx="7.5" cy="19" r="1.5"/><circle cx="16.5" cy="19" r="1.5"/><path d="M5 11h14"/>',
-    silicon: '<rect x="5" y="5" width="14" height="14" rx="2"/><path d="M9 9h6v6H9zM9 2v3M15 2v3M9 19v3M15 19v3M2 9h3M2 15h3M19 9h3M19 15h3"/>',
-  };
-  const COLLAPSE = 1160;
-  const PAGES = [
-    { id: 'home', href: '', label: 'Home', desc: 'The chip, taken apart layer by layer' },
-    { id: 'globe', href: 'globe/', label: 'Globe', desc: 'Every flight in the air, with fuel left' },
-    { id: 'stats', href: 'stats/', label: 'Dashboard', desc: 'Fuel and CO₂ right now, plus what-ifs' },
-    { id: 'chip', href: 'chip/', label: 'Chip', desc: 'Explore HZN-1 in 3D and follow a message' },
-    { id: 'silicon', href: 'silicon/', label: 'Silicon', desc: 'One block built as a real chip layout' },
-    { id: 'drivers', href: 'drivers/', label: 'Drivers', desc: 'A fuel-rewards concept for ride-hail drivers' },
-    { id: 'model', href: 'model/', label: 'Model check', desc: 'How accurate the fuel estimates are' },
+  const COLLAPSE = 600;
+  const GROUPS = [
+    { id: 'globe', label: 'Globe', pages: [{ id: 'globe', href: 'globe/', label: 'Globe', desc: 'Every flight at the last snapshot, with fuel left' }] },
+    { id: 'chip', label: 'Chip', pages: [
+      { id: 'chip', href: 'chip/', label: 'Concept', desc: 'HZN-1, a chip design that would do this on board' },
+      { id: 'silicon', href: 'silicon/', label: 'Built in silicon', desc: 'One block of it, laid out as a real chip' }] },
+    { id: 'data', label: 'Data', pages: [
+      { id: 'stats', href: 'stats/', label: 'Dashboard', desc: 'Fuel and CO₂ at the latest snapshot' },
+      { id: 'model', href: 'model/', label: 'Accuracy', desc: 'How close the fuel estimates are to published figures' }] },
+    { id: 'about', label: 'About', pages: [
+      { id: 'about', href: 'about/', label: 'The project', desc: 'What runs, what is built, what is a concept' },
+      { id: 'drivers', href: 'drivers/', label: 'Other ideas', desc: 'The same estimate for ride-hail drivers' }] },
   ];
-  const icon = id => '<svg viewBox="' + (id === 'home' ? '0 0 32 32' : '0 0 24 24') + '" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + ICON[id] + '</svg>';
+  const groupOf = id => GROUPS.find(g => g.pages.some(p => p.id === id));
+  const url = p => new URL(p.href, base).href;
 
   const css = document.createElement('style');
   css.textContent = `
-.sn{--sn-text:var(--text,var(--ink,#e8eef5));--sn-muted:var(--muted,#8a98aa);--sn-line:var(--line,rgba(160,190,225,.14));--sn-accent:var(--accent,#7cc4ff);
-  position:relative;display:flex;align-items:center;font:500 13.5px/1 Geist,ui-sans-serif,system-ui,-apple-system,sans-serif;pointer-events:auto}
-.sn-dock{position:fixed;top:calc(12px + env(safe-area-inset-top,0px));right:calc(16px + env(safe-area-inset-right,0px));z-index:900}
-.sn-tabs{position:relative;display:flex;gap:2px;padding:4px;border-radius:999px;background:rgba(10,16,24,.66);border:1px solid var(--sn-line);backdrop-filter:blur(14px) saturate(1.2);-webkit-backdrop-filter:blur(14px) saturate(1.2)}
-.sn-tab{position:relative;z-index:1;display:flex;align-items:center;gap:7px;padding:8px 13px;border-radius:999px;color:var(--sn-muted);text-decoration:none;white-space:nowrap;transition:color .15s,background .15s}
-.sn-tab svg{width:15px;height:15px;flex-shrink:0}
-.sn-tab:hover{color:var(--sn-text);background:rgba(255,255,255,.06)}
-/* a soft highlight that glides to whichever tab the pointer is over */
-.sn-glide{position:absolute;top:4px;bottom:4px;left:0;width:0;border-radius:999px;background:rgba(255,255,255,.07);opacity:0;pointer-events:none;transition:transform .32s cubic-bezier(.3,.7,.2,1),width .32s cubic-bezier(.3,.7,.2,1),opacity .2s}
-.sn-tabs.gliding .sn-tab:hover{background:none}
-@media (prefers-reduced-motion:reduce){.sn-glide{transition:opacity .2s}}
-.sn-tab[aria-current="page"]{color:#06121c;background:var(--sn-text)}
-.sn-btn{all:unset;cursor:pointer;display:none;align-items:center;gap:8px;padding:9px 14px;border-radius:999px;color:var(--sn-text);background:rgba(10,16,24,.66);border:1px solid var(--sn-line);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);white-space:nowrap}
-.sn-btn svg{width:15px;height:15px}
-.sn-btn:focus-visible,.sn-tab:focus-visible,.sn-item:focus-visible{outline:2px solid var(--sn-accent);outline-offset:2px}
-.sn.compact .sn-tabs{display:none}
-.sn.compact .sn-btn{display:inline-flex;box-sizing:border-box;width:144px}  /* one width on every page, so the menu never shifts */
-.sn-pop{position:absolute;top:calc(100% + 8px);left:0;z-index:60;width:min(300px,calc(100vw - 32px));padding:6px;border-radius:16px;background:rgba(10,16,24,.94);border:1px solid var(--sn-line);
-  backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);box-shadow:0 18px 40px rgba(0,0,0,.45);display:flex;flex-direction:column}
-.sn-dock .sn-pop{left:auto;right:0}
-.sn-item{display:grid;grid-template-columns:34px 1fr;gap:2px 10px;align-items:center;padding:9px 10px;border-radius:11px;text-decoration:none;color:#e8eef5}
-.sn-item:hover{background:rgba(255,255,255,.06)}
-.sn-item i{grid-row:1/span 2;width:34px;height:34px;border-radius:9px;display:grid;place-items:center;background:rgba(124,196,255,.12);color:#7cc4ff}
-.sn-item i svg{width:17px;height:17px}
-.sn-item b{font-weight:500;font-size:14px}
-.sn-item small{font-size:12px;color:#8a98aa;line-height:1.3}
-.sn-item[aria-current="page"]{background:rgba(124,196,255,.1)}
-.sn-item[aria-current="page"] b::after{content:" · you're here";font-weight:400;color:#8a98aa}
-.sn-pop[hidden]{display:none}`;
+.sn{position:relative;display:flex;align-items:center;font:500 16px/1 var(--f-sans,Barlow,ui-sans-serif,system-ui,sans-serif);pointer-events:auto}
+.sn-dock{position:fixed;top:calc(10px + env(safe-area-inset-top,0px));right:calc(12px + env(safe-area-inset-right,0px));z-index:900;
+  background:var(--ground,#0b0d10);border:1px solid var(--rule,#262c33);border-radius:6px;padding:0 6px}
+.sn-links{display:flex;align-items:center}
+.sn-link{display:flex;align-items:center;height:44px;padding:0 12px;color:var(--ink-2,#a7afb8);text-decoration:none;white-space:nowrap;transition:color .15s}
+.sn-link span{padding:4px 0;border-bottom:1px solid transparent}
+.sn-link:hover{color:var(--ink,#eceef1)}
+.sn-link[aria-current="page"]{color:var(--ink,#eceef1)}
+.sn-link[aria-current="page"] span{border-bottom-color:var(--ink,#eceef1)}
+.sn-btn{all:unset;cursor:pointer;display:none;align-items:center;gap:9px;height:44px;padding:0 10px;color:var(--ink,#eceef1);white-space:nowrap}
+.sn-btn svg{width:18px;height:18px}
+.sn-btn:focus-visible,.sn-link:focus-visible,.sn-item:focus-visible{outline:2px solid var(--ink,#eceef1);outline-offset:-2px;border-radius:4px}
+.sn.compact .sn-links{display:none}
+.sn.compact .sn-btn{display:inline-flex}
+.sn-pop{position:absolute;top:calc(100% + 8px);right:0;z-index:60;width:min(320px,calc(100vw - 24px));padding:8px 0;border-radius:6px;
+  background:var(--surface,#111419);border:1px solid var(--rule,#262c33);box-shadow:0 18px 40px rgba(0,0,0,.5);display:flex;flex-direction:column}
+.sn-pop[hidden]{display:none}
+.sn-pop h3{margin:10px 16px 4px;font:600 13px/1.2 var(--f-sans,Barlow,sans-serif);color:var(--ink-3,#8a939d)}
+.sn-pop h3:first-child{margin-top:4px}
+.sn-item{display:flex;flex-direction:column;gap:3px;padding:9px 16px;text-decoration:none;color:var(--ink,#eceef1)}
+.sn-item:hover{background:var(--raise,#161a20)}
+.sn-item b{font-weight:500;font-size:16px}
+.sn-item small{font-size:14px;color:var(--ink-3,#8a939d);line-height:1.3}
+.sn-item[aria-current="page"] b::after{content:" · this page";font-weight:400;color:var(--ink-3,#8a939d)}
+.sn-home{color:var(--ink,#eceef1);text-decoration:none;font-weight:600}`;
   document.head.appendChild(css);
 
   document.querySelectorAll('[data-sitenav]').forEach(nav => {
-    const here = nav.dataset.page;
-    document.body.appendChild(nav);  // out of the page's own header, so every page shows it in exactly the same spot
-    nav.classList.add('sn', 'sn-dock');
+    const here = nav.dataset.page, cur = groupOf(here);
+    const inline = nav.hasAttribute('data-inline');
+    if (!inline) { document.body.appendChild(nav); nav.classList.add('sn-dock'); }  // the same spot on every page
+    nav.classList.add('sn');
     nav.setAttribute('aria-label', 'Site');
     if (nav.tagName !== 'NAV') nav.setAttribute('role', 'navigation');
-    const url = p => new URL(p.href, base).href;
-    const cur = p => (p.id === here ? ' aria-current="page"' : '');
+    const mark = p => (p.id === here ? ' aria-current="page"' : '');
     nav.innerHTML =
-      '<div class="sn-tabs">' + PAGES.map(p => '<a class="sn-tab" href="' + url(p) + '"' + cur(p) + '>' + icon(p.id) + '<span>' + p.label + '</span></a>').join('') + '</div>' +
+      '<div class="sn-links">' + GROUPS.map(g => '<a class="sn-link" href="' + url(g.pages[0]) + '"' + (g === cur ? ' aria-current="page"' : '') + '><span>' + g.label + '</span></a>').join('') + '</div>' +
       '<button class="sn-btn" type="button" aria-expanded="false" aria-haspopup="true">' +
-        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>' +
-        '<span>' + (PAGES.find(p => p.id === here) || PAGES[0]).label + '</span></button>' +
-      '<div class="sn-pop" role="menu" hidden>' + PAGES.map(p => '<a class="sn-item" role="menuitem" href="' + url(p) + '"' + cur(p) + '><i>' + icon(p.id) + '</i><b>' + p.label + '</b><small>' + p.desc + '</small></a>').join('') + '</div>';
+        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg><span>Menu</span></button>' +
+      '<div class="sn-pop" hidden>' + (here !== 'home' ? '<a class="sn-item" href="' + base.href + '"><b>Home</b><small>The horizon, and what this project is</small></a>' : '') +
+        GROUPS.map(g => (g.pages.length > 1 ? '<h3>' + g.label + '</h3>' : '') + g.pages.map(p => '<a class="sn-item" href="' + url(p) + '"' + mark(p) + '><b>' + p.label + '</b><small>' + p.desc + '</small></a>').join('')).join('') + '</div>';
     const btn = nav.querySelector('.sn-btn'), pop = nav.querySelector('.sn-pop');
     const setOpen = open => { pop.hidden = !open; btn.setAttribute('aria-expanded', String(open));
       if (open) pop.querySelector('.sn-item').focus({ preventScroll: true }); };
     btn.addEventListener('click', e => { e.stopPropagation(); setOpen(pop.hidden); });
     document.addEventListener('click', e => { if (!nav.contains(e.target)) setOpen(false); });
     document.addEventListener('keydown', e => { if (e.key === 'Escape' && !pop.hidden) { setOpen(false); btn.focus(); } });
-    // the gliding highlight (mouse and trackpad only)
-    const tabs = nav.querySelector('.sn-tabs');
-    if (matchMedia('(hover: hover)').matches) {
-      const glide = document.createElement('span'); glide.className = 'sn-glide'; tabs.prepend(glide); tabs.classList.add('gliding');
-      tabs.addEventListener('pointerover', e => { const t = e.target.closest('.sn-tab'); if (!t || t.getAttribute('aria-current')) { glide.style.opacity = 0; return; }
-        const jump = glide.style.opacity !== '1';  // appearing: start under the tab instead of sliding in from the edge
-        if (jump) glide.style.transition = 'opacity .2s';
-        glide.style.width = t.offsetWidth + 'px'; glide.style.transform = 'translateX(' + t.offsetLeft + 'px)';
-        if (jump) { void glide.offsetWidth; glide.style.transition = ''; }
-        glide.style.opacity = 1; });
-      tabs.addEventListener('pointerleave', () => { glide.style.opacity = 0; });
-    }
     const fit = () => { const compact = innerWidth < COLLAPSE; nav.classList.toggle('compact', compact); if (!compact) setOpen(false); };
     addEventListener('resize', fit); fit();
+  });
+
+  // the section switch: Concept · Built in silicon, and so on
+  const g = groupOf(document.querySelector('[data-sitenav]')?.dataset.page);
+  document.querySelectorAll('[data-subnav]').forEach(el => {
+    if (!g || g.pages.length < 2) { el.remove(); return; }
+    const here = document.querySelector('[data-sitenav]').dataset.page;
+    el.innerHTML = g.pages.map(p => '<a href="' + url(p) + '"' + (p.id === here ? ' aria-current="page"' : '') + '>' + p.label + '</a>').join('');
   });
 })();
