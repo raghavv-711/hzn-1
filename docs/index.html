@@ -18,7 +18,7 @@
 <meta property="og:type" content="website">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="assets/site.css?v=0891d403f9">
+<link rel="stylesheet" href="assets/site.css?v=aae249219f">
 <script src="assets/analytics.js?v=d8e57b82e5" defer></script>
 <script src="assets/sitenav.js?v=43473671c5" defer></script>
 <script src="assets/motion.js?v=fb35395351" defer></script>
@@ -209,7 +209,7 @@ a{color:inherit}
 @keyframes open{from{opacity:0;transform:translateY(-6px)}}
 
 /* last sheet and footer */
-.end{padding-bottom:0}
+.end{padding-bottom:0;--bd-h:clamp(560px,82vh,780px);--bd-scrim:0;--bd-top:.2;--bd-dim:.22}
 .end h2{font-size:clamp(42px,6vw,88px)}
 .end .acts{margin-top:36px}
 .foot{margin-top:clamp(96px,11vw,160px);padding:36px 0 calc(36px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--rule);font-size:15px;color:var(--ink-2)}
@@ -351,7 +351,8 @@ a{color:inherit}
     </div>
   </section>
 
-  <section class="sheet night end" aria-labelledby="h-end">
+  <section class="sheet night end has-bd" aria-labelledby="h-end">
+    <div class="bd bd-end" aria-hidden="true"></div>
     <div class="wrap">
       <h2 id="h-end" class="display" data-lines>Find a flight <em>you know.</em></h2>
       <p class="sub">Search a flight number, airline or airport to see its fuel estimate.</p>
@@ -359,7 +360,7 @@ a{color:inherit}
       <footer class="foot">
         <a class="mark" href="./">Fuel Horizon</a>
         <!-- site footer links --><ul><li><a href="globe/">Globe</a></li><li><a href="model/">Accuracy</a></li><li><a href="stats/">Dashboard</a></li><li><a href="drivers/">For drivers</a></li><li><a href="chip/">HZN-1 chip concept</a></li><li><a href="silicon/">Built in silicon</a></li><li><a href="about/">About</a></li><li><a href="https://github.com/raghavv-711/hzn-1">Source on GitHub</a></li></ul><!-- /site footer links -->
-        <p>Made by Raghav Vijayapal. Flight data: OpenSky Network, adsb.lol. Aircraft details: ADS-B Exchange. Aircraft performance: OpenAP. Earth and sky imagery: NASA. Stars: Yale Bright Star Catalogue.</p>
+        <p>Made by Raghav Vijayapal. Flight data: OpenSky Network, adsb.lol. Aircraft details: ADS-B Exchange. Aircraft performance: OpenAP. Earth, sky and backdrop photos: NASA. Stars: Yale Bright Star Catalogue.</p>
       </footer>
     </div>
   </section>
