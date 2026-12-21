@@ -2,12 +2,18 @@
 
     python3 site-src/build_site.py [path/to/fh-data.json]
 
+The site's structure lives in one place, SECTIONS below. The header on every page (with its phone menu), the
+sub-tabs under a page's title, the footers, the sitemap and the 404 page are all written from it, so a page is added,
+moved or renamed by changing SECTIONS and running this script. Then run tools/check_site.py to catch broken links.
+
 Pages: docs/globe (Fuel Horizon snapshot), docs/chip (the HZN-1 concept explorer), docs/model (fuel model check),
 docs/stats (fuel & CO2 dashboard), docs/silicon (the real CRC-24 checker layout; its images live in docs/silicon and
 come from the hzn-1-silicon repo's GDS action), docs/about (the project) and docs/drivers (another idea).
-Every page but the globe and the chip explorer also loads assets/pages.css and gets the shared header and footer
-below (__TOP__, __FOOT__ and __ARROW__ in the page sources).
-The landing page (docs/index.html) and docs/assets are edited directly.
+Each page source marks where the shared parts go: <header data-site-header></header> (anything inside it is kept, in
+the header beside the wordmark), <nav data-subnav></nav>, __FOOT__ and __ARROW__.
+Every page but the globe and the chip explorer also loads assets/pages.css.
+The landing page (docs/index.html) and docs/assets are edited directly, except the landing page's header and footer
+links, which this script rewrites between their <!-- site header --> and <!-- site footer links --> markers.
 Passing a fresh fh-data.json (from the snapshot bundler) also refreshes the globe's recorded flights.
 """
 import hashlib, json, math, re, sys
@@ -66,20 +72,104 @@ DESCRIPTIONS = {  # what search engines and link previews show for each page
 }
 
 
-# ---------- the header and footer shared by the pages that load assets/pages.css ----------
+# ---------- the site's structure: the header, sub-tabs, footers, sitemap and 404 page are all written from this ----------
+# (section id, tab label, pages). A section's first page is where its tab goes. Each page: (folder under docs/, the
+# label used in sub-tabs and menus, one line for the phone menu, how often it changes for the sitemap).
+# Page folders are the site's public addresses: they never change, so links people have shared keep working.
+SECTIONS = [
+    ("globe", "Globe", [
+        ("globe", "Every flight", "Every flight at the last snapshot, with fuel left", "hourly")]),
+    ("how", "How it works", [
+        ("model", "Accuracy", "How close the fuel estimates are to published figures", "monthly"),
+        ("stats", "Dashboard", "Fuel burned and CO\u2082 at the latest snapshot", "hourly"),
+        ("drivers", "For drivers", "An idea: the same estimate for ride-hail drivers", "monthly")]),
+    ("chip", "Chip", [
+        ("chip", "Concept", "HZN-1, a chip design that would do this on board", "monthly"),
+        ("silicon", "Built in silicon", "One block of it, laid out as a real chip", "monthly")]),
+    ("about", "About", [
+        ("about", "The project", "What runs, what is built and what is a concept", "monthly")]),
+]
+PAGES = {pid: (sid, label, desc, freq) for sid, _, pages in SECTIONS for pid, label, desc, freq in pages}
+SECTION = {sid: (tab, pages) for sid, tab, pages in SECTIONS}
+GITHUB = "https://github.com/raghavv-711/hzn-1"
 PAGES_CSS = ("silicon", "stats", "model", "drivers", "about")
-TOP = ('<header class="top"><a class="mark" href="../">Fuel Horizon</a></header>\n'
-       '<div data-sitenav data-page="{page}"></div>')
+FIXED = ("globe", "chip")  # full-screen pages: the header stays put over the 3D view instead of scrolling away
+LOGO = ('<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="12" r="9"/>'
+        '<path d="M3 12h18M12 3c2.8 3 2.8 15 0 18M12 3c-2.8 3-2.8 15 0 18"/></svg>')
 ARROW = ('<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" '
          'stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>')
-FOOT = """<footer class="foot">
-      <div><a class="mark" href="../">Fuel Horizon</a><p>A globe of every airliner with the fuel it has left, and HZN-1, a concept chip with one block built for real.</p></div>
-      <div><h3>Globe</h3><ul><li><a href="../globe/">Every flight</a></li></ul></div>
-      <div><h3>Chip</h3><ul><li><a href="../chip/">Concept</a></li><li><a href="../silicon/">Built in silicon</a></li></ul></div>
-      <div><h3>Data</h3><ul><li><a href="../stats/">Dashboard</a></li><li><a href="../model/">Accuracy</a></li></ul></div>
-      <div><h3>About</h3><ul><li><a href="../about/">The project</a></li><li><a href="../drivers/">Other ideas</a></li><li><a href="https://github.com/raghavv-711/hzn-1">Source on GitHub</a></li></ul></div>
-      <div class="small"><span>Made by Raghav Vijayapal</span><span>Flight data: OpenSky Network, adsb.lol. Aircraft performance: OpenAP. Coastlines: Natural Earth.</span></div>
-    </footer>"""
+
+
+def here(yes):
+    return ' aria-current="page"' if yes else ""
+
+
+def section_of(page):
+    return PAGES[page][0] if page in PAGES else None
+
+
+def header(page, root="../", slot=""):
+    """The one site header: the wordmark (home), the four tabs, and on narrow screens a Menu button that opens every
+    page. `page` is a page id from SECTIONS, "home" or "" (the 404 page); `root` is the way back to the site's root."""
+    cur = section_of(page)
+    tabs = []
+    for sid, tab, pages in SECTIONS:
+        first = pages[0][0]
+        state = (' aria-current="page"' if first == page else ' aria-current="true"') if sid == cur else ""
+        tabs.append(f'<li><a href="{root}{first}/"{state}><span>{tab}</span></a></li>')
+    items = [f'<a class="sh-item" href="{root}"{here(page == "home")}><b>Home</b><small>The horizon, and what this project is</small></a>']
+    for sid, tab, pages in SECTIONS:
+        items.append('<hr class="sh-rule">')
+        if len(pages) == 1:
+            pid, _, desc, _ = pages[0]
+            items.append(f'<a class="sh-item" href="{root}{pid}/"{here(pid == page)}><b>{tab}</b><small>{desc}</small></a>')
+        else:
+            items.append(f'<h2 class="sh-group">{tab}</h2>' + "".join(
+                f'<a class="sh-item" href="{root}{pid}/"{here(pid == page)}><b>{label}</b><small>{desc}</small></a>'
+                for pid, label, desc, _ in pages))
+    return (f'<!-- site header: written by site-src/build_site.py from SECTIONS -->\n'
+            f'<header class="sh{" sh-fixed" if page in FIXED else ""}" data-sh>\n'
+            f'  <a class="sh-home" href="{root}"{here(page == "home")} aria-label="Fuel Horizon, home">{LOGO}<span>Fuel Horizon</span></a>\n'
+            + (f"  {slot.strip()}\n" if slot.strip() else "") +
+            f'  <nav class="sh-nav" aria-label="Site">\n'
+            f'    <ul class="sh-tabs">{"".join(tabs)}</ul>\n'
+            f'    <button class="sh-menu" type="button" aria-expanded="false" aria-controls="sh-panel">'
+            f'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>'
+            f'<span>Menu</span></button>\n'
+            f'    <div class="sh-panel" id="sh-panel" hidden>{"".join(items)}</div>\n'
+            f'  </nav>\n'
+            f'  <noscript><style>.sh .sh-menu{{display:none!important}}.sh .sh-tabs{{display:flex!important}}</style></noscript>\n'
+            f'</header>\n<!-- /site header -->')
+
+
+def subnav(page, root="../"):
+    """The sub-tabs under a page's title, for sections with more than one page (How it works, Chip)."""
+    sid = section_of(page)
+    tab, pages = SECTION[sid]
+    if len(pages) < 2:
+        return ""
+    links = "".join(f'<a href="{root}{pid}/"{here(pid == page)}>{label}</a>' for pid, label, _, _ in pages)
+    return f'<nav class="subnav" aria-label="{tab}">{links}</nav>'
+
+
+def footer(root="../"):
+    """The footer of the pages that load pages.css: the same sections as the header, in columns."""
+    cols = []
+    for sid, tab, pages in SECTIONS:
+        links = [(f"{root}{pid}/", label) for pid, label, _, _ in pages] + ([(GITHUB, "Source on GitHub")] if sid == "about" else [])
+        cols.append(f'<div><h3>{tab}</h3><ul>' + "".join(f'<li><a href="{h}">{t}</a></li>' for h, t in links) + '</ul></div>')
+    return ('<footer class="foot">\n'
+            f'      <div><a class="mark" href="{root}">Fuel Horizon</a><p>A globe of every airliner with the fuel it has left, and HZN-1, a concept chip with one block built for real.</p></div>\n      '
+            + "\n      ".join(cols) +
+            '\n      <div class="small"><span>Made by Raghav Vijayapal</span><span>Flight data: OpenSky Network, adsb.lol. Aircraft performance: OpenAP. Coastlines: Natural Earth.</span></div>\n'
+            '    </footer>')
+
+
+def footer_links(root=""):
+    """The landing page's one-line footer list: every page, in the header's order."""
+    links = [(f"{root}{pid}/", label if sid != "globe" else "Globe") for sid, _, pages in SECTIONS for pid, label, _, _ in pages]
+    links = [(h, {"Concept": "HZN-1 chip concept", "The project": "About"}.get(t, t)) for h, t in links] + [(GITHUB, "Source on GitHub")]
+    return "<ul>" + "".join(f'<li><a href="{h}">{t}</a></li>' for h, t in links) + "</ul>"
 
 
 SHARED = ("analytics", "sitenav", "motion")  # scripts every page loads (and assets/site.css, the shared palette and type)
@@ -92,13 +182,21 @@ def versioned(text):
     return text.replace("__V_site.css__", version(DOCS / "assets" / "site.css"))
 
 
-def chrome(name, html):
-    """Fill in the shared header, footer and arrow icon."""
-    return html.replace("__TOP__", TOP.format(page=name)).replace("__FOOT__", FOOT).replace("__ARROW__", ARROW)
+def chrome(name, html, root="../"):
+    """Fill in the shared header (keeping whatever the page put inside its header), sub-tabs, footer and arrow icon."""
+    m = re.search(r"<header data-site-header>(.*?)</header>", html, re.S)
+    assert m, f"{name}: no <header data-site-header></header> in the page source"
+    html = html[:m.start()] + header(name, root, m.group(1)) + html[m.end():]
+    html = re.sub(r"<nav data-subnav[^>]*></nav>", lambda _: subnav(name, root), html)
+    return html.replace("__FOOT__", footer(root)).replace("__ARROW__", ARROW)
 
 
 def stamp_landing():
     p = DOCS / "index.html"; s = p.read_text()
+    s, n = re.subn(r"<!-- site header:.*?<!-- /site header -->", lambda _: header("home", "./"), s, flags=re.S)
+    assert n == 1, "docs/index.html: expected one <!-- site header --> ... <!-- /site header --> block"
+    s, n = re.subn(r"(<!-- site footer links -->).*?(<!-- /site footer links -->)", lambda m: m.group(1) + footer_links("") + m.group(2), s, flags=re.S)
+    assert n == 1, "docs/index.html: expected one <!-- site footer links --> ... <!-- /site footer links --> block"
     s = re.sub(r'assets/horizon\.json(\?v=[0-9a-f]+)?', 'assets/horizon.json?v=' + version(DOCS / "assets" / "horizon.json"), s)
     s = re.sub(r'assets/horizon\.js(\?v=[0-9a-f]+)?\'', 'assets/horizon.js?v=' + version(DOCS / "assets" / "horizon.js") + "'", s)
     for n in SHARED:
@@ -107,6 +205,38 @@ def stamp_landing():
     s = re.sub(r'assets/(earth-(?:8k|4k|2k|lights))\.webp(\?v=[0-9a-f]+)?', lambda m: f'assets/{m.group(1)}.webp?v=' + version(DOCS / "assets" / f"{m.group(1)}.webp"), s)
     s = re.sub(r'(<meta property="og:image" content="[^"]*/assets/og\.jpg)(\?v=[0-9a-f]+)?"', lambda m: m.group(1) + "?v=" + version(DOCS / "assets" / "og.jpg") + '"', s)
     p.write_text(s)
+
+
+def write_sitemap():
+    """Every page in SECTIONS, plus the home page, in the header's order."""
+    urls = [("", "monthly")] + [(f"{pid}/", PAGES[pid][3]) for _, _, pages in SECTIONS for pid, *_ in pages]
+    (DOCS / "sitemap.xml").write_text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+        + "".join(f"  <url><loc>{SITE}{u}</loc><changefreq>{f}</changefreq></url>\n" for u, f in urls) + "</urlset>\n")
+
+
+def write_404():
+    """GitHub Pages serves docs/404.html for any address that doesn't exist. It can be shown at any depth, so its links
+    start from the site's root."""
+    body = f"""<title>Page not found · Fuel Horizon</title>
+<meta name="robots" content="noindex">
+<header data-site-header></header>
+<main>
+  <div class="hero night"><div class="wrap">
+    <p class="state">Page not found</p>
+    <h1 class="display">Nothing here, <em>but the sky is still full.</em></h1>
+    <p class="lede">This address doesn't match a page. Every page on the site is listed below.</p>
+  </div></div>
+  <section class="sheet night end" aria-label="Where to go"><div class="wrap">
+    <div class="acts"><a class="btn" href="/globe/">Open the globe __ARROW__</a><a class="more" href="/">Go to the home page</a></div>
+    __FOOT__
+  </div></section>
+</main>
+"""
+    head = versioned(HEAD).replace("../assets/", "/assets/")
+    css = '<link rel="stylesheet" href="/assets/pages.css?v=' + version(DOCS / "assets" / "pages.css") + '">\n'
+    head = head.replace('<script src="/assets/analytics.js', css + '<script src="/assets/analytics.js', 1)
+    (DOCS / "404.html").write_text(head + chrome("", body, "/"))
+    print("docs/404.html")
 
 
 def write(name, html):
@@ -263,7 +393,6 @@ def build(data_json=None):
     g = rep(g, "earthMats[i].uniforms.map.value=tex;earthMats[i].uniforms.hasMap.value=1;};img.src=src;});",
             "const old=earthMats[i].uniforms.map.value;earthMats[i].uniforms.map.value=tex;earthMats[i].uniforms.hasMap.value=1;if(old&&old.dispose)old.dispose();finish();};img.src=src;});")
     g = rep(g, "replay.json?v=__RV__", f"replay.json?v={version(DOCS / 'globe' / 'replay.json')}")
-    g = re.sub(r'<div class="brand">(.*?)</div>', r'<a class="brand" href="../" style="pointer-events:auto;color:inherit;text-decoration:none" aria-label="Fuel Horizon home">\1</a>', g, count=1)
     write("globe", g)
 
     c = (SRC / "chip.html").read_text()
@@ -279,6 +408,8 @@ def build(data_json=None):
     write("silicon", (SRC / "silicon.html").read_text())
     write("drivers", (SRC / "drivers.html").read_text())
     write("about", (SRC / "about.html").read_text())
+    write_404()
+    write_sitemap()
     write_horizon()
     stamp_landing()
 
