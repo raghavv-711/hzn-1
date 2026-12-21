@@ -10,11 +10,11 @@
 <meta property="og:description" content="Every airliner at the latest snapshot, coloured by an estimate of the fuel it has left, and HZN-1, a concept chip with one block built as a real layout.">
 <link rel="canonical" href="https://hzn1.com/">
 <meta property="og:url" content="https://hzn1.com/">
-<meta property="og:image" content="https://hzn1.com/assets/og.jpg?v=ecae8f6b77">
+<meta property="og:image" content="https://hzn1.com/assets/og.jpg?v=7fc196b759">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="The HZN-1 chip next to the headline: A chip that listens to the sky.">
-<meta property="og:site_name" content="HZN-1">
+<meta property="og:image:alt" content="Fuel Horizon: every airliner in the sky, and the fuel it has left, above a globe of flights coloured by fuel.">
+<meta property="og:site_name" content="Fuel Horizon">
 <meta property="og:type" content="website">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
@@ -27,44 +27,38 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&display=swap">
 <style>
-/* Home: the horizon (night), then sheets that slide over it: what's real (paper), from signal to fuel (night, pinned),
+/* Home, short and centred: the horizon (night), from signal to fuel in three pinned steps (night),
    accuracy (deep), questions (paper), find a flight and the footer (night). */
 *{box-sizing:border-box}
 body{margin:0;background:var(--ground);color:var(--ink);font:400 17px/1.55 var(--f-sans);-webkit-font-smoothing:antialiased;overflow-x:clip}
 a{color:inherit}
-.wrap{width:min(1240px,100% - 2 * clamp(20px,4vw,56px));margin:0 auto}
+.wrap{width:min(1080px,100% - 2 * clamp(20px,4vw,56px));margin:0 auto;text-align:center}
 
 /* ---------- header ---------- */
 .top{position:absolute;inset:0 0 auto;z-index:5;display:flex;align-items:center;justify-content:space-between;gap:16px;
   padding:calc(14px + env(safe-area-inset-top,0px)) clamp(14px,3.4vw,44px) 0}
-.mark{font:600 20px/1 var(--f-sans);letter-spacing:.01em;text-decoration:none;padding:12px 4px}
+.mark{font:600 20px/1 var(--f-sans);letter-spacing:.01em;text-decoration:none;padding:12px 4px;white-space:nowrap}
 
 /* ---------- the horizon ---------- */
-.hero{position:relative;height:100svh;min-height:660px;overflow:hidden;transform-origin:50% 0;will-change:transform}
+.hero{position:relative;height:100svh;min-height:720px;max-height:980px;overflow:hidden;transform-origin:50% 0;will-change:transform}
 .stage{position:absolute;inset:0}
 .stage canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:pan-y;cursor:grab}
 .stage canvas[data-drag]{cursor:grabbing}
-.sky{position:absolute;z-index:2;left:clamp(20px,3.4vw,48px);right:clamp(20px,3.4vw,48px);top:clamp(104px,15vh,160px);
-  display:grid;grid-template-columns:minmax(0,42rem) 1fr 15.5rem;align-items:start;pointer-events:none}
-.sky>*{pointer-events:auto}
-.copy{grid-column:1}
-.hero h1{font-size:clamp(44px,5.6vw,84px);max-width:11.5em;margin:0 0 .35em}
-.lede{color:var(--ink-2);font-size:clamp(17px,1.35vw,20px);max-width:31em;margin:0 0 30px;text-wrap:pretty}
-.acts{display:flex;align-items:center;gap:28px;flex-wrap:wrap}
+.copy{position:absolute;z-index:2;left:20px;right:20px;top:clamp(96px,13vh,132px);text-align:center;pointer-events:none}
+.copy a{pointer-events:auto}
+.snap{font-size:15px;color:var(--ink-2);margin:0 0 22px}
+.snap b{color:var(--ink);font-weight:600}
+.hero h1{font-size:clamp(42px,5.6vw,80px);max-width:12em;margin:0 auto .32em}
+.lede{color:var(--ink-2);font-size:clamp(17px,1.35vw,20px);max-width:30em;margin:0 auto 28px;text-wrap:balance}
+.acts{display:flex;align-items:center;justify-content:center;gap:14px 28px;flex-wrap:wrap}
 .more{font-weight:500;text-decoration:underline;text-decoration-color:var(--ink-3)}
 .more:hover{text-decoration-color:currentColor}
-.status{grid-column:3;font-size:15px;color:var(--ink-2);padding-top:12px}
-.status p{margin:0 0 14px}
-.status b{color:var(--ink);font-weight:600}
-.key{display:grid;grid-template-columns:1fr auto 1fr;gap:8px 10px;align-items:center;padding-top:14px;border-top:1px solid var(--rule)}
-.key .bar{grid-column:1/-1;display:flex;gap:2px;height:8px}
+.key{position:absolute;z-index:2;left:clamp(18px,3.4vw,48px);bottom:calc(var(--sheet-r) + 20px);display:flex;align-items:center;gap:10px;white-space:nowrap;
+  font-size:14px;color:var(--ink-2);background:var(--ground);border:1px solid var(--rule);border-radius:6px;padding:8px 14px}
+.key .bar{display:flex;gap:2px;width:110px;height:8px}
 .key .bar i{flex:1;border-radius:1px}
-.key span{font-size:14px;color:var(--ink-3)}
-.key span:nth-of-type(3){text-align:right}
-.key .n{grid-column:1/-1;display:flex;align-items:center;gap:8px}
-.key .n i{width:6px;height:6px;background:var(--none);display:inline-block}
-.hint{font-size:14px;color:var(--ink-3);margin:14px 0 0}
-@media (hover:none){.hint .pt{display:none}}
+.key .n{display:flex;align-items:center;gap:7px;margin-left:10px;padding-left:16px;border-left:1px solid var(--rule)}
+.key .n i{width:6px;height:6px;background:var(--none)}
 .flag{position:absolute;z-index:3;pointer-events:none;transform:translateY(-100%);font-size:15px;line-height:1.35;white-space:nowrap}
 .flag .t{background:var(--ground);border:1px solid var(--rule-2);padding:8px 11px;border-radius:6px}
 .flag b{font-weight:600}
@@ -73,79 +67,87 @@ a{color:inherit}
 .tip{transform:translate(0,-100%)}
 /* the first screen arrives once: headline, then the rest */
 @keyframes rise{from{opacity:0;transform:translateY(22px)}}
-.copy>*,.status{animation:rise 1s var(--ease-out) both}
-.copy>:nth-child(2){animation-delay:.08s}.copy>:nth-child(3){animation-delay:.16s}.status{animation-delay:.3s}
+.copy>*{animation:rise 1s var(--ease-out) both}
+.copy>:nth-child(2){animation-delay:.06s}.copy>:nth-child(3){animation-delay:.12s}.copy>:nth-child(4){animation-delay:.18s}
 .stage{animation:fade 1.6s ease both}
 @keyframes fade{from{opacity:0}}
-@media (prefers-reduced-motion:reduce){.copy>*,.status,.stage{animation:none}}
+@media (prefers-reduced-motion:reduce){.copy>*,.stage{animation:none}}
 
 /* ---------- sheets ---------- */
-.sheet{padding:clamp(88px,11vw,160px) 0 clamp(120px,14vw,200px)}
-.sheet h2{font-size:clamp(38px,5vw,72px);max-width:16em}
-.sheet .sub{font-size:clamp(18px,1.4vw,21px);max-width:36em;margin:28px 0 0;text-wrap:pretty}
-.paper .sub{color:var(--paper-ink-2)}.night .sub{color:var(--ink-2)}.deep .sub{color:var(--deep-ink-2)}
+.sheet{padding:clamp(80px,9vw,128px) 0 clamp(112px,12vw,176px)}
+.sheet h2{font-size:clamp(34px,4.4vw,60px);max-width:15em;margin-inline:auto}
+.sheet .sub{font-size:clamp(17px,1.35vw,20px);max-width:34em;margin:24px auto 0;text-wrap:pretty}
+.night .sub{color:var(--ink-2)}.deep .sub{color:var(--deep-ink-2)}
 
-/* what's real */
-.three{display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(24px,3.5vw,56px);margin-top:clamp(56px,7vw,96px)}
-.three article{border-top:1px solid var(--paper-ink);padding-top:20px}
-.three h3{font:600 19px/1.3 var(--f-sans);margin:0 0 12px}
-.three p{color:var(--paper-ink-2);margin:0 0 18px;max-width:30em}
-.three .go{display:flex;flex-wrap:wrap;gap:6px 20px}
-.three .go a{font-weight:600;text-decoration:underline;text-decoration-color:var(--paper-rule);text-underline-offset:.25em}
-.three .go a:hover{text-decoration-color:currentColor}
-
-/* from signal to fuel: a pinned picture on the left, the steps scrolling past on the right */
-.how .steps{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:clamp(40px,6vw,104px);margin-top:clamp(40px,5vw,72px)}
-.how .pin{position:sticky;top:max(72px,12vh);height:min(76vh,640px);display:flex;flex-direction:column;gap:22px}
-.how .index{list-style:none;margin:0;padding:0;display:flex;gap:14px;font:500 15px/1.2 var(--f-sans);color:var(--ink-3)}
-.how .index li{flex:1;padding-top:12px;border-top:2px solid var(--rule);transition:color .35s,border-color .35s}
-.how .index li.on{color:var(--ink);border-top-color:var(--ink)}
-.how .stack{position:relative;flex:1}
-.how .stack .fig{position:absolute;inset:0;opacity:0;visibility:hidden;transform:translateY(14px) scale(.985);transition:opacity .45s ease,transform .8s var(--ease-out),visibility 0s .45s}
-.how .stack .fig.on{opacity:1;visibility:visible;transform:none;transition:opacity .45s ease,transform .8s var(--ease-out)}
-.how .step{min-height:min(76vh,640px);display:flex;flex-direction:column;justify-content:center;padding:24px 0}
-.how .step h3{font:400 clamp(28px,2.6vw,38px)/1.1 var(--f-display);letter-spacing:-.01em;margin:0 0 16px}
+/* from signal to fuel: three steps. Stacked by default; on a roomy screen the section pins and the steps
+   change in place as the page scrolls (the script adds .pinned to <html> when it can drive it). */
+.how{padding-bottom:clamp(112px,12vw,176px)}
+.how .index{display:none}
+.how .step{display:grid;gap:24px;text-align:left;margin-top:56px}
+.how .step h3{font:400 clamp(27px,2.5vw,36px)/1.1 var(--f-display);letter-spacing:-.01em;margin:0 0 14px}
 .how .step p{color:var(--ink-2);margin:0;max-width:30em}
-.how .tag{align-self:flex-start;margin-bottom:16px;font:500 14px/1 var(--f-sans);color:var(--ink-2);border:1px solid var(--rule-2);border-radius:6px;padding:7px 10px}
-.how .step .fig{display:none}
-.how .after{margin:clamp(40px,6vw,80px) 0 0;font-size:clamp(18px,1.4vw,21px);color:var(--ink-2);max-width:36em}
+.how .tag{display:inline-block;margin-bottom:16px;font:500 14px/1 var(--f-sans);color:var(--ink-2);border:1px solid var(--rule-2);border-radius:6px;padding:7px 10px}
+.how .after{margin:48px auto 0;color:var(--ink-2);text-wrap:balance}
 .how .after a{color:var(--ink);font-weight:600}
-.fig{margin:0;height:100%;border-radius:12px;background:var(--surface);border:1px solid var(--rule);overflow:hidden;display:flex;flex-direction:column}
-.fig figcaption{padding:14px 18px;font-size:14px;color:var(--ink-3);border-top:1px solid var(--rule);background:var(--surface)}
-.fig .body{flex:1;display:flex;flex-direction:column;justify-content:center;padding:clamp(20px,3vw,40px)}
-.msg .hex{display:flex;flex-wrap:wrap;gap:6px 12px;font:500 clamp(20px,2.3vw,32px)/1.2 var(--f-mono);letter-spacing:.02em;margin:0 0 28px}
+.fig{margin:0;min-height:300px;border-radius:12px;background:var(--surface);border:1px solid var(--rule);overflow:hidden;display:flex;flex-direction:column}
+.fig figcaption{padding:12px 18px;font-size:14px;color:var(--ink-3);border-top:1px solid var(--rule)}
+.fig .body{flex:1;display:flex;flex-direction:column;justify-content:center;padding:clamp(20px,2.6vw,36px)}
+.msg .hex{display:flex;flex-wrap:wrap;gap:6px 12px;font:500 clamp(19px,2vw,28px)/1.2 var(--f-mono);letter-spacing:.02em;margin:0 0 24px}
 .msg .hex span{padding-bottom:8px;border-bottom:2px solid var(--rule-2)}
-.msg dl{display:grid;grid-template-columns:auto 1fr;gap:10px 20px;margin:0;font-size:15px}
+.msg dl{display:grid;grid-template-columns:auto 1fr;gap:8px 20px;margin:0;font-size:15px}
 .msg dt{font:500 14px/1.5 var(--f-mono);color:var(--ink)}
 .msg dd{margin:0;color:var(--ink-2)}
-.layout img{display:block;width:100%;height:100%;object-fit:cover;min-height:0}
-.layout .img{flex:1;min-height:0}
-.fuel .who{font:400 clamp(26px,2.6vw,36px)/1.1 var(--f-display);margin:0 0 6px}
-.fuel .route{color:var(--ink-2);margin:0 0 32px}
+.layout .img{flex:1;min-height:220px;position:relative}
+.layout img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.fuel .who{font:400 clamp(24px,2.4vw,34px)/1.1 var(--f-display);margin:0 0 6px}
+.fuel .route{color:var(--ink-2);margin:0 0 28px}
 .fuel .gauge{display:flex;gap:3px;height:14px;margin:0 0 10px}
 .fuel .gauge i{flex:1;border-radius:2px;background:var(--rule)}
-.fuel .ends{display:flex;justify-content:space-between;font-size:14px;color:var(--ink-3);margin:0 0 24px}
+.fuel .ends{display:flex;justify-content:space-between;font-size:14px;color:var(--ink-3);margin:0 0 22px}
 .fuel .est{font-size:19px;margin:0}
+@media (min-width:861px) and (min-height:620px){
+  .pinned .how{padding:0}
+  .pinned .how .track{height:calc(100svh + 210vh)}
+  .pinned .how .pinbox{position:sticky;top:0;height:100svh;display:flex;flex-direction:column;justify-content:center;padding:72px 0 clamp(20px,4vh,48px)}
+  .pinned .how h2{font-size:clamp(32px,min(4vw,6.4vh),56px)}
+  .pinned .how .index{list-style:none;margin:clamp(20px,3.4vh,36px) auto 0;padding:0;display:flex;gap:12px;width:min(560px,100%)}
+  .pinned .how .index li{flex:1}
+  .pinned .how .index button{all:unset;box-sizing:border-box;cursor:pointer;display:block;width:100%;padding:12px 0 6px;text-align:left;font:500 15px/1.2 var(--f-sans);color:var(--ink-3);
+    border-top:2px solid var(--rule);position:relative;transition:color .3s}
+  .pinned .how .index button::before{content:"";position:absolute;left:0;top:-2px;height:2px;width:calc(var(--p,0) * 100%);background:var(--ink)}
+  .pinned .how .index button:hover,.pinned .how .index .on button{color:var(--ink)}
+  .pinned .how .index button:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+  .pinned .how .steps{display:grid;margin-top:clamp(20px,3.4vh,40px)}
+  .pinned .how .step{grid-area:1/1;margin:0;grid-template-columns:minmax(0,1fr) minmax(0,1.12fr);gap:clamp(32px,5vw,80px);align-items:center;
+    opacity:0;visibility:hidden;transition:opacity .35s ease,visibility 0s .35s}
+  .pinned .how .step.on{opacity:1;visibility:visible;transition:opacity .45s ease .1s}
+  .pinned .how .step .txt{transform:translateY(14px);transition:transform .7s var(--ease-out)}
+  .pinned .how .step.on .txt{transform:none}
+  .pinned .how .fig{height:clamp(250px,44vh,400px);min-height:0}
+  .pinned .how .layout .img{min-height:0}
+  .pinned .how .after{margin-top:clamp(18px,3vh,36px)}
+}
+@media (prefers-reduced-motion:reduce){.pinned .how .step,.pinned .how .step .txt,.pinned .how .index button{transition:none}}
 
 /* accuracy */
-.cmp{margin:clamp(48px,6vw,80px) 0 44px;display:grid;gap:22px;max-width:760px}
-.cmp div{display:grid;grid-template-columns:13rem 1fr;gap:18px;align-items:center}
+.cmp{margin:clamp(40px,5vw,64px) auto 40px;display:grid;gap:20px;max-width:680px;text-align:left}
+.cmp div{display:grid;grid-template-columns:12rem 1fr;gap:18px;align-items:center}
 .cmp dt{color:var(--deep-ink-2);font-size:16px}
 .cmp dd{margin:0;display:flex;align-items:center;gap:14px}
 .cmp .bar{height:10px;border-radius:2px;background:var(--deep-ink);width:calc(var(--v) / 25 * 100%);max-width:calc(100% - 8rem)}
 .cmp div:first-child .bar{background:var(--deep-ink-2);opacity:.55}
-.cmp b{font:500 clamp(26px,2.4vw,34px)/1 var(--f-display);white-space:nowrap}
+.cmp b{font:500 clamp(24px,2.2vw,30px)/1 var(--f-display);white-space:nowrap}
 .cmp b small{font:400 15px var(--f-sans);color:var(--deep-ink-2)}
 
 /* questions */
-.qa{margin-top:clamp(48px,6vw,80px);border-top:1px solid var(--paper-ink);max-width:920px}
+.qa{margin:clamp(40px,5vw,64px) auto 0;border-top:1px solid var(--paper-ink);max-width:760px;text-align:left}
 .qa details{border-bottom:1px solid var(--paper-rule)}
-.qa summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:24px;padding:22px 0;font:500 clamp(19px,1.6vw,22px)/1.3 var(--f-sans)}
+.qa summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:24px;padding:20px 0;font:500 clamp(18px,1.5vw,21px)/1.3 var(--f-sans)}
 .qa summary::-webkit-details-marker{display:none}
 .qa summary svg{width:22px;height:22px;flex-shrink:0;transition:transform .35s var(--ease-out)}
 .qa details[open] summary svg{transform:rotate(45deg)}
 .qa summary:hover{color:var(--paper-ink-2)}
-.qa .a{padding:0 0 26px;color:var(--paper-ink-2);max-width:44em}
+.qa .a{padding:0 0 24px;color:var(--paper-ink-2);max-width:40em}
 .qa .a p{margin:0}
 .qa .a a{color:var(--paper-ink);font-weight:500}
 .qa details[open] .a{animation:open .45s var(--ease-out)}
@@ -153,41 +155,29 @@ a{color:inherit}
 
 /* last sheet and footer */
 .end{padding-bottom:0}
-.end h2{font-size:clamp(48px,7vw,112px)}
-.end .acts{margin-top:40px}
-.foot{margin-top:clamp(120px,14vw,200px);padding:40px 0 calc(40px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--rule);
-  display:grid;grid-template-columns:1.3fr repeat(4,1fr);gap:32px;font-size:15px;color:var(--ink-2)}
-.foot .mark{display:inline-block;padding:0;margin-bottom:12px;color:var(--ink)}
-.foot h3{font:600 15px/1.3 var(--f-sans);color:var(--ink);margin:0 0 10px}
-.foot ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}
-.foot a{text-decoration:none}.foot a:hover{color:var(--ink);text-decoration:underline}
-.foot p{margin:0 0 10px;max-width:26em}
-.foot .small{grid-column:1/-1;display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;padding-top:24px;border-top:1px solid var(--rule);font-size:14px;color:var(--ink-3)}
+.end h2{font-size:clamp(42px,6vw,88px)}
+.end .acts{margin-top:36px}
+.foot{margin-top:clamp(96px,11vw,160px);padding:36px 0 calc(36px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--rule);font-size:15px;color:var(--ink-2)}
+.foot .mark{display:inline-block;padding:0;color:var(--ink)}
+.foot ul{list-style:none;margin:22px 0;padding:0;display:flex;flex-wrap:wrap;justify-content:center;gap:10px 28px}
+.foot a{text-decoration:none}.foot ul a:hover{color:var(--ink);text-decoration:underline}
+.foot p{margin:0 auto;max-width:44em;font-size:14px;color:var(--ink-3)}
 
 /* ---------- phones and narrow windows ---------- */
-@media (max-width:1100px){.sky{grid-template-columns:minmax(0,1fr) 15rem;gap:32px}.status{grid-column:2}}
 @media (max-width:860px){
-  .hero{height:auto;min-height:0;display:flex;flex-direction:column}
-  .sky{display:contents}
-  .copy{order:1;padding:96px 20px 0;position:relative;z-index:2}
-  .stage{order:2;position:relative;height:440px;margin-top:-30px}
-  .status{order:3;padding:0 20px 56px;position:relative;z-index:2}
-  .three{grid-template-columns:1fr;gap:40px}
-  .how .steps{grid-template-columns:1fr}
-  .how .pin{display:none}
-  .how .step{min-height:0;padding:28px 0 20px}
-  .how .step .fig{display:flex;height:auto;margin-top:24px}
-  .how .step .layout .img{height:240px;flex:none}
+  .hero{height:auto;min-height:0;max-height:none;display:flex;flex-direction:column}
+  .copy{order:1;position:relative;left:auto;right:auto;top:auto;padding:104px 20px 0}
+  .stage{order:2;position:relative;height:420px;margin-top:-8px}
+  .key{left:50%;transform:translateX(-50%);bottom:calc(var(--sheet-r) + 14px);font-size:13px;padding:8px 10px}
+  .key .bar{width:64px}
+  .key .n{margin-left:2px;padding-left:10px}
   .cmp div{grid-template-columns:1fr;gap:8px}
-  .foot{grid-template-columns:1fr 1fr}
-  .foot>div:first-child{grid-column:1/-1}
 }
-@media (prefers-reduced-motion:reduce){.how .stack .fig,.how .index li{transition:none}}
 </style>
 </head>
 <body>
 <header class="top">
-  <a class="mark" href="./" aria-label="HZN-1 home">HZN-1</a>
+  <a class="mark" href="./" aria-label="Fuel Horizon home">Fuel Horizon</a>
   <div data-sitenav data-page="home" data-inline></div>
 </header>
 
@@ -195,81 +185,58 @@ a{color:inherit}
   <section class="hero night" data-recede aria-labelledby="h-hero">
     <div class="stage">
       <canvas id="g" aria-label="A globe showing every flight at the latest snapshot, coloured by estimated fuel left. Drag to turn it."></canvas>
+      <div class="key" role="img" aria-label="Colour key: red is close to reserve fuel, teal is full, grey has no known route."><span>Reserve</span><div class="bar" id="bar"></div><span>Full</span><span class="n"><i></i>No known route</span></div>
       <div class="flag" id="flag" hidden><div class="t"><b id="fT"></b><small id="fR"></small><small id="fF"></small></div><i class="stem" id="fS"></i></div>
       <div class="flag tip" id="tip" hidden><div class="t"><b id="tT"></b><small id="tR"></small><small id="tF"></small></div></div>
     </div>
-    <div class="sky">
-      <div class="copy">
-        <h1 id="h-hero" class="display">Every airliner in the sky, <em>and the fuel it has left.</em></h1>
-        <p class="lede">Each mark is a real flight from the latest snapshot, coloured by an estimate of how much fuel is still in its tanks.</p>
-        <div class="acts">
-          <a class="btn" href="globe/">Open the globe <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
-          <a class="more" href="#how">How the estimate works</a>
-        </div>
-      </div>
-      <aside class="status" aria-label="This snapshot">
-        <p id="snap">Every flight at the latest snapshot.</p>
-        <div class="key"><div class="bar" id="bar"></div><span>Reserve</span><span>Half</span><span>Full</span><span class="n"><i></i>Grey: no known route</span></div>
-        <p class="hint">Drag to turn the globe.<span class="pt"> Point at a plane to see its route.</span></p>
-      </aside>
-    </div>
-  </section>
-
-  <section class="sheet paper" id="real" aria-labelledby="h-real">
-    <div class="wrap">
-      <h2 id="h-real" class="display" data-lines>Some of it runs today. <em>One piece is real silicon.</em> The chip is a concept.</h2>
-      <div class="three" data-stagger>
-        <article>
-          <h3>Running</h3>
-          <p>The globe, the dashboard and the accuracy check. A snapshot of every airliner the OpenSky Network can see is taken through the day, and each flight's fuel is estimated from its aircraft type and route.</p>
-          <div class="go"><a href="globe/">Globe</a><a href="stats/">Dashboard</a><a href="model/">Accuracy</a></div>
-        </article>
-        <article>
-          <h3>Built in silicon, not manufactured</h3>
-          <p>One block of the chip: the checker that throws away damaged aircraft messages. It is written in Verilog, tested on real messages and laid out for SkyWater's 130 nm process. It passes Tiny Tapeout's checks; it has not been made.</p>
-          <div class="go"><a href="silicon/">See the layout</a></div>
-        </article>
-        <article>
-          <h3>Concept</h3>
-          <p>HZN-1, a chip that would hear planes overhead from one antenna, decode their messages and estimate fuel on the spot. Its size, clock speed and floorplan are design figures, not a built part.</p>
-          <div class="go"><a href="chip/">Explore the concept</a></div>
-        </article>
+    <div class="copy">
+      <p class="snap" id="snap">Every flight at the latest snapshot</p>
+      <h1 id="h-hero" class="display">Every airliner in the sky, <em>and the fuel it has left.</em></h1>
+      <p class="lede">Each mark is a real flight, coloured by an estimate of how much fuel is still in its tanks.</p>
+      <div class="acts">
+        <a class="btn" href="globe/">Open the globe <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+        <a class="more" href="#how">How the estimate works</a>
       </div>
     </div>
   </section>
 
   <section class="sheet night how" id="how" aria-labelledby="h-how">
-    <div class="wrap">
-      <h2 id="h-how" class="display" data-lines>From a radio signal <em>to fuel left.</em></h2>
-      <div class="steps">
-        <div class="pin" aria-hidden="true">
-          <ol class="index"><li class="on">Broadcast</li><li>Check</li><li>Estimate</li></ol>
-          <div class="stack">
-            <figure class="fig msg on" data-fig="0"></figure>
-            <figure class="fig layout" data-fig="1"></figure>
-            <figure class="fig fuel" data-fig="2"></figure>
+    <div class="track">
+      <div class="pinbox">
+        <div class="wrap">
+          <h2 id="h-how" class="display" data-lines>From a radio signal <em>to fuel left.</em></h2>
+          <ol class="index" aria-label="The three steps">
+            <li class="on"><button type="button">1. Broadcast</button></li>
+            <li><button type="button">2. Check</button></li>
+            <li><button type="button">3. Estimate</button></li>
+          </ol>
+          <div class="steps">
+            <article class="step on">
+              <div class="txt">
+                <span class="tag">Running, from public data</span>
+                <h3>Planes say who and where they are.</h3>
+                <p>Every airliner sends short radio messages, called ADS-B, several times a second: who it is, where it is and how fast it's going. Volunteers' ground receivers pick them up, and Fuel Horizon reads them through the OpenSky Network.</p>
+              </div>
+              <figure class="fig msg"></figure>
+            </article>
+            <article class="step">
+              <div class="txt">
+                <span class="tag">Built as a chip layout, not manufactured</span>
+                <h3>Damaged messages are thrown away.</h3>
+                <p>The last 24 bits of each message are a check code. If they don't match the rest, a bit flipped on the way and the message is dropped. A checker for this is the one piece of the HZN-1 chip concept built as a real chip layout.</p>
+              </div>
+              <figure class="fig layout"></figure>
+            </article>
+            <article class="step">
+              <div class="txt">
+                <span class="tag">Running, an estimate</span>
+                <h3>Fuel left is estimated.</h3>
+                <p>Airlines don't broadcast fuel. A model of each flight's exact aircraft type works out what it would take off with for its route, then subtracts what it would have burned over the distance flown so far.</p>
+              </div>
+              <figure class="fig fuel"></figure>
+            </article>
           </div>
-        </div>
-        <div class="texts">
-          <article class="step" data-step="0">
-            <span class="tag">Running, from public data</span>
-            <h3>Planes say who and where they are.</h3>
-            <p>Every airliner sends short radio messages called ADS-B several times a second: who it is, where it is, how fast it's going and which way. Volunteers' ground receivers pick them up, and Fuel Horizon reads them through the OpenSky Network.</p>
-            <figure class="fig msg"></figure>
-          </article>
-          <article class="step" data-step="1">
-            <span class="tag">Built in silicon, not manufactured</span>
-            <h3>Damaged messages are thrown away.</h3>
-            <p>The last 24 bits of each message are a check code. If they don't match the rest, a bit flipped on the way and the message is dropped, so a wrong position never reaches the map. HZN-1's checker for this is the one piece built as a real chip layout.</p>
-            <figure class="fig layout"></figure>
-          </article>
-          <article class="step" data-step="2">
-            <span class="tag">Running, an estimate</span>
-            <h3>Fuel left is estimated.</h3>
-            <p>Airlines don't broadcast fuel. For each flight, a model of its exact aircraft type works out what it would take off with for that route, then subtracts what it would have burned over the distance flown so far.</p>
-            <figure class="fig fuel"></figure>
-          </article>
-          <p class="after">HZN-1 is the idea of doing all three on one small chip beside an antenna. <a href="chip/">Explore the concept</a></p>
+          <p class="after">HZN-1 is a concept for a chip that does all three beside one antenna. <a href="chip/">Explore the concept</a></p>
         </div>
       </div>
     </div>
@@ -278,7 +245,7 @@ a{color:inherit}
   <section class="sheet deep" id="accuracy" aria-labelledby="h-acc">
     <div class="wrap">
       <h2 id="h-acc" class="display" data-lines>Within about 5% of published fuel figures <em>it never saw.</em></h2>
-      <p class="sub">The model was checked against 126 published fuel-burn figures for 53 airliner types. On the 107 figures held back from tuning, its average error falls from 22.9% for the raw OpenAP model to 5.0%.</p>
+      <p class="sub">Checked against 107 published fuel-burn figures held back from tuning, the model's average error is 5.0%, down from 22.9% for the raw OpenAP aircraft model.</p>
       <dl class="cmp" data-stagger>
         <div><dt>Raw aircraft model</dt><dd><span class="bar" style="--v:22.9"></span><b>22.9% <small>average error</small></b></dd></div>
         <div><dt>Tuned for Fuel Horizon</dt><dd><span class="bar" style="--v:5"></span><b>5.0% <small>average error</small></b></dd></div>
@@ -296,11 +263,9 @@ a{color:inherit}
         <details><summary>Is the fuel number real?<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></summary>
           <div class="a"><p>It's an estimate, not a reading from the plane. It comes from the aircraft type, the route and how far along the flight is, and it lands within about 5% of published figures. <a href="model/">How it's checked</a></p></div></details>
         <details><summary>Is HZN-1 a real chip?<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></summary>
-          <div class="a"><p>Not yet. It's a design. One block, the message checker, is a real chip layout for SkyWater's 130 nm process that passes Tiny Tapeout's checks. Nothing has been manufactured, and the globe runs on ordinary computers, not on the chip.</p></div></details>
+          <div class="a"><p>Not yet. It's a design. One block, the message checker, is a real chip layout for SkyWater's 130 nm process that passes Tiny Tapeout's checks. Nothing has been manufactured, and the globe runs on ordinary computers, not on the chip. <a href="silicon/">See the layout</a></p></div></details>
         <details><summary>Why are some planes grey?<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></summary>
           <div class="a"><p>A grey plane has no known route, so there's no trip to estimate fuel against.</p></div></details>
-        <details><summary>Where does the data come from?<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></summary>
-          <div class="a"><p>Positions from the OpenSky Network and adsb.lol, aircraft details from the ADS-B Exchange database, aircraft performance from OpenAP (TU Delft), and coastlines from Natural Earth.</p></div></details>
       </div>
     </div>
   </section>
@@ -311,12 +276,12 @@ a{color:inherit}
       <p class="sub">Search by flight number, airline or airport, and see how much fuel it likely has left.</p>
       <div class="acts"><a class="btn" href="globe/">Open the globe <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></div>
       <footer class="foot">
-        <div><a class="mark" href="./">HZN-1</a><p>Fuel Horizon, a globe of every airliner with the fuel it has left, and HZN-1, a concept chip with one block built for real.</p></div>
-        <div><h3>Globe</h3><ul><li><a href="globe/">Every flight</a></li></ul></div>
-        <div><h3>Chip</h3><ul><li><a href="chip/">Concept</a></li><li><a href="silicon/">Built in silicon</a></li></ul></div>
-        <div><h3>Data</h3><ul><li><a href="stats/">Dashboard</a></li><li><a href="model/">Accuracy</a></li></ul></div>
-        <div><h3>About</h3><ul><li><a href="about/">The project</a></li><li><a href="drivers/">Other ideas</a></li><li><a href="https://github.com/raghavv-711/hzn-1">Source on GitHub</a></li></ul></div>
-        <div class="small"><span>Made by Raghav Vijayapal</span><span>Flight data: OpenSky Network, adsb.lol. Aircraft performance: OpenAP. Coastlines: Natural Earth.</span></div>
+        <a class="mark" href="./">Fuel Horizon</a>
+        <ul>
+          <li><a href="globe/">Globe</a></li><li><a href="chip/">HZN-1 chip concept</a></li><li><a href="silicon/">Built in silicon</a></li><li><a href="stats/">Dashboard</a></li>
+          <li><a href="model/">Accuracy</a></li><li><a href="about/">About</a></li><li><a href="drivers/">Other ideas</a></li><li><a href="https://github.com/raghavv-711/hzn-1">Source on GitHub</a></li>
+        </ul>
+        <p>Made by Raghav Vijayapal. Flight data: OpenSky Network, adsb.lol. Aircraft details: ADS-B Exchange. Aircraft performance: OpenAP. Coastlines: Natural Earth.</p>
       </footer>
     </div>
   </section>
@@ -329,29 +294,36 @@ const S = getComputedStyle(document.documentElement), v = n => S.getPropertyValu
 const RAMP = [v('--lo'), v('--mid'), v('--hi')];
 for (let k = 0; k <= 10; k++) { const i = document.createElement('i'); i.style.background = rampColor(RAMP, k / 10); $('bar').append(i); }
 
-// the three pictures beside "From a radio signal to fuel left"; the static ones need no data
-const MSG = '<div class="body"><div class="hex"><span>8D</span><span>4840D6</span><span>202CC371C32CE0</span><span>576098</span></div>' +
+// the three pictures in "From a radio signal to fuel left"; the first two need no data
+document.querySelector('.fig.msg').innerHTML = '<div class="body"><div class="hex"><span>8D</span><span>4840D6</span><span>202CC371C32CE0</span><span>576098</span></div>' +
   '<dl><dt>8D</dt><dd>A position or identity broadcast</dd><dt>4840D6</dt><dd>This aircraft\u2019s permanent address</dd>' +
   '<dt>202CC3\u2026</dt><dd>Its callsign: KLM1023</dd><dt>576098</dt><dd>The 24-bit check code</dd></dl></div>' +
   '<figcaption>A real message from KLM flight 1023, one of those used to test the checker.</figcaption>';
-const LAYOUT = '<div class="img"><img src="silicon/layout-zoom.webp" alt="Part of the checker\u2019s chip layout: rows of logic cells in coloured metal layers" loading="lazy" decoding="async"></div>' +
+document.querySelector('.fig.layout').innerHTML = '<div class="img"><img src="silicon/layout-zoom.webp" alt="Part of the checker\u2019s chip layout: rows of logic cells in coloured metal layers" loading="lazy" decoding="async"></div>' +
   '<figcaption>Part of the checker laid out for SkyWater\u2019s 130 nm process: 321 logic cells in an area about as wide as two hairs.</figcaption>';
-document.querySelectorAll('.fig.msg').forEach(f => { f.innerHTML = MSG; });
-document.querySelectorAll('.fig.layout').forEach(f => { f.innerHTML = LAYOUT; });
 
-// the pinned pictures follow whichever step is in the middle of the screen
-const figs = [...document.querySelectorAll('.stack .fig')], marks = [...document.querySelectorAll('.index li')];
-const io = new IntersectionObserver(es => es.forEach(e => {
-  if (!e.isIntersecting) return; const n = +e.target.dataset.step;
-  figs.forEach((f, i) => f.classList.toggle('on', i === n)); marks.forEach((m, i) => m.classList.toggle('on', i === n));
-}), { rootMargin: '-45% 0px -45% 0px' });
-document.querySelectorAll('.step').forEach(s => io.observe(s));
+// the section pins on a roomy screen (see the CSS), and the page's scroll moves through the three steps
+{
+  const track = document.querySelector('.how .track'), steps = [...track.querySelectorAll('.step')], tabs = [...track.querySelectorAll('.index li')];
+  const span = () => track.offsetHeight - innerHeight;
+  let cur = 0;
+  const update = () => {
+    const p = Math.min(.9999, Math.max(0, -track.getBoundingClientRect().top / Math.max(1, span()))), n = Math.floor(p * 3);
+    tabs.forEach((t, i) => t.firstElementChild.style.setProperty('--p', Math.min(1, Math.max(0, p * 3 - i)).toFixed(3)));
+    if (n === cur) return; cur = n;
+    steps.forEach((s, i) => s.classList.toggle('on', i === n)); tabs.forEach((t, i) => { t.classList.toggle('on', i === n); });
+  };
+  tabs.forEach((t, i) => t.firstElementChild.addEventListener('click', () =>
+    scrollTo({ top: scrollY + track.getBoundingClientRect().top + span() * (i + .4) / 3, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })));
+  document.documentElement.classList.add('pinned');
+  addEventListener('scroll', update, { passive: true }); addEventListener('resize', update); update();
+}
 
 const data = await loadData('assets/horizon.json?v=ae29b9d5e7');
 const raw = data.raw, FEATURE = raw.feat.length ? raw.feat[0] : -1;
 const t = new Date(raw.t * 1000);
-$('snap').innerHTML = '<b>' + raw.n.toLocaleString('en-US') + '</b> flights at the snapshot of ' +
-  t.toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'UTC' }) + ' UTC, ' + snapshotAge(raw.t) + '.';
+$('snap').innerHTML = '<b>' + raw.n.toLocaleString('en-US') + ' flights</b> at the snapshot of ' +
+  t.toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'UTC' }) + ' UTC, ' + snapshotAge(raw.t);
 const cap = s => s[0].toUpperCase() + s.slice(1);
 const fill = (p, i) => { const d = describe(data, i); $(p + 'T').textContent = [d.cs, d.airline].filter(Boolean).join(' \u00b7 ');
   $(p + 'R').textContent = [d.route, d.type].filter(Boolean).join(' \u00b7 '); $(p + 'F').textContent = cap(d.fuel); };
@@ -359,16 +331,16 @@ if (FEATURE >= 0) {
   fill('f', FEATURE);
   const d = describe(data, FEATURE), lvl = Math.round(Math.max(0, d.f) * 10);
   const gauge = Array.from({ length: 11 }, (_, k) => '<i' + (k <= lvl ? ' style="background:' + rampColor(RAMP, k / 10) + '"' : '') + '></i>').join('');
-  document.querySelectorAll('.fig.fuel').forEach(f => { f.innerHTML = '<div class="body"><p class="who">' + [d.cs, d.airline].filter(Boolean).join(' \u00b7 ') + '</p>' +
+  document.querySelector('.fig.fuel').innerHTML = '<div class="body"><p class="who">' + [d.cs, d.airline].filter(Boolean).join(' \u00b7 ') + '</p>' +
     '<p class="route">' + [d.route, d.type].filter(Boolean).join(' \u00b7 ') + '</p><div class="gauge">' + gauge + '</div>' +
     '<div class="ends"><span>Reserve</span><span>Full</span></div><p class="est">' + cap(d.fuel) + ', at the snapshot.</p></div>' +
-    '<figcaption>One of the flights on the globe above, picked for being far from home.</figcaption>'; });
+    '<figcaption>One of the flights on the globe above, picked for being far from home.</figcaption>';
 }
 
 mountGlobe($('g'), data, {
   lon0: 18, lat0: 2, spin: -0.5, tilt: false, feature: FEATURE,
-  layout: (w, h) => w > 860 ? (R => ({ cx: w * .52, cy: h * .45 + R, R }))(Math.max(w * .9, h * 1.5))
-                            : (R => ({ cx: w * .5, cy: h * .16 + R, R }))(Math.max(w * 1.9, 700)),
+  layout: (w, h) => w > 860 ? (R => ({ cx: w * .5, cy: h * .6 + R, R }))(Math.max(w * .8, h * 1.3))
+                            : (R => ({ cx: w * .5, cy: h * .12 + R, R }))(Math.max(w * 1.9, 700)),
   style: { ocean: v('--disc'), limb: v('--rule-2'), land: v('--land'), coast: v('--rule-2'), coastWidth: .8, landRes: '50m', planeMode: 'dot', planeSize: 3.2,
            ramp: RAMP, unknown: v('--none'), mark: v('--ink') },
   onFrame: ({ feature }) => {
