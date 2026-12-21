@@ -23,7 +23,7 @@ function sketch(name, w, h, draw, attrs = '') {
   let seed = [...name].reduce((a, c) => a * 31 + c.charCodeAt(0), 7) % 100000 + 1;
   const groups = [];
   let cur = null;
-  const base = { roughness: 1.15, bowing: 1.2, strokeWidth: 2.2, stroke: 'ink', fill: undefined, hachureGap: 5, fillWeight: 1.6, hachureAngle: -50 };
+  const base = { roughness: 1.15, bowing: 1.2, strokeWidth: 2.2, stroke: 'ink', fill: undefined, hachureGap: 5, fillWeight: 1.6, hachureAngle: -50, disableMultiStrokeFill: true };
   const add = (cls, d) => cur.items.push(...d);
   const emit = (drawable, extra = '') => {
     for (const p of gen.toPaths(drawable)) {
@@ -32,8 +32,10 @@ function sketch(name, w, h, draw, attrs = '') {
       // one <path> per sub-path, so each pencil line draws in from its own start
       const subs = p.d.match(/M[^M]*/g) || [];
       for (const s of subs) {
-        const d = s.replace(/-?\d+\.\d+/g, n => (+n).toFixed(1)).replace(/\s+/g, ' ').trim();
-        cur.items.push(`<path class="${cls}${extra}" d="${d}" stroke-width="${+(+p.strokeWidth).toFixed(2)}" pathLength="1"/>`);
+        // whole units are plenty at the size these are shown (a pencil line wobbles more than that), and keep pages light
+        const d = s.replace(/-?\d+(\.\d+)?/g, n => String(Math.round(+n) || 0)).replace(/\s*,\s*/g, ',').replace(/\s+/g, ' ').replace(/ (?=-)/g, '').trim();
+        const w = +(+p.strokeWidth).toFixed(2);
+        cur.items.push(`<path${cls === 'c-ink' ? '' : ` class="${cls}"`} d="${d}"${w === base.strokeWidth ? '' : ` stroke-width="${w}"`} pathLength="1"/>`);
       }
     }
   };
@@ -53,7 +55,7 @@ function sketch(name, w, h, draw, attrs = '') {
   };
   draw(api);
   const body = groups.map((g, k) => `<g class="sk-g${g.cls ? ' ' + g.cls : ''}" style="--k:${k}">${g.items.join('')}</g>`).join('');
-  sketches[name] = `<svg class="sk sk-${name}" viewBox="0 0 ${w} ${h}"${attrs} aria-hidden="true" focusable="false">${body}</svg>`;
+  sketches[name] = `<svg class="sk sk-${name}" viewBox="0 0 ${w} ${h}" stroke-width="${base.strokeWidth}"${attrs} aria-hidden="true" focusable="false">${body}</svg>`;
 }
 const hatch = (c, x = {}) => ({ fill: c, fillStyle: 'hachure', stroke: c, ...x });
 const dots = c => ({ fill: c, fillStyle: 'hachure', hachureGap: 2.4, stroke: c, strokeWidth: 1.8 });
@@ -157,7 +159,7 @@ sketch('layout', 200, 140, ({ g, R }) => {
   let n = 0;
   for (const [y, ws] of rows) {
     let x = 24;
-    for (const w of ws) { R(x, y, w, 16, hatch(cols[n++ % cols.length], { hachureGap: 6, strokeWidth: 1.6, fillWeight: 1.4 })); x += w + 4; }
+    for (const w of ws) { R(x, y, w, 16, hatch(cols[n++ % cols.length], { hachureGap: 7.5, strokeWidth: 1.6, fillWeight: 1.4, roughness: .9 })); x += w + 4; }
   }
 });
 

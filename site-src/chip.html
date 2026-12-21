@@ -183,8 +183,10 @@ table.tt td.ex{color:var(--muted)}
 // the drawn intro: open on the first visit of a browser session, close with its button, Escape or a click outside it
 (() => {
   const box = document.getElementById('intro'), go = document.getElementById('introGo'), what = document.getElementById('whatBtn');
-  const open = byHand => { box.hidden = false; if (byHand) go.focus({ preventScroll: true }); };
-  const close = byKey => { box.hidden = true; try { sessionStorage.setItem('hzn-intro', '1'); } catch (e) {} if (byKey === true) what.focus({ preventScroll: true }); };
+  // while it is open, the 3D view behind it is out of reach of the keyboard and screen readers
+  const behind = [...document.body.children].filter(el => el !== box && !/^(SCRIPT|STYLE)$/.test(el.tagName));
+  const open = byHand => { box.hidden = false; behind.forEach(el => el.inert = true); if (byHand) go.focus({ preventScroll: true }); };
+  const close = byKey => { box.hidden = true; behind.forEach(el => el.inert = false); try { sessionStorage.setItem('hzn-intro', '1'); } catch (e) {} if (byKey === true) what.focus({ preventScroll: true }); };
   go.addEventListener('click', () => close());
   what.addEventListener('click', () => open(true));
   box.addEventListener('click', e => { if (e.target === box) close(); });
