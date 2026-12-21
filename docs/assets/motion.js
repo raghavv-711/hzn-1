@@ -41,7 +41,9 @@
     const vh = innerHeight;
     for (const el of recede) {
       const next = el.nextElementSibling; if (!next) continue;
-      const p = Math.min(1, Math.max(0, 1 - next.getBoundingClientRect().top / vh));  // 0 when the sheet is below the fold, 1 when it reaches the top
+      // 0 while the sheet sits where it starts (its rounded top overlapping this section), 1 when it reaches the top
+      const overlap = -parseFloat(getComputedStyle(next).marginTop) || 0;
+      const p = Math.min(1, Math.max(0, 1 - (next.getBoundingClientRect().top + overlap) / Math.min(vh, el.offsetHeight)));
       el.style.transform = p ? `translateY(${(p * vh * .35).toFixed(1)}px) scale(${(1 - p * .06).toFixed(4)})` : '';
       el.style.opacity = p ? (1 - p * .55).toFixed(3) : '';
     }
