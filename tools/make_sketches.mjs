@@ -310,9 +310,9 @@ sketch('beam', 200, 140, ({ g, CV, PL }) => {
 });
 sketch('key', 360, 110, ({ g, C, T }) => {
   g();
-  [[60, 'lo'], [180, 'mid'], [300, 'hi']].forEach(([x, c]) => C(x, 40, 56, dots(c)));
+  [[60, 'lo'], [180, 'mid'], [300, 'ink']].forEach(([x, c]) => C(x, 40, 56, dots(c)));  // as on the globes: red, amber, white
   g();
-  T(60, 100, 'near reserve', 23, 'c-ink'); T(180, 100, 'about half', 23, 'c-ink'); T(300, 100, 'nearly full', 23, 'c-ink');
+  T(60, 100, 'near reserve', 23, 'c-ink'); T(180, 100, 'low', 23, 'c-ink'); T(300, 100, 'plenty', 23, 'c-ink');
 });
 
 // arrows between steps: across (left to right) and down (for narrow screens)
