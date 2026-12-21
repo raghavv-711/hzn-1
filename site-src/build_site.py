@@ -2,9 +2,11 @@
 
     python3 site-src/build_site.py [path/to/fh-data.json]
 
-Pages: docs/globe (Fuel Horizon snapshot), docs/chip (Inside HZN-1 explorer), docs/model (fuel model check),
-docs/stats (hourly fuel & CO2 dashboard), docs/silicon (the real CRC-24 checker layout;
-its images live in docs/silicon and come from the hzn-1-silicon repo's GDS action).
+Pages: docs/globe (Fuel Horizon snapshot), docs/chip (the HZN-1 concept explorer), docs/model (fuel model check),
+docs/stats (fuel & CO2 dashboard), docs/silicon (the real CRC-24 checker layout; its images live in docs/silicon and
+come from the hzn-1-silicon repo's GDS action), docs/about (the project) and docs/drivers (another idea).
+Every page but the globe and the chip explorer also loads assets/pages.css and gets the shared header and footer
+below (__TOP__, __FOOT__ and __ARROW__ in the page sources).
 The landing page (docs/index.html) and docs/assets are edited directly.
 Passing a fresh fh-data.json (from the snapshot bundler) also refreshes the globe's recorded flights.
 """
@@ -22,7 +24,7 @@ HEAD = ('<!doctype html>\n<html lang="en">\n<meta charset="utf-8">\n'
         + '<style>@view-transition{navigation:auto}::view-transition-old(root),::view-transition-new(root){animation-duration:.32s}</style>\n'
         + ''.join(f'<meta {k}="{n}" content="{v}">\n' for k, n, v in [
             ("property", "og:image:width", "1200"), ("property", "og:image:height", "630"),
-            ("property", "og:site_name", "HZN-1"), ("name", "twitter:card", "summary_large_image")]))
+            ("property", "og:site_name", "Fuel Horizon"), ("name", "twitter:card", "summary_large_image")]))
 LINKS = {  # the published artifact links become relative links inside the site
     "https://claude.ai/artifact/BPyUVxays1xfAfQw4hxFaD": "../globe/",
     "https://claude.ai/artifact/QikibNNyAbzssymtuLyMsT": "../model/",
@@ -47,19 +49,37 @@ def rep(s, a, b):
 
 SITE = "https://hzn1.com/"
 DESCRIPTIONS = {  # what search engines and link previews show for each page
-    "globe": "Every flight in the air on a 3D globe, refreshed hourly, with an estimate of the fuel each plane has left, "
+    "globe": "Every flight in the air on a 3D globe, at the latest snapshot, with an estimate of the fuel each plane has left, "
              "its electric twin, airport boards and a 24-hour replay.",
-    "chip": "Explore HZN-1 in 3D: the layers of a concept chip that decodes aircraft broadcasts, and one real message "
-            "followed through it step by step.",
+    "chip": "Explore HZN-1 in 3D: a design concept for a chip that decodes aircraft broadcasts, with its layers, its "
+            "floorplan and one real message followed through it step by step.",
     "model": "How accurate Fuel Horizon's fuel estimates are: a per-aircraft model checked against 126 published "
              "fuel-burn figures, within about 5% on figures it never saw.",
     "silicon": "One block of HZN-1 built as a real SkyWater SKY130 chip layout: a Mode S CRC-24 checker tested on "
                "real ADS-B messages, which you can run in your browser.",
-    "drivers": "A concept for ride-hail drivers: estimate fuel left from trips, predict the next fill-up and steer it "
+    "drivers": "An idea for ride-hail drivers: estimate fuel left from trips, predict the next fill-up and steer it "
                "to a partner station that pays for the visit. Watch a simulated shift and the economics.",
-    "stats": "How much jet fuel is burning in the sky right now, which airlines and aircraft burn it, the last 24 "
-             "hours, and what SAF, batteries, hybrids or hydrogen could save. Updated every hour.",
+    "stats": "How much jet fuel the airliners in the sky were burning at the latest snapshot, which airlines and "
+             "aircraft burn it, and what SAF, batteries, hybrids or hydrogen could save.",
+    "about": "What Fuel Horizon is: a globe of every airliner with an estimate of the fuel it has left, which parts "
+             "run today, which part is built as a real chip layout, which are concepts, and who made it.",
 }
+
+
+# ---------- the header and footer shared by the pages that load assets/pages.css ----------
+PAGES_CSS = ("silicon", "stats", "model", "drivers", "about")
+TOP = ('<header class="top"><a class="mark" href="../">Fuel Horizon</a></header>\n'
+       '<div data-sitenav data-page="{page}"></div>')
+ARROW = ('<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" '
+         'stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>')
+FOOT = """<footer class="foot">
+      <div><a class="mark" href="../">Fuel Horizon</a><p>A globe of every airliner with the fuel it has left, and HZN-1, a concept chip with one block built for real.</p></div>
+      <div><h3>Globe</h3><ul><li><a href="../globe/">Every flight</a></li></ul></div>
+      <div><h3>Chip</h3><ul><li><a href="../chip/">Concept</a></li><li><a href="../silicon/">Built in silicon</a></li></ul></div>
+      <div><h3>Data</h3><ul><li><a href="../stats/">Dashboard</a></li><li><a href="../model/">Accuracy</a></li></ul></div>
+      <div><h3>About</h3><ul><li><a href="../about/">The project</a></li><li><a href="../drivers/">Other ideas</a></li><li><a href="https://github.com/raghavv-711/hzn-1">Source on GitHub</a></li></ul></div>
+      <div class="small"><span>Made by Raghav Vijayapal</span><span>Flight data: OpenSky Network, adsb.lol. Aircraft performance: OpenAP. Coastlines: Natural Earth.</span></div>
+    </footer>"""
 
 
 SHARED = ("analytics", "sitenav", "motion")  # scripts every page loads (and assets/site.css, the shared palette and type)
@@ -70,6 +90,11 @@ def versioned(text):
     for n in SHARED:
         text = text.replace(f"__V_{n}__", version(DOCS / "assets" / f"{n}.js"))
     return text.replace("__V_site.css__", version(DOCS / "assets" / "site.css"))
+
+
+def chrome(name, html):
+    """Fill in the shared header, footer and arrow icon."""
+    return html.replace("__TOP__", TOP.format(page=name)).replace("__FOOT__", FOOT).replace("__ARROW__", ARROW)
 
 
 def stamp_landing():
@@ -95,7 +120,11 @@ def write(name, html):
     t = re.search(r"<title>(.*?)</title>", html)
     if t:
         page += f'<meta property="og:title" content="{t.group(1)}">\n'
-    out.write_text(versioned(HEAD) + page + localize(html))
+    head = versioned(HEAD)
+    if name in PAGES_CSS:
+        css = '<link rel="stylesheet" href="../assets/pages.css?v=' + version(DOCS / "assets" / "pages.css") + '">\n'
+        head = head.replace('<script src="../assets/analytics.js', css + '<script src="../assets/analytics.js', 1)
+    out.write_text(head + page + localize(chrome(name, html)))
     print(f"{out.relative_to(DOCS.parent)}  {out.stat().st_size / 1e3:.0f} kB")
 
 
@@ -235,9 +264,6 @@ def build(data_json=None):
     write("globe", g)
 
     c = (SRC / "chip.html").read_text()
-    c = rep(c, '<header class="top">\n  <div class="brand">', '<header class="top">\n  <a class="brand" href="../" style="color:inherit;text-decoration:none" aria-label="HZN-1 home">')
-    c = rep(c, '<div><h1>Inside HZN-1</h1><p>A look inside the chip behind Fuel Horizon</p></div>\n  </div>',
-            '<div><h1>Inside HZN-1</h1><p>A look inside the chip behind Fuel Horizon</p></div>\n  </a>')
     write("chip", c)
 
     st = (SRC / "stats.html").read_text()
@@ -249,6 +275,7 @@ def build(data_json=None):
 
     write("silicon", (SRC / "silicon.html").read_text())
     write("drivers", (SRC / "drivers.html").read_text())
+    write("about", (SRC / "about.html").read_text())
     write_horizon()
     stamp_landing()
 

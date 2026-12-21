@@ -1,4 +1,4 @@
-// One navigation for every page: Globe · Chip · Data · About. The HZN-1 wordmark on each page goes home.
+// One navigation for every page: Globe · Chip · Data · About. The Fuel Horizon wordmark on each page goes home.
 // Put <div data-sitenav data-page="globe"></div> anywhere on the page: it's docked top right, in the same spot on every
 // page, so switching pages never moves it. Add data-inline to keep it where it is instead (the home page's header).
 // Pages with two parts (Chip: Concept · Built in silicon; Data: Dashboard · Accuracy; About: The project · Other ideas)
@@ -12,7 +12,7 @@
       { id: 'chip', href: 'chip/', label: 'Concept', desc: 'HZN-1, a chip design that would do this on board' },
       { id: 'silicon', href: 'silicon/', label: 'Built in silicon', desc: 'One block of it, laid out as a real chip' }] },
     { id: 'data', label: 'Data', pages: [
-      { id: 'stats', href: 'stats/', label: 'Dashboard', desc: 'Fuel and CO₂ at each hourly snapshot' },
+      { id: 'stats', href: 'stats/', label: 'Dashboard', desc: 'Fuel and CO₂ at the latest snapshot' },
       { id: 'model', href: 'model/', label: 'Accuracy', desc: 'How close the fuel estimates are to published figures' }] },
     { id: 'about', label: 'About', pages: [
       { id: 'about', href: 'about/', label: 'The project', desc: 'What runs, what is built, what is a concept' },
