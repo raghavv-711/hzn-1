@@ -3,227 +3,227 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../assets/site.css?v=a2d028cb06">
+<link rel="stylesheet" href="../assets/pages.css?v=1be239104a">
 <script src="../assets/analytics.js?v=d8e57b82e5" defer></script>
-<script src="../assets/sitenav.js?v=6a18ab0ab2" defer></script>
-<script src="../assets/tour.js?v=147fb9eda9" defer></script>
-<script src="../assets/fx.js?v=d1697dbf58" defer></script>
+<script src="../assets/sitenav.js?v=e917738114" defer></script>
+<script src="../assets/motion.js?v=e2eb44d37f" defer></script>
 <style>@view-transition{navigation:auto}::view-transition-old(root),::view-transition-new(root){animation-duration:.32s}</style>
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:site_name" content="HZN-1">
+<meta property="og:site_name" content="Fuel Horizon">
 <meta name="twitter:card" content="summary_large_image">
-<meta property="og:image" content="https://hzn1.com/assets/og-stats.jpg?v=80cd4d072d">
-<meta name="description" content="How much jet fuel is burning in the sky right now, which airlines and aircraft burn it, the last 24 hours, and what SAF, batteries, hybrids or hydrogen could save. Updated every hour.">
-<meta property="og:description" content="How much jet fuel is burning in the sky right now, which airlines and aircraft burn it, the last 24 hours, and what SAF, batteries, hybrids or hydrogen could save. Updated every hour.">
+<meta property="og:image" content="https://hzn1.com/assets/og-stats.jpg?v=1459ca2328">
+<meta name="description" content="How much jet fuel the airliners in the sky were burning at the latest snapshot, which airlines and aircraft burn it, and what SAF, batteries, hybrids or hydrogen could save.">
+<meta property="og:description" content="How much jet fuel the airliners in the sky were burning at the latest snapshot, which airlines and aircraft burn it, and what SAF, batteries, hybrids or hydrogen could save.">
 <link rel="canonical" href="https://hzn1.com/stats/">
 <meta property="og:url" content="https://hzn1.com/stats/">
-<meta property="og:title" content="Fuel Horizon Dashboard">
-<title>Fuel Horizon Dashboard</title>
+<meta property="og:title" content="Fuel and CO₂ dashboard · Fuel Horizon">
+<title>Fuel and CO₂ dashboard · Fuel Horizon</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&display=swap">
 <style>
-/* Layout: one 1040px report column. Headline numbers first, then the last day, then who burns it, then what could change. */
-:root{
-  --bg:#070b11; --surface:#0d141d; --raise:#121b27; --line:rgba(146,176,208,.16); --line-strong:rgba(146,176,208,.3);
-  --text:#e6edf5; --muted:#8c9bad; --faint:#5f6d7e;
-  --accent:#7cc4ff; --accent-soft:rgba(124,196,255,.12); --teal:#4fd1c5; --warn:#f5b041;
-  --f-sans:"Geist",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
-  --f-mono:"Geist Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
-  color-scheme:dark;
-}
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--text);font:15px/1.55 var(--f-sans);-webkit-font-smoothing:antialiased}
-.wrap{max-width:1040px;margin:0 auto;padding:40px 20px 72px;display:flex;flex-direction:column;gap:52px}
-a{color:var(--accent);text-underline-offset:3px}
-:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:4px}
-h1,h2,h3{margin:0;font-weight:600;letter-spacing:-.022em;text-wrap:balance}
-h1{font-size:clamp(28px,4.6vw,42px);line-height:1.12;max-width:24ch}
-h2{font-size:22px;line-height:1.25}
-h3{font-size:15px;letter-spacing:-.01em}
-p{margin:0;max-width:70ch}
-.eyebrow{font:500 12px/1 var(--f-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);display:flex;gap:10px;align-items:center;flex-wrap:wrap}
-.eyebrow a{text-decoration:none;color:var(--accent)}
-.num{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
-.muted{color:var(--muted)}
-header{display:flex;flex-direction:column;gap:16px}
-.lede{font-size:17px;color:var(--muted);max-width:64ch}
-.lede strong{color:var(--text);font-weight:500}
-.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border:1px solid var(--line);border-radius:14px;background:var(--surface)}
-.tile{padding:18px 20px;display:flex;flex-direction:column;gap:6px;min-width:0}
-.tile+.tile{border-left:1px solid var(--line)}
-.tile .v{font:600 30px/1 var(--f-mono);letter-spacing:-.03em;font-variant-numeric:tabular-nums}
-.tile .v small{font-size:15px;color:var(--faint);font-weight:500;margin-left:4px}
-.tile .k{font-size:13px;color:var(--muted);line-height:1.4}
-@media (max-width:760px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.tile:nth-child(3){border-left:0}.tile:nth-child(n+3){border-top:1px solid var(--line)}.tile .v{font-size:24px}}
-section{display:flex;flex-direction:column;gap:16px}
-.sec-head{display:flex;flex-direction:column;gap:8px}
-.sec-head p{color:var(--muted);font-size:14.5px}
-.panel{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:18px;min-width:0}
-.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
-@media (max-width:760px){.grid2{grid-template-columns:minmax(0,1fr)}}
-.panel h3{margin-bottom:10px}
+/* Night: the headline numbers, recent snapshots, who burns the fuel, routes and aircraft, then what could change.
+   Paper: how it's measured and the sources. The shared look is in assets/pages.css. */
+.late{color:var(--warn)}
+.plain{border-top:1px solid var(--line-strong);padding-top:18px;min-width:0}
+.plain h3,.panel h3{margin-bottom:14px}
 .chart{position:relative;min-width:0}
 svg{display:block;width:100%;height:auto;overflow:visible}
-svg text{font-family:var(--f-mono);font-size:11px;fill:var(--muted)}
+svg text{font-family:var(--f-sans);font-size:13px;fill:var(--muted)}
 .gridline{stroke:var(--line);stroke-width:1}
 .axis{stroke:var(--line-strong);stroke-width:1}
-.empty{font-size:13.5px;color:var(--muted);padding:24px 4px}
-.tip{position:absolute;pointer-events:none;background:var(--raise);border:1px solid var(--line-strong);border-radius:10px;padding:8px 10px;font-size:12.5px;line-height:1.4;box-shadow:0 8px 24px rgba(0,0,0,.25);z-index:2;white-space:nowrap}
+.empty{font-size:16px;color:var(--muted);max-width:34em}
+.tip{position:absolute;pointer-events:none;background:var(--ground);border:1px solid var(--line-strong);border-radius:6px;padding:8px 11px;font-size:14px;line-height:1.4;z-index:2;white-space:nowrap}
 .tip b{font-weight:600}
 /* horizontal bar lists: label · bar · value, one row per item */
-.bars{display:flex;flex-direction:column;gap:2px}
-.brow{display:grid;grid-template-columns:minmax(0,190px) minmax(0,1fr) 136px;gap:10px;align-items:center;padding:4px 6px;border-radius:7px;font-size:13px}
-.brow:hover{background:var(--raise)}
+.bars{display:flex;flex-direction:column}
+.brow{display:grid;grid-template-columns:minmax(0,220px) minmax(0,1fr) 150px;gap:14px;align-items:center;padding:7px 0;font-size:15px}
 .brow .l{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.brow .l small{color:var(--faint);font-family:var(--f-mono);margin-right:6px}
-.brow .track{height:10px;position:relative}
-.brow .fill{position:absolute;left:0;top:0;bottom:0;border-radius:2px 4px 4px 2px;background:var(--accent);min-width:2px;transform-origin:left center}
-body:not(.settled) .brow .fill{animation:grow .9s cubic-bezier(.2,.7,.2,1) both}
-body:not(.settled) .brow:nth-child(n+4) .fill{animation-delay:.08s}
-body:not(.settled) .brow:nth-child(n+8) .fill{animation-delay:.16s}
+.brow .l small{color:var(--faint);font:13px var(--f-mono);margin-right:8px}
+.brow .track{height:8px;position:relative}
+.brow .fill{position:absolute;left:0;top:0;bottom:0;border-radius:1px;background:var(--text);min-width:2px;transform-origin:left center}
+body:not(.settled) .brow .fill{animation:grow .9s var(--ease-out) both}
 @keyframes grow{from{transform:scaleX(0)}}
 body:not(.settled) .chart path.ln{stroke-dasharray:var(--len);stroke-dashoffset:var(--len);animation:draw 1.3s cubic-bezier(.3,.6,.2,1) forwards}
 body:not(.settled) .chart path.ar{opacity:0;animation:fade .9s .5s ease forwards}
 @keyframes draw{to{stroke-dashoffset:0}}
 @keyframes fade{to{opacity:1}}
 @media (prefers-reduced-motion:reduce){body .brow .fill,body .chart path{animation:none!important;stroke-dasharray:none;opacity:1}}
-.spark{display:block;width:100%;height:26px;margin-top:2px}
-.spark.empty{font-size:11.5px;color:var(--faint);height:auto}
-.brow .v{text-align:right;font-family:var(--f-mono);font-variant-numeric:tabular-nums;color:var(--text);font-size:12.5px;white-space:nowrap}
-.brow .v small{color:var(--faint)}
-@media (max-width:560px){.brow{grid-template-columns:minmax(0,110px) minmax(0,1fr) auto;gap:8px}.brow .v small{display:none}}
-.note{font-size:13px;color:var(--muted);line-height:1.5}
+.spark{display:block;width:100%;height:26px}
+.spark.empty{display:none}
+.brow .v{text-align:right;font-variant-numeric:tabular-nums;color:var(--text);white-space:nowrap}
+.brow .v small{color:var(--faint);font-size:14px}
+.grid2 .brow{grid-template-columns:minmax(0,200px) minmax(0,1fr) 110px}
+@media (max-width:560px){.brow,.grid2 .brow{grid-template-columns:minmax(0,140px) minmax(0,1fr) auto;gap:10px}.brow .v small{display:none}}
 .routes{display:flex;flex-direction:column}
-.rrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;padding:8px 0;border-bottom:1px solid var(--line);font-size:13.5px}
+.rrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;padding:10px 0;border-bottom:1px solid var(--line);font-size:16px}
 .rrow:last-child{border-bottom:0}
-.rrow b{font-family:var(--f-mono);font-weight:500}
-.rrow small{grid-column:1;color:var(--muted);font-size:12.5px}
-.rrow .n{grid-row:1 / span 2;grid-column:2;align-self:center;font-family:var(--f-mono);color:var(--muted)}
+.rrow b{font-weight:600}
+.rrow small{grid-column:1;color:var(--muted);font-size:14px}
+.rrow .n{grid-row:1 / span 2;grid-column:2;align-self:center;color:var(--muted);font-size:15px}
 /* what-if scenarios */
-.scen{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
-@media (max-width:760px){.scen{grid-template-columns:minmax(0,1fr)}}
-.sc{display:flex;flex-direction:column;gap:12px}
-.sc .big{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
-.sc .big b{font:600 32px/1 var(--f-mono);letter-spacing:-.03em;color:var(--teal);font-variant-numeric:tabular-nums}
-.sc .big span{font-size:13.5px;color:var(--muted)}
-.ctl{display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--muted)}
+.sc{display:flex;flex-direction:column;gap:16px}
+.sc h3{margin:0}
+.sc .big{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.sc .big b{font:400 clamp(34px,3.3vw,46px)/1 var(--f-display);letter-spacing:-.01em;color:var(--teal)}
+.sc .big span{font-size:15px;color:var(--muted)}
+.ctl{display:flex;flex-direction:column;gap:8px;font-size:15px;color:var(--muted)}
 .ctl .row{display:flex;justify-content:space-between;gap:10px}
-.ctl output{color:var(--text);font-family:var(--f-mono)}
-.ctl input[type=range]{width:100%;accent-color:var(--accent)}
-.ctl select{height:34px;border-radius:8px;border:1px solid var(--line-strong);background:var(--surface);color:var(--text);font:13.5px var(--f-sans);padding:0 8px;max-width:100%}
-.facts{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:0;font-size:12.5px}
+.ctl output{color:var(--text);font-variant-numeric:tabular-nums}
+.facts{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;margin:0;font-size:15px}
 .facts dt{color:var(--muted)}
-.facts dd{margin:0;text-align:right;font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+.facts dd{margin:0;text-align:right;font-variant-numeric:tabular-nums}
 .compare .brow .fill{background:var(--teal)}
-.sources{padding-left:18px;margin:0;color:var(--muted);font-size:13px;display:flex;flex-direction:column;gap:4px}
-footer{display:flex;flex-direction:column;gap:8px;padding-top:22px;border-top:1px solid var(--line);font-size:13px;color:var(--muted)}
-.sitebar{position:sticky;top:0;z-index:40;display:flex;align-items:center;gap:12px;min-height:calc(65px + env(safe-area-inset-top,0px));padding:env(safe-area-inset-top,0px) 16px 0;
-  background:color-mix(in srgb,var(--bg) 82%,transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
-.sitebar .logo{display:flex;align-items:center;gap:11px;text-decoration:none;color:var(--text);font:500 16px var(--f-mono);letter-spacing:.06em}
-.sitebar .logo svg{width:34px;height:34px;color:var(--accent);filter:drop-shadow(0 0 8px rgba(124,196,255,.3))}
-h1,h2{font-family:"Bricolage Grotesque",Geist,ui-sans-serif,system-ui,sans-serif;font-optical-sizing:auto;font-weight:700}
+.sources{columns:2;column-gap:clamp(24px,3.5vw,56px);padding:0;margin:0;list-style:none;font-size:15px}
+.sources li{padding:5px 0;break-inside:avoid}
+.sources a{text-decoration-color:var(--line-strong)}
+.sources a:hover{text-decoration-color:currentColor}
+@media (max-width:700px){.sources{columns:1}}
 </style>
 
-<div class="sitebar"><a class="logo" href="../" aria-label="HZN-1 home"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="7" y="7" width="18" height="18" rx="4"/><path d="M12 7V4M16 7V4M20 7V4M12 28v-3M16 28v-3M20 28v-3M7 12H4M7 16H4M7 20H4M28 12h-3M28 16h-3M28 20h-3"/><path d="M9.5 20.5h13" stroke-linecap="round"/><path d="M13 20.5a3 3 0 0 1 6 0M10.5 20.5a5.5 5.5 0 0 1 11 0" stroke-linecap="round"/><circle cx="16" cy="20.5" r="1.7" fill="currentColor" stroke="none"/></svg>HZN-1</a><div data-sitenav data-page="stats"></div></div>
-<main class="wrap">
-  <header>
-    <div class="eyebrow"><a href="../">HZN-1</a><span>·</span><a href="../globe/">Fuel Horizon</a><span>·</span><span>Dashboard</span></div>
-    <h1>Jet fuel burning in the sky right now</h1>
-    <p class="lede" id="lede">Every flight the network can see, run through a fuel model of its exact aircraft type. Updated every hour.</p>
-    <div class="tiles" id="tiles"></div>
-  </header>
+<header class="top"><a class="mark" href="../">Fuel Horizon</a></header>
+<div data-sitenav data-page="stats"></div>
+<main>
+  <div class="hero night"><div class="wrap">
+    <nav data-subnav aria-label="In this section"></nav>
+    <p class="state">Running, from the latest snapshot</p>
+    <h1 class="display">Jet fuel burning in the sky, <em>at the last snapshot.</em></h1>
+    <p class="lede">Every flight the network can see, run through a fuel model of its exact aircraft type.</p>
+    <p class="lede" id="lede">Loading the latest numbers…</p>
+    <div class="figures" id="tiles"></div>
+  </div></div>
 
-  <section aria-labelledby="h-day">
-    <div class="sec-head"><h2 id="h-day">The last 24 hours</h2>
-      <p>Each point is one hourly recording. Traffic rises and falls as the day moves around the world.</p></div>
-    <div class="grid2">
-      <div class="panel"><h3>Planes in the air</h3><div class="chart" id="cPlanes"></div></div>
-      <div class="panel"><h3>Fuel burned per hour <span class="muted" style="font-weight:400">(tonnes, modelled flights)</span></h3><div class="chart" id="cBurn"></div></div>
-    </div>
-  </section>
-
-  <section aria-labelledby="h-air">
-    <div class="sec-head"><h2 id="h-air">Who's burning it</h2>
-      <p>Airlines ranked by the fuel their planes in the air are burning per hour right now. Big long-haul fleets rank high even with fewer flights.</p></div>
-    <div class="panel"><div class="bars" id="bAirlines"></div></div>
-  </section>
-
-  <section aria-labelledby="h-eff">
-    <div class="sec-head"><h2 id="h-eff">Fuel per seat</h2>
-      <p>Grams of CO₂ per seat per kilometre for each airline's flights in the air, from the fuel model and typical seat counts for each aircraft type. Newer aircraft and longer trips score better; real cabins vary, so treat small gaps as noise. Airlines with at least 8 rated flights.</p></div>
-    <div class="grid2">
-      <div class="panel"><h3>Least CO₂ per seat-km</h3><div class="bars" id="bBest"></div></div>
-      <div class="panel"><h3>Most CO₂ per seat-km</h3><div class="bars" id="bWorst"></div></div>
-    </div>
-  </section>
-
-  <section aria-labelledby="h-mix">
-    <div class="sec-head"><h2 id="h-mix">Routes and aircraft</h2></div>
-    <div class="grid2">
-      <div class="panel"><h3>Busiest routes in the air</h3><div class="routes" id="rRoutes"></div></div>
-      <div class="panel"><h3>Most common aircraft</h3><div class="bars" id="bTypes"></div></div>
-    </div>
-  </section>
-
-  <section aria-labelledby="h-what">
-    <div class="sec-head"><h2 id="h-what">What if?</h2>
-      <p>Four ways to cut aviation's CO₂, applied to the flights in the air right now. Each uses published figures (sources below), and each aircraft is still years from service, so read these as rough upper bounds for today's traffic.</p></div>
-    <div class="scen">
-      <div class="panel sc">
-        <h3>Sustainable aviation fuel</h3>
-        <div class="big"><b id="safOut">…</b><span>less lifecycle CO₂ across every flight</span></div>
-        <label class="ctl"><span class="row"><span>Share of fuel that's SAF</span><output id="safBlendOut"></output></span>
-          <input type="range" id="safBlend" min="0" max="50" step="1" value="6"></label>
-        <label class="ctl">Made from
-          <select id="safPath">
-            <option value="84">Used cooking oil (HEFA) · −84%</option>
-            <option value="75">Tallow (HEFA) · −75%</option>
-            <option value="27">Soybean oil (HEFA) · −27%</option>
-            <option value="91">Farm residues (Fischer-Tropsch) · −91%</option>
-            <option value="67">Farm residues via alcohol · −67%</option>
-            <option value="70">Power-to-liquid e-SAF · at least −70%</option>
-          </select></label>
-        <p class="note">Today SAF is about 0.6% of jet fuel. EU rules require 6% by 2030 and 70% by 2050; blends above 50% aren't certified yet.</p>
+  <div class="band night"><div class="wrap stack">
+    <section aria-labelledby="h-day">
+      <div class="sec-head"><h2 id="h-day">Recent snapshots</h2>
+        <p>Each point is one recording of every flight in the air. Traffic rises and falls as the day moves around the world.</p></div>
+      <div class="grid2">
+        <div class="plain"><h3>Planes in the air</h3><div class="chart" id="cPlanes"></div></div>
+        <div class="plain"><h3>Fuel burned per hour <span class="muted" style="font-weight:400">(tonnes, modelled flights)</span></h3><div class="chart" id="cBurn"></div></div>
       </div>
-      <div class="panel sc">
-        <h3>Battery-electric</h3>
-        <div class="big"><b id="batOut">…</b><span id="batSub">of flights could fly on batteries</span></div>
-        <label class="ctl"><span class="row"><span>Battery pack energy</span><output id="batDensOut"></output></span>
-          <input type="range" id="batDens" min="200" max="1500" step="50" value="250"></label>
-        <p class="note">Each battery weighs as much as a full fuel tank. Certified aviation packs are near 200 Wh/kg today; lithium-based packs probably top out around 400 to 500. Lifecycle savings are 49 to 88% depending on how clean the grid is.</p>
-      </div>
-      <div class="panel sc">
-        <h3>Hybrid-electric regional aircraft</h3>
-        <div class="big"><b id="hybOut">…</b><span>less fuel CO₂ across every flight</span></div>
-        <dl class="facts" id="hybFacts"></dl>
-        <p class="note">Assumes every regional jet and turboprop flight up to 1,200 km (the Heart Aerospace ES-36's hybrid range) uses about 30% less fuel, the RTX demonstrator's target.</p>
-      </div>
-      <div class="panel sc">
-        <h3>Hydrogen aircraft</h3>
-        <div class="big"><b id="h2Out">…</b><span>less lifecycle CO₂ across every flight</span></div>
-        <label class="ctl">Hydrogen made from
-          <select id="h2Src"><option value="86">Renewable electricity (green) · about −86%</option><option value="-3">Natural gas (grey) · about +3%</option></select></label>
-        <dl class="facts" id="h2Facts"></dl>
-        <p class="note">Assumes hydrogen aircraft like Airbus's ZEROe concept (100+ seats, about 1,850 km) fly every narrowbody and regional flight in range. ZEROe has slipped to the 2040s.</p>
-      </div>
-    </div>
-    <div class="panel compare"><h3>Share of today's CO₂ each would avoid, at the settings above</h3><div class="bars" id="bCompare"></div></div>
-  </section>
+    </section>
 
-  <footer>
-    <p>How it's measured: flights come from the OpenSky Network's live feed, recorded every hour. Fuel uses the <a href="../model/">Fuel Horizon model</a> (OpenAP, tuned per aircraft type; about 5% average error on published figures). CO₂ is 3.16 kg per kg of fuel burned, or about 3.84 kg counting how the fuel was made (ICAO CORSIA's 89 g/MJ baseline). Flights the network can't see, mostly over Africa and the oceans, aren't counted.</p>
-    <p>Scenario sources: <a href="https://www.icao.int/sites/default/files/sp-files/environmental-protection/CORSIA/Documents/ICAO%20document%2006%20-%20Default%20Life%20Cycle%20Emissions%20-%20November%202021.pdf">ICAO CORSIA default life-cycle values</a> · <a href="https://www.iata.org/en/pressroom/2025-releases/2025-12-09-04/">IATA SAF production 2025</a> · <a href="https://eur-lex.europa.eu/eli/reg/2023/2405/oj">ReFuelEU Aviation</a> · <a href="https://theicct.org/wp-content/uploads/2022/07/global-aviation-performance-analysis-regional-electric-aircraft-jul22-1.pdf-1.pdf">ICCT electric aircraft analysis</a> · <a href="https://h55.ch/technology/">H55 battery packs</a> · <a href="https://avweb.com/aviation-news/heart-unveils-es-36-with-jsx-order/">Heart Aerospace ES-36</a> · <a href="https://www.rtx.com/news/2026/03/03/rtxs-hybrid-electric-plane-is-one-step-closer-to-the-sky">RTX hybrid-electric demonstrator</a> · <a href="https://airbus.com/en/newsroom/press-releases/2025-03-airbus-showcases-hydrogen-aircraft-technologies-during-its-2025">Airbus ZEROe</a> · <a href="https://www.iea.org/reports/global-hydrogen-review-2024/ghg-emissions-of-hydrogen-and-its-derivatives">IEA hydrogen emissions</a></p>
-    <p>Made by Raghav Vijayapal · <a href="../">HZN-1</a> · <a href="../globe/">Fuel Horizon globe</a></p>
-  </footer>
+    <section aria-labelledby="h-air">
+      <div class="sec-head"><h2 id="h-air">Who's burning it</h2>
+        <p>Airlines ranked by the fuel their planes in the air were burning per hour at the snapshot, with the number of flights. Big long-haul fleets rank high even with fewer flights.</p></div>
+      <div class="plain"><div class="bars" id="bAirlines"></div></div>
+    </section>
+
+    <section aria-labelledby="h-eff">
+      <div class="sec-head"><h2 id="h-eff">Fuel per seat</h2>
+        <p>Grams of CO₂ per seat per kilometre for each airline's flights in the air, from the fuel model and typical seat counts for each aircraft type. Newer aircraft and longer trips score better; real cabins vary, so treat small gaps as noise. Airlines with at least 8 rated flights.</p></div>
+      <div class="grid2">
+        <div class="plain"><h3>Least CO₂ per seat-km</h3><div class="bars" id="bBest"></div></div>
+        <div class="plain"><h3>Most CO₂ per seat-km</h3><div class="bars" id="bWorst"></div></div>
+      </div>
+    </section>
+
+    <section aria-labelledby="h-mix">
+      <div class="sec-head"><h2 id="h-mix">Routes and aircraft</h2></div>
+      <div class="grid2">
+        <div class="plain"><h3>Busiest routes in the air</h3><div class="routes" id="rRoutes"></div></div>
+        <div class="plain"><h3>Most common aircraft</h3><div class="bars" id="bTypes"></div></div>
+      </div>
+    </section>
+
+    <section aria-labelledby="h-what">
+      <div class="sec-head"><h2 id="h-what">What if?</h2>
+        <p>Four ways to cut aviation's CO₂, applied to the flights in the air at the snapshot. Each uses published figures (sources below), and each aircraft is still years from service, so read these as rough upper bounds for today's traffic.</p></div>
+      <div class="grid2">
+        <div class="panel sc">
+          <h3>Sustainable aviation fuel</h3>
+          <div class="big"><b id="safOut">…</b><span>less lifecycle CO₂ across every flight</span></div>
+          <label class="ctl"><span class="row"><span>Share of fuel that's SAF</span><output id="safBlendOut"></output></span>
+            <input type="range" id="safBlend" min="0" max="50" step="1" value="6"></label>
+          <label class="ctl">Made from
+            <select id="safPath">
+              <option value="84">Used cooking oil (HEFA) · −84%</option>
+              <option value="75">Tallow (HEFA) · −75%</option>
+              <option value="27">Soybean oil (HEFA) · −27%</option>
+              <option value="91">Farm residues (Fischer-Tropsch) · −91%</option>
+              <option value="67">Farm residues via alcohol · −67%</option>
+              <option value="70">Power-to-liquid e-SAF · at least −70%</option>
+            </select></label>
+          <p class="note">Today SAF is about 0.6% of jet fuel. EU rules require 6% by 2030 and 70% by 2050; blends above 50% aren't certified yet.</p>
+        </div>
+        <div class="panel sc">
+          <h3>Battery-electric</h3>
+          <div class="big"><b id="batOut">…</b><span id="batSub">of flights could fly on batteries</span></div>
+          <label class="ctl"><span class="row"><span>Battery pack energy</span><output id="batDensOut"></output></span>
+            <input type="range" id="batDens" min="200" max="1500" step="50" value="250"></label>
+          <p class="note">Each battery weighs as much as a full fuel tank. Certified aviation packs are near 200 Wh/kg today; lithium-based packs probably top out around 400 to 500. Lifecycle savings are 49 to 88% depending on how clean the grid is.</p>
+        </div>
+        <div class="panel sc">
+          <h3>Hybrid-electric regional aircraft</h3>
+          <div class="big"><b id="hybOut">…</b><span>less fuel CO₂ across every flight</span></div>
+          <dl class="facts" id="hybFacts"></dl>
+          <p class="note">Assumes every regional jet and turboprop flight up to 1,200 km (the Heart Aerospace ES-36's hybrid range) uses about 30% less fuel, the RTX demonstrator's target.</p>
+        </div>
+        <div class="panel sc">
+          <h3>Hydrogen aircraft</h3>
+          <div class="big"><b id="h2Out">…</b><span>less lifecycle CO₂ across every flight</span></div>
+          <label class="ctl">Hydrogen made from
+            <select id="h2Src"><option value="86">Renewable electricity (green) · about −86%</option><option value="-3">Natural gas (grey) · about +3%</option></select></label>
+          <dl class="facts" id="h2Facts"></dl>
+          <p class="note">Assumes hydrogen aircraft like Airbus's ZEROe concept (100+ seats, about 1,850 km) fly every narrowbody and regional flight in range. ZEROe has slipped to the 2040s.</p>
+        </div>
+      </div>
+      <div class="plain compare"><h3>Share of the snapshot's CO₂ each would avoid, at the settings above</h3><div class="bars" id="bCompare"></div></div>
+    </section>
+  </div></div>
+
+  <div class="sheet paper band"><div class="wrap stack">
+    <section aria-labelledby="h-method">
+      <div class="sec-head"><h2 id="h-method">How it's <em>measured.</em></h2></div>
+      <div class="cols">
+        <div><h3>Flights</h3><p>Positions come from the OpenSky Network's public feed. A recording is scheduled every hour, but in practice one arrives about twice a day, so the top of this page says how old the numbers are.</p></div>
+        <div><h3>Fuel and CO₂</h3><p>Fuel uses the Fuel Horizon model: OpenAP, tuned per aircraft type, about 5% average error on published figures. CO₂ is 3.16 kg per kg of fuel burned, or about 3.84 kg counting how the fuel was made (ICAO CORSIA's 89 g/MJ baseline).</p>
+          <div class="go"><a href="../model/">See the accuracy check</a></div></div>
+        <div><h3>What's missing</h3><p>Flights the network can't see, mostly over Africa and the oceans, aren't counted. Flights whose aircraft type has no model are counted as planes but not as fuel.</p></div>
+      </div>
+    </section>
+    <section aria-labelledby="h-src">
+      <div class="sec-head"><h2 id="h-src">Scenario <em>sources.</em></h2></div>
+      <ul class="sources">
+        <li><a href="https://www.icao.int/sites/default/files/sp-files/environmental-protection/CORSIA/Documents/ICAO%20document%2006%20-%20Default%20Life%20Cycle%20Emissions%20-%20November%202021.pdf">ICAO CORSIA default life-cycle values</a></li>
+        <li><a href="https://www.iata.org/en/pressroom/2025-releases/2025-12-09-04/">IATA SAF production 2025</a></li>
+        <li><a href="https://eur-lex.europa.eu/eli/reg/2023/2405/oj">ReFuelEU Aviation</a></li>
+        <li><a href="https://theicct.org/wp-content/uploads/2022/07/global-aviation-performance-analysis-regional-electric-aircraft-jul22-1.pdf-1.pdf">ICCT electric aircraft analysis</a></li>
+        <li><a href="https://h55.ch/technology/">H55 battery packs</a></li>
+        <li><a href="https://avweb.com/aviation-news/heart-unveils-es-36-with-jsx-order/">Heart Aerospace ES-36</a></li>
+        <li><a href="https://www.rtx.com/news/2026/03/03/rtxs-hybrid-electric-plane-is-one-step-closer-to-the-sky">RTX hybrid-electric demonstrator</a></li>
+        <li><a href="https://airbus.com/en/newsroom/press-releases/2025-03-airbus-showcases-hydrogen-aircraft-technologies-during-its-2025">Airbus ZEROe</a></li>
+        <li><a href="https://www.iea.org/reports/global-hydrogen-review-2024/ghg-emissions-of-hydrogen-and-its-derivatives">IEA hydrogen emissions</a></li>
+      </ul>
+    </section>
+  </div></div>
+
+  <section class="sheet night end" aria-labelledby="h-end"><div class="wrap">
+    <h2 id="h-end" class="display" data-lines>See the flights <em>behind the numbers.</em></h2>
+    <p class="sub">Every plane counted here is on the globe, with its own fuel estimate.</p>
+    <div class="acts"><a class="btn" href="../globe/">Open the globe <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a><a class="more" href="../model/">How accurate the estimates are</a></div>
+    <footer class="foot">
+      <div><a class="mark" href="../">Fuel Horizon</a><p>A globe of every airliner with the fuel it has left, and HZN-1, a concept chip with one block built for real.</p></div>
+      <div><h3>Globe</h3><ul><li><a href="../globe/">Every flight</a></li></ul></div>
+      <div><h3>Chip</h3><ul><li><a href="../chip/">Concept</a></li><li><a href="../silicon/">Built in silicon</a></li></ul></div>
+      <div><h3>Data</h3><ul><li><a href="../stats/">Dashboard</a></li><li><a href="../model/">Accuracy</a></li></ul></div>
+      <div><h3>About</h3><ul><li><a href="../about/">The project</a></li><li><a href="../drivers/">Other ideas</a></li><li><a href="https://github.com/raghavv-711/hzn-1">Source on GitHub</a></li></ul></div>
+      <div class="small"><span>Made by Raghav Vijayapal</span><span>Flight data: OpenSky Network, adsb.lol. Aircraft performance: OpenAP. Coastlines: Natural Earth.</span></div>
+    </footer>
+  </div></section>
 </main>
 
 <script>
 const $=id=>document.getElementById(id);
-const TZ='America/Chicago';
 const fmt=(n,d=0)=>n.toLocaleString('en-US',{maximumFractionDigits:d,minimumFractionDigits:d});
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const when=(t,o)=>new Date(t*1000).toLocaleString('en-US',Object.assign({timeZone:TZ},o));
+const when=(t,o)=>new Date(t*1000).toLocaleString('en-US',o); // in the visitor's own time zone
+function age(t){ // how long ago a snapshot was taken, in plain words
+  const h=(Date.now()/1000-t)/3600;
+  return h<1.5?'about an hour ago':h<48?Math.round(h)+' hours ago':Math.round(h/24)+' days ago';
+}
 const NS='http://www.w3.org/2000/svg';
 const el=(tag,a,p)=>{const e=document.createElementNS(NS,tag);for(const k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e;};
 const CO2=3.16, CO2_WTW=3.84; // kg CO2 per kg fuel: burned; burned plus making the fuel
@@ -232,7 +232,7 @@ let S=null;
 const REDUCE=matchMedia('(prefers-reduced-motion: reduce)').matches;
 let settled=false; // charts animate in on the first render only
 function spark(vals){ // a tiny trend line for a headline tile (needs at least two hours)
-  if(vals.length<2)return '<div class="spark empty">trend appears as hours are recorded</div>';
+  if(vals.length<2)return '';
   const W=120,H=26,lo=Math.min(...vals),hi=Math.max(...vals),r=hi-lo||1;
   const pts=vals.map((v,i)=>[(i/(vals.length-1))*W,H-2-(v-lo)/r*(H-4)]);
   const d=pts.map((p,i)=>(i?'L':'M')+p[0].toFixed(1)+' '+p[1].toFixed(1)).join(' ');
@@ -253,29 +253,29 @@ function bars(target,rows,opts){ // rows: [label, sublabel, value, valueText]
 
 function line(target,pts,unit,digits){ // a single-series line with a hover crosshair
   const wrap=$(target);wrap.innerHTML='';
-  if(pts.length<2){wrap.innerHTML='<p class="empty">'+(pts.length?'One hour recorded so far: <b class="num">'+fmt(pts[0][1],digits)+'</b>'+unit+' at '+when(pts[0][0],{hour:'numeric',minute:'2-digit',timeZoneName:'short'})+'. This chart fills in as each hourly recording arrives.':'No recordings yet.')+'</p>';return;}
-  const W=Math.max(280,wrap.clientWidth),H=200,M={l:46,r:12,t:12,b:26};
+  if(pts.length<2){wrap.innerHTML='<p class="empty">'+(pts.length?'One snapshot recorded so far: <b>'+fmt(pts[0][1],digits)+'</b>'+unit+' on '+when(pts[0][0],{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})+'. This chart fills in as each snapshot arrives.':'No snapshots yet.')+'</p>';return;}
+  const W=Math.max(280,wrap.clientWidth),H=220,M={l:52,r:12,t:12,b:30};
   const t0=pts[0][0],t1=pts[pts.length-1][0],vs=pts.map(p=>p[1]);let lo=Math.min(...vs),hi=Math.max(...vs);
   const pad=(hi-lo)*.15||hi*.1||1;lo=Math.max(0,lo-pad);hi=hi+pad;
   const sx=t=>M.l+(t-t0)/(t1-t0||1)*(W-M.l-M.r),sy=v=>H-M.b-(v-lo)/(hi-lo)*(H-M.t-M.b);
   const svg=el('svg',{viewBox:'0 0 '+W+' '+H,role:'img','aria-label':'Line chart'},wrap);
   const step=Math.pow(10,Math.floor(Math.log10((hi-lo)/3))),nice=[1,2,5,10].map(k=>k*step).find(s=>(hi-lo)/s<=5)||step*10;
   for(let v=Math.ceil(lo/nice)*nice;v<=hi;v+=nice){el('line',{class:'gridline',x1:M.l,x2:W-M.r,y1:sy(v),y2:sy(v)},svg);el('text',{x:M.l-6,y:sy(v)+4,'text-anchor':'end'},svg).textContent=fmt(v,digits>0&&nice<1?1:0);}
-  const hrs=(t1-t0)/3600,tstep=hrs>12?6:hrs>5?3:1;
-  for(let t=Math.ceil(t0/(tstep*3600))*tstep*3600;t<=t1;t+=tstep*3600)el('text',{x:sx(t),y:H-8,'text-anchor':'middle'},svg).textContent=when(t,{hour:'numeric'});
+  const hrs=(t1-t0)/3600,tstep=hrs>240?72:hrs>96?48:hrs>36?24:hrs>12?6:hrs>5?3:1; // snapshots can be many hours apart, so label days once they span more than a day and a half
+  for(let t=Math.ceil(t0/(tstep*3600))*tstep*3600;t<=t1;t+=tstep*3600)el('text',{x:sx(t),y:H-8,'text-anchor':'middle'},svg).textContent=when(t,tstep>=24?{month:'short',day:'numeric'}:{hour:'numeric'});
   el('line',{class:'axis',x1:M.l,x2:W-M.r,y1:H-M.b,y2:H-M.b},svg);
   const d=pts.map((p,i)=>(i?'L':'M')+sx(p[0]).toFixed(1)+' '+sy(p[1]).toFixed(1)).join(' ');
   el('path',{class:'ar',d:d+' L'+sx(t1)+' '+(H-M.b)+' L'+sx(t0)+' '+(H-M.b)+' Z',fill:'var(--accent-soft)',stroke:'none'},svg);
   const ln=el('path',{class:'ln',d,fill:'none',stroke:'var(--accent)','stroke-width':2,'stroke-linejoin':'round','stroke-linecap':'round'},svg);
   ln.style.setProperty('--len',Math.ceil(ln.getTotalLength()));
-  const last=pts[pts.length-1];el('circle',{cx:sx(last[0]),cy:sy(last[1]),r:4,fill:'var(--accent)',stroke:'var(--surface)','stroke-width':2},svg);
-  const cross=el('line',{class:'axis',y1:M.t,y2:H-M.b,visibility:'hidden'},svg),dot=el('circle',{r:4,fill:'var(--accent)',stroke:'var(--surface)','stroke-width':2,visibility:'hidden'},svg);
+  const last=pts[pts.length-1];el('circle',{cx:sx(last[0]),cy:sy(last[1]),r:4,fill:'var(--accent)',stroke:'var(--bg)','stroke-width':2},svg);
+  const cross=el('line',{class:'axis',y1:M.t,y2:H-M.b,visibility:'hidden'},svg),dot=el('circle',{r:4,fill:'var(--accent)',stroke:'var(--bg)','stroke-width':2,visibility:'hidden'},svg);
   const tip=document.createElement('div');tip.className='tip';tip.hidden=true;wrap.appendChild(tip);
   const show=x=>{const r=svg.getBoundingClientRect(),k=W/r.width,t=t0+((x-r.left)*k-M.l)/(W-M.l-M.r)*(t1-t0);
     let best=pts[0];for(const p of pts)if(Math.abs(p[0]-t)<Math.abs(best[0]-t))best=p;
     const X=sx(best[0]),Y=sy(best[1]);cross.setAttribute('x1',X);cross.setAttribute('x2',X);cross.setAttribute('visibility','visible');
     dot.setAttribute('cx',X);dot.setAttribute('cy',Y);dot.setAttribute('visibility','visible');
-    tip.innerHTML='<b class="num">'+fmt(best[1],digits)+'</b>'+unit+'<br><span class="muted">'+when(best[0],{weekday:'short',hour:'numeric',minute:'2-digit',timeZoneName:'short'})+'</span>';
+    tip.innerHTML='<b>'+fmt(best[1],digits)+'</b>'+unit+'<br><span class="muted">'+when(best[0],{weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})+'</span>';
     tip.hidden=false;const px=X/k;tip.style.left=Math.min(Math.max(0,px-tip.offsetWidth/2),r.width-tip.offsetWidth)+'px';tip.style.top=Math.max(0,Y/k-tip.offsetHeight-12)+'px';};
   svg.addEventListener('pointermove',e=>show(e.clientX));svg.addEventListener('pointerdown',e=>show(e.clientX));
   svg.addEventListener('pointerleave',()=>{tip.hidden=true;cross.setAttribute('visibility','hidden');dot.setAttribute('visibility','hidden');});
@@ -310,15 +310,15 @@ function scenarios(){
 
 function render(){
   const co2=S.burn*CO2/1000;
-  $('lede').innerHTML='Every flight the network can see, run through a fuel model of its exact aircraft type. Recorded <strong>'+
-    when(S.t,{weekday:'long',hour:'numeric',minute:'2-digit',timeZoneName:'short'})+'</strong>; updated every hour.'+
-    ((Date.now()/1000-S.t)/3600>2.5?' <strong style="color:var(--warn)">The hourly update is running late: these numbers are '+Math.round((Date.now()/1000-S.t)/3600)+' hours old.</strong>':'');
+  // say when the snapshot was taken and how old it is; anything over a day old is flagged
+  $('lede').innerHTML='Recorded <strong>'+when(S.t,{weekday:'long',month:'long',day:'numeric',hour:'numeric',minute:'2-digit',timeZoneName:'short'})+'</strong>, '+
+    ((Date.now()/1000-S.t)/3600>24?'<strong class="late">'+age(S.t)+'</strong>. The refresh is running behind, so these numbers are older than usual.':age(S.t)+'. A new snapshot usually arrives about twice a day.');
   const hist=S.history.length?S.history:[[S.t,S.n,S.burn,S.modelled]];
   // headline tiles: the number counts up the first time, with a small line of its last 24 hours underneath
   const T=[[S.n,'','Planes in the air',h=>h[1]],[S.burn/1000,'t','Jet fuel burned per hour (modelled flights)',h=>h[2]/1000],
     [co2,'t','CO₂ released per hour',h=>h[2]*CO2/1000],[S.modelled/S.n*100,'%','Flights modelled by exact aircraft type',h=>h[3]&&h[1]?h[3]/h[1]*100:null]];
   $('tiles').innerHTML=T.map(([v,u,k,fn],i)=>{const series=hist.map(fn).filter(x=>x!=null&&isFinite(x));
-    return '<div class="tile"><div class="v"><span class="cnt" data-v="'+v+'">'+fmt(v)+'</span>'+(u?'<small>'+u+'</small>':'')+'</div>'+spark(series)+'<div class="k">'+k+'</div></div>';}).join('');
+    return '<div><div class="v"><span class="cnt" data-v="'+v+'">'+fmt(v)+'</span>'+(u?'<small>'+u+'</small>':'')+'</div>'+spark(series)+'<div class="k">'+k+'</div></div>';}).join('');
   if(!settled&&!REDUCE)countUp();
   line('cPlanes',hist.map(h=>[h[0],h[1]]),' planes',0);
   line('cBurn',hist.map(h=>[h[0],h[2]/1000]),' t of fuel an hour',0);

@@ -2,9 +2,11 @@
 
     python3 site-src/build_site.py [path/to/fh-data.json]
 
-Pages: docs/globe (Fuel Horizon snapshot), docs/chip (Inside HZN-1 explorer), docs/model (fuel model check),
-docs/stats (hourly fuel & CO2 dashboard), docs/silicon (the real CRC-24 checker layout;
-its images live in docs/silicon and come from the hzn-1-silicon repo's GDS action).
+Pages: docs/globe (Fuel Horizon snapshot), docs/chip (the HZN-1 concept explorer), docs/model (fuel model check),
+docs/stats (fuel & CO2 dashboard), docs/silicon (the real CRC-24 checker layout; its images live in docs/silicon and
+come from the hzn-1-silicon repo's GDS action), docs/about (the project) and docs/drivers (another idea).
+Every page but the globe and the chip explorer also loads assets/pages.css and gets the shared header and footer
+below (__TOP__, __FOOT__ and __ARROW__ in the page sources).
 The landing page (docs/index.html) and docs/assets are edited directly.
 Passing a fresh fh-data.json (from the snapshot bundler) also refreshes the globe's recorded flights.
 """
@@ -17,11 +19,12 @@ DOCS = SRC.parent / "docs"
 HEAD = ('<!doctype html>\n<html lang="en">\n<meta charset="utf-8">\n'
         '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">\n'
         '<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">\n'
-        + ''.join(f'<script src="../assets/{n}.js?v=__V_{n}__" defer></script>\n' for n in ("analytics", "sitenav", "tour", "fx"))
+        + '<link rel="stylesheet" href="../assets/site.css?v=__V_site.css__">\n'
+        + ''.join(f'<script src="../assets/{n}.js?v=__V_{n}__" defer></script>\n' for n in ("analytics", "sitenav", "motion"))
         + '<style>@view-transition{navigation:auto}::view-transition-old(root),::view-transition-new(root){animation-duration:.32s}</style>\n'
         + ''.join(f'<meta {k}="{n}" content="{v}">\n' for k, n, v in [
             ("property", "og:image:width", "1200"), ("property", "og:image:height", "630"),
-            ("property", "og:site_name", "HZN-1"), ("name", "twitter:card", "summary_large_image")]))
+            ("property", "og:site_name", "Fuel Horizon"), ("name", "twitter:card", "summary_large_image")]))
 LINKS = {  # the published artifact links become relative links inside the site
     "https://claude.ai/artifact/BPyUVxays1xfAfQw4hxFaD": "../globe/",
     "https://claude.ai/artifact/QikibNNyAbzssymtuLyMsT": "../model/",
@@ -46,36 +49,61 @@ def rep(s, a, b):
 
 SITE = "https://hzn1.com/"
 DESCRIPTIONS = {  # what search engines and link previews show for each page
-    "globe": "Every flight in the air on a 3D globe, refreshed hourly, with an estimate of the fuel each plane has left, "
+    "globe": "Every flight in the air on a 3D globe, at the latest snapshot, with an estimate of the fuel each plane has left, "
              "its electric twin, airport boards and a 24-hour replay.",
-    "chip": "Explore HZN-1 in 3D: the layers of a concept chip that decodes aircraft broadcasts, and one real message "
-            "followed through it step by step.",
+    "chip": "Explore HZN-1 in 3D: a design concept for a chip that decodes aircraft broadcasts, with its layers, its "
+            "floorplan and one real message followed through it step by step.",
     "model": "How accurate Fuel Horizon's fuel estimates are: a per-aircraft model checked against 126 published "
              "fuel-burn figures, within about 5% on figures it never saw.",
     "silicon": "One block of HZN-1 built as a real SkyWater SKY130 chip layout: a Mode S CRC-24 checker tested on "
                "real ADS-B messages, which you can run in your browser.",
-    "drivers": "A concept for ride-hail drivers: estimate fuel left from trips, predict the next fill-up and steer it "
+    "drivers": "An idea for ride-hail drivers: estimate fuel left from trips, predict the next fill-up and steer it "
                "to a partner station that pays for the visit. Watch a simulated shift and the economics.",
-    "stats": "How much jet fuel is burning in the sky right now, which airlines and aircraft burn it, the last 24 "
-             "hours, and what SAF, batteries, hybrids or hydrogen could save. Updated every hour.",
+    "stats": "How much jet fuel the airliners in the sky were burning at the latest snapshot, which airlines and "
+             "aircraft burn it, and what SAF, batteries, hybrids or hydrogen could save.",
+    "about": "What Fuel Horizon is: a globe of every airliner with an estimate of the fuel it has left, which parts "
+             "run today, which part is built as a real chip layout, which are concepts, and who made it.",
 }
 
 
-SHARED = ("analytics", "sitenav", "tour", "fx")  # scripts every page loads
+# ---------- the header and footer shared by the pages that load assets/pages.css ----------
+PAGES_CSS = ("silicon", "stats", "model", "drivers", "about")
+TOP = ('<header class="top"><a class="mark" href="../">Fuel Horizon</a></header>\n'
+       '<div data-sitenav data-page="{page}"></div>')
+ARROW = ('<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" '
+         'stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>')
+FOOT = """<footer class="foot">
+      <div><a class="mark" href="../">Fuel Horizon</a><p>A globe of every airliner with the fuel it has left, and HZN-1, a concept chip with one block built for real.</p></div>
+      <div><h3>Globe</h3><ul><li><a href="../globe/">Every flight</a></li></ul></div>
+      <div><h3>Chip</h3><ul><li><a href="../chip/">Concept</a></li><li><a href="../silicon/">Built in silicon</a></li></ul></div>
+      <div><h3>Data</h3><ul><li><a href="../stats/">Dashboard</a></li><li><a href="../model/">Accuracy</a></li></ul></div>
+      <div><h3>About</h3><ul><li><a href="../about/">The project</a></li><li><a href="../drivers/">Other ideas</a></li><li><a href="https://github.com/raghavv-711/hzn-1">Source on GitHub</a></li></ul></div>
+      <div class="small"><span>Made by Raghav Vijayapal</span><span>Flight data: OpenSky Network, adsb.lol. Aircraft performance: OpenAP. Coastlines: Natural Earth.</span></div>
+    </footer>"""
+
+
+SHARED = ("analytics", "sitenav", "motion")  # scripts every page loads (and assets/site.css, the shared palette and type)
 
 
 def versioned(text):
     """Stamp the shared scripts' links with a hash of their contents, so browsers fetch them again only when they change."""
     for n in SHARED:
         text = text.replace(f"__V_{n}__", version(DOCS / "assets" / f"{n}.js"))
-    return text
+    return text.replace("__V_site.css__", version(DOCS / "assets" / "site.css"))
+
+
+def chrome(name, html):
+    """Fill in the shared header, footer and arrow icon."""
+    return html.replace("__TOP__", TOP.format(page=name)).replace("__FOOT__", FOOT).replace("__ARROW__", ARROW)
 
 
 def stamp_landing():
     p = DOCS / "index.html"; s = p.read_text()
-    s = re.sub(r'assets/live\.json(\?v=[0-9a-f]+)?', 'assets/live.json?v=' + version(DOCS / "assets" / "live.json"), s)
+    s = re.sub(r'assets/horizon\.json(\?v=[0-9a-f]+)?', 'assets/horizon.json?v=' + version(DOCS / "assets" / "horizon.json"), s)
+    s = re.sub(r'assets/horizon\.js(\?v=[0-9a-f]+)?\'', 'assets/horizon.js?v=' + version(DOCS / "assets" / "horizon.js") + "'", s)
     for n in SHARED:
         s = re.sub(rf'src="assets/{n}\.js(\?v=[0-9a-f]+)?"', f'src="assets/{n}.js?v={version(DOCS / "assets" / f"{n}.js")}"', s)
+    s = re.sub(r'href="assets/site\.css(\?v=[0-9a-f]+)?"', 'href="assets/site.css?v=' + version(DOCS / "assets" / "site.css") + '"', s)
     s = re.sub(r'(<meta property="og:image" content="[^"]*/assets/og\.jpg)(\?v=[0-9a-f]+)?"', lambda m: m.group(1) + "?v=" + version(DOCS / "assets" / "og.jpg") + '"', s)
     p.write_text(s)
 
@@ -84,7 +112,7 @@ def write(name, html):
     out = DOCS / name / "index.html"
     out.parent.mkdir(parents=True, exist_ok=True)
     d = DESCRIPTIONS[name].replace('"', "&quot;")
-    img = {"globe": "og-globe.jpg", "stats": "og-stats.jpg", "silicon": "og-silicon.jpg", "drivers": "og-drivers.jpg"}.get(name, "og.jpg")  # share image for this page
+    img = {"globe": "og-globe.jpg", "stats": "og-stats.jpg", "model": "og-model.jpg", "chip": "og-chip.jpg", "silicon": "og-silicon.jpg", "drivers": "og-drivers.jpg"}.get(name, "og.jpg")  # share image for this page
     img += "?v=" + version(DOCS / "assets" / img.split("?")[0])  # so link previews pick up a changed image
     page = (f'<meta property="og:image" content="{SITE}assets/{img}">\n'
             f'<meta name="description" content="{d}">\n<meta property="og:description" content="{d}">\n'
@@ -92,50 +120,44 @@ def write(name, html):
     t = re.search(r"<title>(.*?)</title>", html)
     if t:
         page += f'<meta property="og:title" content="{t.group(1)}">\n'
-    out.write_text(versioned(HEAD) + page + localize(html))
+    head = versioned(HEAD)
+    if name in PAGES_CSS:
+        css = '<link rel="stylesheet" href="../assets/pages.css?v=' + version(DOCS / "assets" / "pages.css") + '">\n'
+        head = head.replace('<script src="../assets/analytics.js', css + '<script src="../assets/analytics.js', 1)
+    out.write_text(head + page + localize(chrome(name, html)))
     print(f"{out.relative_to(DOCS.parent)}  {out.stat().st_size / 1e3:.0f} kB")
 
 
-# ---------- assets/live.json: the home page's live numbers and its decoder feed ----------
-ADSB_CHARS = "#ABCDEFGHIJKLMNOPQRSTUVWXYZ##### ###############0123456789######"
+# ---------- assets/horizon.json: every flight for the home page's globe ----------
+WIDEBODY = ("A33", "A34", "A35", "A38", "B74", "B76", "B77", "B78")
 
 
-def adsb_ident(icao, callsign):
-    """A Mode S extended squitter (DF17) identification message for this aircraft, with its real 24-bit check code.
-    Same encoding the plane broadcasts, so it passes the same check as the HZN-1 silicon block."""
-    cs = (callsign.upper() + " " * 8)[:8]
-    if any(c not in ADSB_CHARS or c == "#" for c in cs):
-        return None
-    me = 4 << 51  # type code 4: aircraft identification
-    for i, c in enumerate(cs):
-        me |= ADSB_CHARS.index(c) << (42 - 6 * i)
-    data = (((17 << 3) | 5) << 24 | int(icao, 16)) << 56 | me
-    rem = 0
-    for i in range(88):
-        b = (data >> (87 - i)) & 1
-        fb = ((rem >> 23) & 1) ^ b
-        rem = ((rem << 1) & 0xFFFFFF) ^ (0xFFF409 if fb else 0)
-    return f"{data:022X}{rem:06X}"
-
-
-def write_live():
-    st = json.loads((DOCS / "stats" / "stats.json").read_text())
+def write_horizon():
+    """Each flight's position, heading and fuel left, plus what the hover label needs, and one featured long-haul flight."""
     src = (DOCS / "globe" / "data.js").read_text()
     d = json.loads(src[src.index("=") + 1:src.rstrip().rindex("}") + 1])
-    ap, msgs = d["ap"], []
-    rows = [r for r in d["p"] if re.fullmatch(r"[A-Z]{3}\d{1,4}[A-Z]?", r[1] or "") and r[5] and r[5] > 15000 and r[11] in ap and r[12] in ap]
-    rows.sort(key=lambda r: hashlib.md5((r[0] + str(st["t"])).encode()).hexdigest())  # a different mix each hour
-    for r in rows:
-        f = fuel_frac(r, ap)
-        m = adsb_ident(r[0], r[1])
-        if f < 0 or not m:
+    ap, al = d["ap"], d.get("airlines") or {}
+    pts, meta, cities, airlines, feat = [], [], {}, {}, []
+    for r in d["p"]:
+        if r[3] is None or r[4] is None:
             continue
-        msgs.append({"m": m, "cs": r[1], "o": ap[r[11]][0], "d": ap[r[12]][0], "alt": int(round(r[5], -2)), "f": int(round(f * 100))})
-        if len(msgs) >= 48:
-            break
-    hist = [h[:3] for h in st.get("history", [])][-24:]
-    out = {"t": st["t"], "n": st["n"], "burn": st["burn"], "hist": hist, "msgs": msgs}
-    (DOCS / "assets" / "live.json").write_text(json.dumps(out, separators=(",", ":")))
+        f = fuel_frac(r, ap)
+        o, de = (ap[r[11]][0] if r[11] in ap else ""), (ap[r[12]][0] if r[12] in ap else "")
+        cs = (r[1] or "").strip()
+        i = len(meta)
+        pts += [round(r[3], 2), round(r[4], 2), f, round(r[7] or 0)]
+        meta.append([cs, o, de, r[2] or ""])
+        for code, key in ((o, r[11]), (de, r[12])):
+            if code:
+                cities[code] = ap[key][1]
+        if cs[:3] in al:
+            airlines[cs[:3]] = al[cs[:3]][0]
+        # a flight worth pointing at: a long-haul airliner partway through a known route, in the part of the globe shown first
+        if o and de and cs[:3] in al and (r[2] or "").startswith(WIDEBODY) and .35 <= f <= .65 and 25 <= r[3] <= 58 and -40 <= r[4] <= 60:
+            feat.append((-hav(ap[r[11]][2], ap[r[11]][3], ap[r[12]][2], ap[r[12]][3]), i))
+    feat.sort()
+    out = {"t": d["t"], "n": len(meta), "pts": pts, "meta": meta, "cities": cities, "airlines": airlines, "feat": [i for _, i in feat[:12]]}
+    (DOCS / "assets" / "horizon.json").write_text(json.dumps(out, separators=(",", ":"), ensure_ascii=False))
 
 
 def hav(a, b, c, d):
@@ -238,13 +260,10 @@ def build(data_json=None):
     g = rep(g, "earthMats[i].uniforms.map.value=tex;earthMats[i].uniforms.hasMap.value=1;};img.src=src;});",
             "const old=earthMats[i].uniforms.map.value;earthMats[i].uniforms.map.value=tex;earthMats[i].uniforms.hasMap.value=1;if(old&&old.dispose)old.dispose();finish();};img.src=src;});")
     g = rep(g, "replay.json?v=__RV__", f"replay.json?v={version(DOCS / 'globe' / 'replay.json')}")
-    g = re.sub(r'<div class="brand">(.*?)</div>', r'<a class="brand" href="../" style="pointer-events:auto;color:inherit;text-decoration:none" aria-label="HZN-1 home">\1</a>', g, count=1)
+    g = re.sub(r'<div class="brand">(.*?)</div>', r'<a class="brand" href="../" style="pointer-events:auto;color:inherit;text-decoration:none" aria-label="Fuel Horizon home">\1</a>', g, count=1)
     write("globe", g)
 
     c = (SRC / "chip.html").read_text()
-    c = rep(c, '<header class="top">\n  <div class="brand">', '<header class="top">\n  <a class="brand" href="../" style="color:inherit;text-decoration:none" aria-label="HZN-1 home">')
-    c = rep(c, '<div><h1>Inside HZN-1</h1><p>A look inside the chip behind Fuel Horizon</p></div>\n  </div>',
-            '<div><h1>Inside HZN-1</h1><p>A look inside the chip behind Fuel Horizon</p></div>\n  </a>')
     write("chip", c)
 
     st = (SRC / "stats.html").read_text()
@@ -252,12 +271,12 @@ def build(data_json=None):
 
     m = (SRC / "model.html").read_text()
     m = rep(m, "__DATA__", (SRC / "model-data.json").read_text().replace("</", "<\\/"))
-    m = rep(m, '<div class="eyebrow"><b>Fuel Horizon</b>', '<div class="eyebrow"><a href="../" style="text-decoration:none"><b>HZN-1</b></a><span>·</span><a href="../globe/" style="text-decoration:none"><b>Fuel Horizon</b></a>')
     write("model", m)
 
     write("silicon", (SRC / "silicon.html").read_text())
     write("drivers", (SRC / "drivers.html").read_text())
-    write_live()
+    write("about", (SRC / "about.html").read_text())
+    write_horizon()
     stamp_landing()
 
 
