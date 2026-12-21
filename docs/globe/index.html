@@ -23,7 +23,8 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&display=swap">
 <style>
-/* Layout: the globe fills the screen; one top bar, one flight card, one key, one bottom control strip. Single committed dark look. */
+/* Layout: the globe fills the screen. Search is the main control, top centre. A flight card opens on the left when a plane
+   is picked, a small colour key sits bottom left, and one strip of controls runs along the bottom. */
 :root{
   --bg:#0b0d10; --surface:#111419; --raise:#161a20; --panel:#0e1115;
   --line:#262c33; --line-2:#3a434d; --line-strong:#3a434d;
@@ -34,111 +35,101 @@
   --f-sans:Figtree,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
   --f-mono:ui-monospace,"SF Mono",SFMono-Regular,Menlo,Consolas,monospace;
   color-scheme:dark;
+  --find-top:66px; --side-top:124px; --key-b:76px;
 }
+@media (min-width:1300px){:root{--find-top:10px;--side-top:66px}}
+@media (min-width:1440px){:root{--key-b:16px}}
+@media (max-width:1010px){:root{--key-b:124px}}
 *{box-sizing:border-box}
 html,body{height:100%}
 body{background:var(--bg);color:var(--text);font:14px/1.45 var(--f-sans);overflow:hidden;-webkit-font-smoothing:antialiased}
 #globe{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
 #globe:active{cursor:grabbing}
 .num{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
-.glass{background:var(--panel);border:1px solid var(--line);border-radius:14px;}
+.glass{background:var(--panel);border:1px solid var(--line);border-radius:8px}
 button{font:inherit;color:inherit}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 
-/* two rows: brand and data time beside the site tabs (docked top right by sitenav.js), then chips, search and About */
-.top{position:fixed;top:calc(12px + env(safe-area-inset-top,0px));left:16px;right:16px;display:flex;flex-wrap:wrap;align-items:center;gap:10px;pointer-events:none;z-index:20}
-.top>.brk{flex-basis:100%;height:0}
-.top>*{pointer-events:auto}
-.top>.brand,.top>.pill,.top>.about-btn,.top>#infoBtn{flex-shrink:0;white-space:nowrap}
-.top>.area{min-width:180px}
+/* top row: the site's name and the age of the data on the left; the site menu is docked top right by sitenav.js */
+.top{position:fixed;top:calc(12px + env(safe-area-inset-top,0px));left:16px;right:16px;display:flex;align-items:center;gap:10px;min-height:42px;pointer-events:none;z-index:20}
+.top>*{pointer-events:auto;flex-shrink:0;white-space:nowrap}
 .brand{font-weight:600;font-size:15px;letter-spacing:-.01em;display:flex;align-items:center;gap:8px;margin-right:4px;min-height:41px;pointer-events:none;text-shadow:0 1px 6px rgba(0,0,0,.7)}
 .brand svg{width:18px;height:18px}
-.pill{display:inline-flex;align-items:center;gap:7px;height:30px;padding:0 12px;border-radius:999px;font-size:12.5px;color:var(--muted);white-space:nowrap;flex-shrink:0}
+.pill{display:inline-flex;align-items:center;gap:7px;height:30px;padding:0 12px;font-size:12.5px;color:var(--muted);white-space:nowrap;flex-shrink:0}
 .pill i{width:7px;height:7px;border-radius:50%;background:var(--good,#4fd1c5)}
 .pill.stale i{background:var(--warn)}
 .pill.stale{color:var(--text)}
 .pill b{color:var(--text);font-weight:500}
-.area{display:inline-flex;align-items:center;gap:8px;height:34px;padding:0 4px 0 12px;border-radius:999px;font-size:13px;min-width:0;max-width:min(440px,50vw);border-color:rgba(236,238,241,.45)}
-.area>svg{width:15px;height:15px;color:var(--accent);flex-shrink:0}
+/* search, top centre (one row lower when the window is too narrow for it to sit between the name and the menu);
+   whatever it is currently showing (a question, a place) is listed straight under it */
+.finder{position:fixed;top:calc(var(--find-top) + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);width:min(480px,calc(100vw - 32px));display:flex;flex-direction:column;align-items:center;gap:8px;pointer-events:none;z-index:21}
+.finder>*{pointer-events:auto}
+.area{display:inline-flex;align-items:center;gap:8px;height:34px;padding:0 4px 0 12px;font-size:13px;min-width:0;max-width:100%;border-color:var(--line-2)}
+.area>svg{width:15px;height:15px;color:var(--muted);flex-shrink:0}
 .area-text{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .area-text b{font-weight:600}
 .area-text span{color:var(--muted)}
 .area-radius{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:12.5px;white-space:nowrap}
-.area-radius select{background:rgba(255,255,255,.06);color:var(--text);border:1px solid var(--line-2);border-radius:8px;font:12.5px var(--f-mono);padding:3px 4px}
-.spacer{flex:1}
-.search{position:relative}
-.search input{width:clamp(220px,19vw,280px);height:34px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--text);padding:0 34px 0 34px;font:13px var(--f-sans);outline:none}
-.search .q-x{all:unset;cursor:pointer;position:absolute;right:5px;top:50%;transform:translateY(-50%);width:24px;height:24px;border-radius:50%;display:grid;place-items:center;color:var(--muted)}
+.area-radius select{background:rgba(255,255,255,.06);color:var(--text);border:1px solid var(--line-2);border-radius:6px;font:12.5px var(--f-mono);padding:3px 4px}
+.search{position:relative;width:100%}
+.search input{width:100%;height:46px;border-radius:8px;border:1px solid var(--line-2);background:var(--panel);color:var(--text);padding:0 42px 0 44px;font:16px var(--f-sans);outline:none}
+.search input::placeholder{color:var(--faint)}
+.search input:focus{border-color:var(--text)}
+.search .q-x{all:unset;cursor:pointer;position:absolute;right:9px;top:50%;transform:translateY(-50%);width:28px;height:28px;border-radius:6px;display:grid;place-items:center;color:var(--muted)}
 .search .q-x:hover{color:var(--text);background:rgba(255,255,255,.08)}
 .search .q-x:focus-visible{outline:2px solid var(--accent)}
 .search .q-x svg{position:static;transform:none;width:13px;height:13px;color:currentColor}
-.search input:focus{border-color:var(--line-2)}
-.search input::placeholder{color:transparent}
-/* rotating hint: "Try: longest flight", then the next example slides up into place */
-.search .ph{position:absolute;left:34px;right:34px;top:50%;transform:translateY(-50%);height:18px;overflow:hidden;pointer-events:none;
-  font:13px/18px var(--f-sans);color:var(--muted);white-space:nowrap;display:flex;gap:5px;transition:opacity .15s}
-.search .ph b{font-weight:500;color:var(--warn)}
-.search .ph-v{display:block;color:var(--muted);transition:transform .45s cubic-bezier(.3,.7,.2,1),opacity .45s}
-.search .ph-v.out{transform:translateY(-100%);opacity:0}
-.search .ph-v.in{transform:translateY(100%);opacity:0;transition:none}
-.search input:not(:placeholder-shown)~.ph{opacity:0}
-@media (prefers-reduced-motion:reduce){.search .ph-v{transition:none}}
-.search svg{position:absolute;left:12px;top:50%;transform:translateY(-50%);width:14px;height:14px;color:var(--muted);pointer-events:none}
-.results{position:absolute;top:calc(100% + 6px);right:0;width:300px;max-width:calc(100vw - 32px);padding:4px;display:flex;flex-direction:column;z-index:3}
-.results .sec{padding:8px 10px 4px;font-size:11px;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
-.results button{all:unset;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 10px;border-radius:9px;font:13px var(--f-mono)}
+.search>svg{position:absolute;left:15px;top:50%;transform:translateY(-50%);width:17px;height:17px;color:var(--muted);pointer-events:none}
+.results{position:absolute;top:calc(100% + 6px);left:0;right:0;max-height:min(62vh,480px);overflow-y:auto;overscroll-behavior:contain;padding:4px;display:flex;flex-direction:column;z-index:3}
+.results .sec{padding:8px 10px 4px;font-size:12px;color:var(--muted)}
+.results .none{margin:0;padding:10px;font-size:13.5px;color:var(--muted)}
+.results .none b{color:var(--text);font-weight:500}
+.results button{all:unset;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 10px;border-radius:6px;font:13.5px var(--f-mono)}
 .results button span{color:var(--muted)}
-.results button .kind{font:11px var(--f-sans);color:var(--muted);border:1px solid var(--line-2);border-radius:999px;padding:1px 7px;flex-shrink:0}
+.results button .kind{font:12px var(--f-sans);color:var(--muted);flex-shrink:0}
 .results button .pl{display:flex;flex-direction:column;min-width:0;font-family:var(--f-sans)}
 .results button .pl b{font-weight:500;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.results button .pl small{font-size:11.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.results button:hover,.results button:focus-visible{background:rgba(255,255,255,.06)}
-.icon-btn{all:unset;pointer-events:auto;cursor:pointer;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;color:var(--muted);flex-shrink:0}
+.results button .pl small{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.results button:hover,.results button:focus-visible,.results button.on{background:rgba(255,255,255,.07)}
+.icon-btn{all:unset;pointer-events:auto;cursor:pointer;width:34px;height:34px;border-radius:6px;display:grid;place-items:center;color:var(--muted);flex-shrink:0}
 .icon-btn:hover{color:var(--text)}
 .icon-btn svg{width:16px;height:16px}
 
-.about-btn{display:inline-flex;align-items:center;gap:7px;height:34px;padding:0 14px 0 11px;border-radius:999px;font:500 13px var(--f-sans);color:var(--text);cursor:pointer;flex-shrink:0;pointer-events:auto}
-.about-btn svg{width:15px;height:15px;color:var(--accent)}
 #meBtn.busy svg{animation:mespin 1.2s linear infinite}
 @keyframes mespin{to{transform:rotate(360deg)}}
-.top>#meBtn{flex-shrink:0;white-space:nowrap}
-.about-btn:hover{border-color:var(--line-2)}
-.info{position:fixed;inset:0;z-index:20;display:grid;place-items:center;padding:24px 16px;background:rgba(3,6,10,.55);}
-.about{position:relative;width:min(580px,100%);max-height:100%;overflow-y:auto;overscroll-behavior:contain;padding:26px 28px;display:flex;flex-direction:column;gap:18px;font-size:14px;color:var(--muted);background:rgba(13,19,27,.94)}
-.about .kicker{font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
-.about h2{margin:2px 0 0;font-size:26px;font-weight:600;color:var(--text);letter-spacing:-.02em;text-wrap:balance}
-.about .lede{margin:0;font-size:15.5px;line-height:1.5;color:var(--text);max-width:52ch}
-.about h3{margin:0 0 10px;font-size:11.5px;font-weight:500;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
-.about ul{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:10px}
-.about li{display:flex;gap:12px;line-height:1.45}
-.about li>i{flex-shrink:0;width:26px;height:26px;border-radius:8px;display:grid;place-items:center;background:rgba(236,238,241,.1);color:var(--accent)}
-.about li>i svg{width:15px;height:15px}
-.about li b{color:var(--text);font-weight:500}
+/* "How to read the globe": opened from the ? button, never on its own */
+.info{position:fixed;inset:0;z-index:30;display:grid;place-items:center;padding:24px 16px;background:rgba(3,6,10,.6)}
+.about{position:relative;width:min(540px,100%);max-height:100%;overflow-y:auto;overscroll-behavior:contain;padding:26px 28px;display:flex;flex-direction:column;gap:16px;font-size:14.5px;color:var(--muted)}
+.about h2{margin:0;padding-right:34px;font-family:var(--f-display);font-size:28px;font-weight:400;color:var(--text);letter-spacing:-.02em}
+.about .lede{margin:0;font-size:16px;line-height:1.5;color:var(--text)}
+.about h3{margin:6px 0 0;font-size:14.5px;font-weight:600;color:var(--text)}
+.about ul{margin:0;padding:0 0 0 18px;display:flex;flex-direction:column;gap:8px}
+.about li{line-height:1.5}
+.about li b,.about .lede b{color:var(--text);font-weight:500}
 .about p{margin:0;line-height:1.5}
-.about a{color:var(--accent);text-decoration:none}
-.about a:hover{text-decoration:underline}
-.about .actions{position:sticky;bottom:-26px;margin:0 -28px -26px;padding:14px 28px 18px;display:flex;background:linear-gradient(rgba(13,19,27,0),rgba(13,19,27,.98) 40%)}
-.about .go{all:unset;cursor:pointer;padding:10px 20px;border-radius:10px;background:var(--accent);color:#0b0d10;font-weight:600;font-size:14px}
-.about .go:hover{filter:brightness(1.08)}
-.about .go:focus-visible{outline:2px solid #fff;outline-offset:2px}
-.about .x{position:absolute;top:14px;right:14px}
-.about .src,.about .feed{font-size:12px;border-top:1px solid var(--line);padding-top:14px}
-@media (max-width:760px){.about{padding:22px 18px}.about h2{font-size:22px}.about .actions{bottom:-22px;margin:0 -18px -22px;padding:14px 18px 16px}}
+.about a{color:var(--text)}
+.about .x{position:absolute;top:16px;right:16px}
+.about .src{font-size:12.5px;border-top:1px solid var(--line);padding-top:14px}
+@media (max-width:760px){.about{padding:22px 18px}.about h2{font-size:24px}}
 
-.card{position:fixed;left:16px;bottom:calc(86px + env(safe-area-inset-bottom,0px));width:340px;max-height:calc(100vh - 212px);overflow-y:auto;overscroll-behavior:contain;padding:16px 18px;display:flex;flex-direction:column;gap:14px}
+/* the flight card: what the flight is, where it is on its route and how much fuel is left; everything else is under More details */
+.card{position:fixed;left:16px;top:calc(var(--side-top) + env(safe-area-inset-top,0px));width:320px;max-height:calc(100vh - var(--side-top) - var(--key-b) - 140px);overflow-y:auto;overscroll-behavior:contain;padding:16px 18px;display:flex;flex-direction:column;gap:14px}
+.more-btn{all:unset;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:8px;border-top:1px solid var(--line);margin-bottom:-6px;padding:10px 0 4px;font-size:13px;color:var(--text)}
+.more-btn svg{width:14px;height:14px;color:var(--muted);transition:transform .2s}
+.more-btn[aria-expanded="true"] svg{transform:rotate(180deg)}
+.more-btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:4px}
+.more{display:flex;flex-direction:column;gap:14px}
 .card-head{display:flex;align-items:flex-start;gap:10px}
 .link-btn{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:8px;font-size:12.5px;color:var(--accent);padding:6px 0}
 .link-btn svg{width:14px;height:14px}
 .link-btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:4px}
-.toast{position:fixed;left:50%;top:calc(110px + env(safe-area-inset-top,0px));transform:translateX(-50%);z-index:30;padding:10px 14px;border-radius:12px;font-size:13px;max-width:calc(100vw - 32px)}
+.toast{position:fixed;left:50%;top:calc(var(--find-top) + 100px + env(safe-area-inset-top,0px));transform:translateX(-50%);z-index:30;padding:10px 14px;font-size:13.5px;max-width:calc(100vw - 32px)}
 .results small{color:var(--muted);font-weight:400;margin-left:4px}
-.area.ask{border-color:rgba(245,176,65,.5)}
-.area.ask>svg{color:var(--warn)}
 .results button.askq{font-family:var(--f-sans);align-items:flex-start}
 .results button.askq .pl b{white-space:normal}
-.results button.askq i{flex-shrink:0;width:18px;height:18px;color:var(--warn);margin-top:1px}
-.results button.ex{font-family:var(--f-sans);color:var(--text);justify-content:flex-start;gap:8px}
-.results button.ex::before{content:"✦";color:var(--warn);font-size:11px}
+.results button.askq i{flex-shrink:0;width:18px;height:18px;color:var(--muted);margin-top:1px}
+.results button.ex{font-family:var(--f-sans);color:var(--text);justify-content:flex-start;gap:10px}
+.results button.ex svg{width:15px;height:15px;color:var(--muted);flex-shrink:0}
 .card-head .cs{font-size:20px;font-weight:600;letter-spacing:-.01em;line-height:1.1}
 .card .airline{font-size:13px;margin-top:4px}
 .board{gap:10px}
@@ -155,7 +146,7 @@ button{font:inherit;color:inherit}
 .card-head .sub{color:var(--muted);font-size:12.5px;margin-top:3px}
 .card-head .icon-btn{margin:-6px -8px 0 auto;width:30px;height:30px}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
-.chip{font-size:11.5px;padding:2px 8px;border-radius:999px;border:1px solid var(--line-2);color:var(--muted)}
+.chip{font-size:11.5px;padding:2px 8px;border-radius:6px;border:1px solid var(--line-2);color:var(--muted)}
 .chip.bad{color:var(--bad);border-color:rgba(255,107,107,.45);background:rgba(255,107,107,.08)}
 .chip.warn{color:var(--warn);border-color:rgba(245,176,65,.4)}
 .route{display:flex;flex-direction:column;gap:8px}
@@ -189,29 +180,18 @@ button{font:inherit;color:inherit}
 .links a:hover{text-decoration:underline}
 .foot{font-size:12px;color:var(--muted)}
 
-.key{position:fixed;top:calc(108px + env(safe-area-inset-top,0px));right:16px;width:236px;transition:top .28s cubic-bezier(.3,.7,.2,1);overscroll-behavior:contain;padding:12px 14px;display:flex;flex-direction:column;gap:10px;font-size:12.5px}
-.key-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
-.key-head b{font-weight:600;font-size:13px}
-.key-head span{color:var(--muted);font-weight:400}
-.key-head button{all:unset;cursor:pointer;color:var(--muted);display:grid;place-items:center;width:24px;height:24px;border-radius:6px}
-.key-head button:hover{color:var(--text);background:rgba(255,255,255,.06)}
-.key-head svg{width:14px;height:14px;transition:transform .2s}
-.key[data-collapsed="true"] .key-body{display:none}
-.key[data-collapsed="true"] .key-head svg{transform:rotate(180deg)}
-.key-body{display:flex;flex-direction:column;gap:10px}
-.key-desc{margin:0;color:var(--muted);line-height:1.4}
-.key-ramp{height:8px;border-radius:4px}
-.key-ticks{display:flex;justify-content:space-between;margin-top:-4px;color:var(--muted);font:11px var(--f-mono)}
-.key-list{list-style:none;margin:0;padding:10px 0 0;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:7px}
-.key-list li{display:flex;align-items:center;gap:9px;color:var(--muted);line-height:1.3}
-.key-note{margin:0;padding-top:10px;border-top:1px solid var(--line);color:var(--muted);font-size:12px;line-height:1.4}
-.sw{width:12px;height:12px;flex-shrink:0;clip-path:polygon(50% 0,100% 100%,50% 76%,0 100%)}
-.sw.ring{clip-path:none;border:1.5px solid var(--accent);border-radius:50%}
-.sw.trail{clip-path:none;height:2px;border-radius:1px;background:linear-gradient(90deg,transparent,var(--muted))}
+/* the key: one small box, bottom left, that says what the colours mean in the current mode */
+.key{position:fixed;left:16px;bottom:calc(var(--key-b) + env(safe-area-inset-bottom,0px));width:200px;padding:10px 12px;display:flex;flex-direction:column;gap:7px;font-size:12px}
+.key b{font-weight:500;font-size:12.5px}
+.key-ramp{height:6px;border-radius:3px}
+.key-ticks{display:flex;justify-content:space-between;margin-top:-2px;color:var(--muted);font-size:11.5px}
+.key-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px}
+.key-list li{display:flex;align-items:center;gap:8px;color:var(--muted);line-height:1.3}
+.sw{width:11px;height:11px;flex-shrink:0;clip-path:polygon(50% 0,100% 100%,50% 76%,0 100%)}
 
 .bar{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);display:flex;align-items:center;gap:14px;padding:8px 10px 8px 8px;width:max-content;max-width:calc(100vw - 32px);flex-wrap:wrap;justify-content:center}
-.seg{display:flex;background:rgba(255,255,255,.05);border-radius:10px;padding:3px}
-.seg button{all:unset;cursor:pointer;padding:6px 12px;border-radius:8px;font-size:13px;color:var(--muted);white-space:nowrap}
+.seg{display:flex;background:rgba(255,255,255,.05);border-radius:8px;padding:3px}
+.seg button{all:unset;cursor:pointer;padding:6px 12px;border-radius:6px;font-size:13px;color:var(--muted);white-space:nowrap}
 .seg button[aria-pressed="true"]{background:rgba(255,255,255,.1);color:var(--text)}
 .slider{display:flex;align-items:center;gap:10px;font-size:12.5px;color:var(--muted)}
 .slider output{font:500 13px var(--f-mono);color:var(--text);min-width:8.5ch}
@@ -233,16 +213,17 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border:0;border-radiu
 body.replaying #card,body.replaying #tip{display:none!important}
 .summary b{color:var(--text);font-weight:500}
 
-.zoom{position:fixed;right:16px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:2px;padding:4px;border-radius:12px}
-.zoom button{all:unset;cursor:pointer;width:32px;height:32px;display:grid;place-items:center;border-radius:8px}
+/* one stack on the right edge: planes over me, zoom in and out, and how to read the globe */
+.zoom{position:fixed;right:16px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:2px;padding:4px}
+.zoom button{all:unset;cursor:pointer;width:36px;height:36px;display:grid;place-items:center;border-radius:6px;color:var(--text)}
 .zoom button:hover{background:rgba(255,255,255,.08)}
-.zoom svg{width:16px;height:16px}
-#attrib{position:fixed;right:16px;bottom:calc(18px + env(safe-area-inset-bottom,0px));display:flex;align-items:center;gap:10px;color:var(--muted);text-shadow:0 1px 3px rgba(0,0,0,.8);z-index:4}
-#attrib .made{font-size:13.5px;font-weight:500;color:var(--text);letter-spacing:-.005em}
-#attrib .cred-btn{all:unset;cursor:pointer;font-size:11.5px;color:var(--muted);padding:4px 10px;border-radius:999px;border:1px solid var(--line);background:var(--panel);text-shadow:none}
+.zoom svg{width:17px;height:17px}
+.zoom .sep{height:1px;margin:2px 6px;background:var(--line)}
+#attrib{position:fixed;right:16px;bottom:calc(18px + env(safe-area-inset-bottom,0px));z-index:4}
+#attrib .cred-btn{all:unset;cursor:pointer;font-size:12px;color:var(--muted);padding:5px 10px;border-radius:6px;border:1px solid var(--line);background:var(--panel)}
 #attrib .cred-btn:hover,#attrib .cred-btn[aria-expanded="true"]{color:var(--text)}
 #attrib .cred-btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-#attrib .cred-pop{position:absolute;right:0;bottom:calc(100% + 8px);width:min(300px,calc(100vw - 32px));padding:12px 14px;font-size:12px;line-height:1.45;text-align:left;text-shadow:none;display:flex;flex-direction:column;gap:6px}
+#attrib .cred-pop{position:absolute;right:0;bottom:calc(100% + 8px);width:min(300px,calc(100vw - 32px));padding:12px 14px;font-size:12.5px;line-height:1.45;color:var(--muted);display:flex;flex-direction:column;gap:6px}
 #attrib .cred-pop b{color:var(--text);font-weight:600;font-size:12.5px}
 #attrib .cred-pop p{margin:0}
 
@@ -257,103 +238,93 @@ body.replaying #card,body.replaying #tip{display:none!important}
 #tip{position:fixed;pointer-events:none;padding:6px 10px;border-radius:9px;font:12px var(--f-mono);white-space:nowrap;transform:translate(14px,-50%);z-index:5}
 #tip span{color:var(--muted)}
 
-#attrib a{color:inherit;pointer-events:auto;text-decoration:underline;text-decoration-color:rgba(255,255,255,.3);text-underline-offset:2px}
+#attrib a{color:inherit;text-decoration:underline;text-decoration-color:rgba(255,255,255,.3)}
 @media (max-width:1320px){#attrib{bottom:calc(76px + env(safe-area-inset-bottom,0px))}}
 @media (max-width:760px){
-  .brand span{display:none}
-  .top{top:calc(61px + env(safe-area-inset-top,0px))}
-  .top>.brk{display:none}
-  .toast{top:calc(150px + env(safe-area-inset-top,0px))}
-  .area{max-width:none;flex:1 1 100%}
-  .spacer{display:none}
+  /* phones: data age beside the Menu button, search across the full width below, the card as a sheet above the bottom strip */
   .brand{display:none}
-  #infoBtn{margin-left:0}
-  #meBtn{margin-left:auto;padding:0 11px}
-  #meBtn span{display:none}
-  #infoBtn{font-size:0;gap:0;padding:0 10px}  /* icon only on phones; the word stays for screen readers */
-  .search{order:6;flex:1 1 100%;min-width:0}
-  .search input{width:100%}
-  .area{order:7}
-  .key{top:calc(104px + env(safe-area-inset-top,0px))}
-  body:has(#areaChip:not([hidden])) .key{top:calc(148px + env(safe-area-inset-top,0px))}
-  .card{left:16px;right:16px;width:auto;bottom:calc(132px + env(safe-area-inset-bottom,0px));max-height:45vh}
+  .pill{max-width:calc(100vw - 150px);overflow:hidden}
+  .key{width:168px;bottom:calc(132px + env(safe-area-inset-bottom,0px))}
+  .card{left:16px;right:16px;width:auto;top:auto;bottom:calc(132px + env(safe-area-inset-bottom,0px));max-height:min(56vh,calc(100vh - 330px));padding:14px 16px;gap:10px}
+  .card .metric{padding-top:10px;gap:6px}
+  .card .metric .big{font-size:24px}
   .bar{left:16px;right:16px;transform:none;width:auto;max-width:none;gap:10px}
   .summary{white-space:normal;text-align:center}
-  .key{width:auto;max-width:calc(100vw - 32px)}
-  .zoom{display:none}
-  #attrib{top:auto;bottom:calc(174px + env(safe-area-inset-bottom,0px));left:16px;right:auto}
-  #attrib .cred-pop{right:auto;left:0}
-  body.card-open #attrib{display:none}
+  .zoom{top:calc(208px + env(safe-area-inset-top,0px));transform:none}
+  #zIn,#zOut,.zoom .sep{display:none}
+  #attrib{bottom:calc(132px + env(safe-area-inset-bottom,0px))}
+  body.card-open #attrib,body.card-open .key,body.card-open .zoom{display:none}
   .replay{left:16px;right:16px;transform:none;width:auto;bottom:calc(132px + env(safe-area-inset-bottom,0px))}
-  body.replaying #attrib{display:none}
+  body.replaying #attrib,body.replaying .key{display:none}
 }
-@media (prefers-reduced-motion:reduce){.key-head svg,.key{transition:none}}
+@media (prefers-reduced-motion:reduce){.more-btn svg{transition:none}}
 [hidden]{display:none!important}
-.about h2{font-family:var(--f-display);font-weight:400}
 </style>
 
 <canvas id="globe" aria-label="Globe of aircraft in flight"></canvas>
 <div id="labels"></div>
 
 <header class="top">
-  <a class="brand" href="../" style="pointer-events:auto;color:inherit;text-decoration:none" aria-label="HZN-1 home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.8 3 2.8 15 0 18M12 3c-2.8 3-2.8 15 0 18"/></svg><span>Fuel Horizon</span></a>
+  <a class="brand" href="../" style="pointer-events:auto;color:inherit;text-decoration:none" aria-label="Fuel Horizon home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.8 3 2.8 15 0 18M12 3c-2.8 3-2.8 15 0 18"/></svg><span>Fuel Horizon</span></a>
   <div data-sitenav data-page="globe"></div>
   <div class="pill glass" id="snap" title="Real air traffic, recorded every hour."><i></i><span id="snapTxt">Snapshot</span></div>
-  <div class="brk"></div>
-  <div class="area ask glass" id="askChip" hidden>
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 3l1.9 4.6L18.5 9l-4.6 1.9L12 15.5l-1.9-4.6L5.5 9l4.6-1.4z"/><path d="M19 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/></svg>
+</header>
+
+<div class="finder">
+  <div class="search" role="search">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+    <input id="q" type="text" enterkeyhint="search" placeholder="Search a flight, city or airport" autocomplete="off" autocapitalize="off" spellcheck="false" role="combobox" aria-expanded="false" aria-controls="results" aria-autocomplete="list" aria-label="Search for a flight, city or airport, or ask a question like longest flight or A380s over Europe">
+    <button class="q-x" id="qx" type="button" aria-label="Clear search" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    <div class="results glass" id="results" role="listbox" aria-label="Suggestions" hidden></div>
+  </div>
+  <div class="area glass" id="askChip" hidden>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg>
     <span class="area-text"><b id="askText"></b> <span id="askCount"></span></span>
-    <button class="icon-btn" id="askClear" aria-label="Show all planes again"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    <button class="icon-btn" id="askClear" aria-label="Show all planes again"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
   </div>
   <div class="area glass" id="areaChip" hidden>
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>
     <span class="area-text"><b id="areaName"></b> <span id="areaKind"></span></span>
     <label class="area-radius" id="areaRadiusWrap" hidden><span>within</span>
       <select id="areaRadius" aria-label="Radius"><option value="25">25 km</option><option value="50">50 km</option><option value="100">100 km</option><option value="200">200 km</option><option value="400">400 km</option></select></label>
-    <button class="icon-btn" id="areaClear" aria-label="Show all traffic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    <button class="icon-btn" id="areaClear" aria-label="Show all traffic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
   </div>
-  <div class="spacer"></div>
-  <div class="search">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-    <input id="q" placeholder=" " autocomplete="off" spellcheck="false" aria-label="Search for a flight or place, or ask a question like longest flight or A380s over Europe">
-    <button class="q-x" id="qx" type="button" aria-label="Close search" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
-    <span class="ph" aria-hidden="true"><b>Try:</b><span class="ph-v" id="phv">longest flight</span></span>
-    <div class="results glass" id="results" hidden></div>
-  </div>
-  <button class="about-btn glass" id="meBtn" type="button" title="Show the planes over where you are"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="7.5"/></svg><span>Over me</span></button>
-  <button class="about-btn glass" id="infoBtn" aria-expanded="false" aria-controls="info"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.01"/></svg>About</button>
-</header>
+</div>
 
 <div class="info" id="info" hidden>
 <section class="about glass" role="dialog" aria-modal="true" aria-labelledby="aboutTitle">
   <button class="icon-btn x" id="aboutClose" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
-  <div><span class="kicker">About</span><h2 id="aboutTitle">Fuel Horizon</h2></div>
-  <p class="lede">Thousands of real flights, recorded at <b id="snapWhen" style="color:var(--text);font-weight:500"></b>, with an estimate of how much fuel each one has left and how far it could get on batteries instead.</p>
-  <div><h3>What you're seeing</h3><ul><li><i aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 17-7-4-7 4z"/></svg></i><span><b>Each arrow is a real plane</b>, pointing the way it's flying. Up close, they turn into airplane shapes.</span></li><li><i aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="7" cy="12" r="3"/><circle cx="17" cy="12" r="3"/></svg></i><span><b>Its color</b> shows fuel left, battery left, or height, depending on the mode you pick at the bottom. The key explains the colors.</span></li><li><i aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 18c5-1 8-6 16-12"/></svg></i><span><b>The line behind it</b> is where it actually flew over the previous two hours.</span></li></ul></div>
-  <div><h3>Try this</h3><ul><li><i aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 9l10 4-4 2-2 4z"/><path d="M5 3v3M3 5h3"/></svg></i><span><b>Click a plane</b> to see its airline, route, fuel estimate and more.</span></li><li><i aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="6"/><path d="m20 20-4-4"/></svg></i><span><b>Search or ask.</b> Type a flight number (UA123), a place, or a question like “longest flight”, “A380s over Europe” or “United flights to London”. Pick an airport to see a board of every flight heading there.</span></li><li><i aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="16" height="10" rx="2"/><path d="M22 11v2M7 10v4"/></svg></i><span><b>Switch to Electric</b> and drag the battery slider to see how many flights batteries could handle.</span></li><li><i aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M3 12h18M8 7l4-4 4 4M8 17l4 4 4-4"/></svg></i><span><b>Drag</b> to spin the globe. <b>Scroll or pinch</b> to zoom.</span></li><li><i aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></i><span><b>Replay 24h</b> plays back the last day of air traffic, one recording per hour. Watch night sweep around the world as you scrub.</span></li><li><i aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 14a5 5 0 0 0 7.07 0l3-3a5 5 0 0 0-7.07-7.07l-1 1"/><path d="M14 10a5 5 0 0 0-7.07 0l-3 3a5 5 0 0 0 7.07 7.07l1-1"/></svg></i><span><b>Share</b> what you're looking at: the address bar always links to the flight, place or replay on screen.</span></li></ul></div>
-  <div><h3>Good to know</h3><ul><li><i aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8v5l3 2"/><circle cx="12" cy="12" r="8"/></svg></i><span><b>Fuel is an estimate.</b> Planes don't broadcast it, so it's worked out from the route and a performance model of each exact aircraft type (OpenAP, from TU Delft), tuned to match 126 published fuel figures. On flights it hadn't seen, it was off by about 5% on average. It plans fuel the way airlines do, with extra for a backup airport and 30 minutes of holding, so expect a range of about ±12%. Types it doesn't know get a rougher size-class estimate. <a href="../model/" style="color:var(--accent)">See how the model was checked</a> There's also an <a href="../stats/" style="color:var(--accent)">hourly fuel &amp; CO₂ dashboard</a>.</span></li><li><i aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 3L5 14h6l-1 7 8-11h-6z"/></svg></i><span><b>“Electric” is a thought experiment:</b> each plane carries a battery weighing the same as a full tank of fuel. With today's batteries, almost no airliner could finish its trip.</span></li><li><i aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8" stroke-dasharray="3 3"/></svg></i><span><b>Empty areas usually mean no receivers nearby, not no planes.</b> Positions come from volunteers' ground stations, which each hear planes within about 400 km. There are thousands across North America and Europe but very few across Africa, much of Asia and the oceans.</span></li><li><i aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><path d="M12 7v5h4"/></svg></i><span><b>This is a snapshot.</b> Each plane keeps moving along its route for up to 30 minutes after it was recorded. The live version runs on a computer with the Fuel Horizon server.</span></li></ul></div>
-  <p>Fuel Horizon is one half of a project. The other half is <a href="../chip/">HZN-1</a>, a chip designed to pick up planes' radio signals directly.</p>
+  <h2 id="aboutTitle">How to read the globe</h2>
+  <p class="lede">Each arrow is a real plane, recorded at <b id="snapWhen"></b>. Its color is an estimate of how much fuel it has left.</p>
+  <ul>
+    <li><b>Click a plane</b> for its route and fuel estimate. The line behind it is where it flew over the previous two hours.</li>
+    <li><b>Search</b> for a flight number (UA123), a city or an airport, or ask something like “longest flight” or “A380s over Europe”. Picking an airport lists every flight heading there.</li>
+    <li><b>Electric</b> shows how far each plane would get on batteries weighing the same as its full tank of fuel. Drag the slider to try better batteries.</li>
+    <li><b>Replay 24h</b> plays back the last day of air traffic, one recording per hour.</li>
+    <li><b>To share</b> what is on screen, copy the address bar. It always links to the flight, place or replay you are looking at.</li>
+  </ul>
+  <h3>Good to know</h3>
+  <ul>
+    <li><b>Fuel is an estimate.</b> Planes don't broadcast it, so it is worked out from the route and a performance model of each aircraft type (OpenAP, from TU Delft), tuned to match 126 published fuel figures. On flights it hadn't seen, it was off by about 5% on average. Expect a range of about ±12%. <a href="../model/">See how the model was checked</a></li>
+    <li><b>Empty areas usually mean no receivers nearby, not no planes.</b> Positions come from volunteers' ground stations, which each hear planes within about 400 km. There are very few across Africa, much of Asia and the oceans.</li>
+    <li><b>This is a snapshot, not a live feed.</b> The top left corner says how old it is. Each plane keeps moving along its route for up to 30 minutes after it was recorded.</li>
+  </ul>
+  <p>Fuel Horizon runs on ground-receiver data. <a href="../chip/">HZN-1</a> is a concept for a chip that could do the same job from a single antenna.</p>
   <div class="src">Flights: OpenSky Network, adsb.lol, VRS standing data. Aircraft and airlines: ADS-B Exchange, OpenFlights. Map: NASA Visible Earth, Natural Earth; close-up imagery EOxCloudless (cloudless.eox.at) by EOX IT Services GmbH, contains modified Copernicus Sentinel data 2024.</div>
-  <div class="actions"><button class="go" id="aboutGo">Start exploring</button></div>
 </section>
 </div>
 
 <aside class="card glass" id="card" hidden aria-live="polite"></aside>
 <aside class="card glass board" id="board" hidden aria-label="Airport board"></aside>
 
-<aside class="key glass" id="key" data-collapsed="false" aria-label="Color key">
-  <div class="key-head"><b>Key <span id="keyMode">· Fuel</span></b>
-    <button id="keyToggle" aria-expanded="true" aria-controls="keyBody" aria-label="Hide key"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 15 6-6 6 6"/></svg></button></div>
-  <div class="key-body" id="keyBody"></div>
-</aside>
+<aside class="key glass" id="key" aria-label="Color key"></aside>
 
 <footer class="bar glass">
   <div class="seg" role="group" aria-label="Color planes by">
     <button id="mFuel" aria-pressed="true">Fuel</button>
     <button id="mElec" aria-pressed="false">Electric</button>
-    <button id="mAlt" aria-pressed="false">Altitude</button>
   </div>
-  <div class="seg" role="group" aria-label="Trails and replay"><button id="trailBtn" aria-pressed="true">Trails</button><button id="replayBtn" aria-pressed="false" aria-controls="replay">Replay 24h</button></div>
+  <div class="seg"><button id="replayBtn" aria-pressed="false" aria-controls="replay">Replay 24h</button></div>
   <div class="slider" id="sliderWrap" hidden>
     <label for="dens">Battery</label>
     <input id="dens" type="range" min="0" max="1000" value="318">
@@ -370,9 +341,13 @@ body.replaying #card,body.replaying #tip{display:none!important}
   </div>
   <button class="icon-btn" id="rpClose" aria-label="Back to the latest snapshot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
 </div>
-<div class="zoom glass" role="group" aria-label="Zoom">
-  <button id="zIn" aria-label="Zoom in"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
-  <button id="zOut" aria-label="Zoom out"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12h14"/></svg></button>
+<div class="zoom glass" role="group" aria-label="Map controls">
+  <button id="meBtn" type="button" title="Planes over me" aria-label="Show the planes over where you are"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="7.5"/></svg></button>
+  <div class="sep"></div>
+  <button id="zIn" title="Zoom in" aria-label="Zoom in"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+  <button id="zOut" title="Zoom out" aria-label="Zoom out"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12h14"/></svg></button>
+  <div class="sep"></div>
+  <button id="infoBtn" type="button" title="How to read the globe" aria-label="How to read the globe" aria-expanded="false" aria-controls="info"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 1 1 3.6 2.3c-.8.4-1.2 1-1.2 1.9M12 16.8v.01"/></svg></button>
 </div>
 <div id="attrib">
   <div class="cred-pop glass" id="credPop" role="dialog" aria-label="Credits" hidden>
@@ -380,8 +355,8 @@ body.replaying #card,body.replaying #tip{display:none!important}
     <p>Earth imagery: NASA Visible Earth and Black Marble.</p>
     <p>Close-up imagery: <a href="https://cloudless.eox.at" target="_blank" rel="noopener">EOxCloudless</a> by EOX IT Services GmbH (contains modified Copernicus Sentinel data 2024).</p>
     <p>Flights: OpenSky Network, adsb.lol, VRS standing data. Aircraft and airlines: ADS-B Exchange, OpenFlights. Borders: Natural Earth.</p>
+    <p>Made by Raghav Vijayapal.</p>
   </div>
-  <span class="made">Made by Raghav Vijayapal</span>
   <button class="cred-btn" id="credBtn" type="button" aria-expanded="false" aria-controls="credPop">Credits</button>
 </div>
 <div id="tip" class="glass" hidden></div>
@@ -495,8 +470,7 @@ function elecState(p,dens){const Eb=p.cap*dens*ETA;let xdead;
   if(!p.B)return {endH:Eb/FUEL_WH/p.burnEff,xdead};const fs=fuelState(p);return {batt:1-fs.used*FUEL_WH/Eb,xdead,feasible:xdead>=p.Dk};}
 
 // ---------- state ----------
-const state={mode:'fuel',dens:300,sel:null,hover:null,trails:true};
-try{state.trails=localStorage.getItem('fh-trails')!=='off';}catch(e){}
+const state={mode:'fuel',dens:300,sel:null,hover:null,more:false};
 
 // ---------- scene ----------
 const canvas=$('globe');
@@ -776,16 +750,12 @@ $('areaRadius').addEventListener('change',()=>{if(!area.circle)return;area.circl
 const C_HI=[.31,.82,.77],C_MID=[.96,.69,.25],C_LO=[1,.42,.42],C_DIM=[.66,.71,.77],C_DEAD=[.62,.27,.29];
 function ramp(t,out){t=clamp(t,0,1);let a,b,f;if(t<.5){a=C_LO;b=C_MID;f=t/.5;}else{a=C_MID;b=C_HI;f=(t-.5)/.5;}
   out[0]=a[0]+(b[0]-a[0])*f;out[1]=a[1]+(b[1]-a[1])*f;out[2]=a[2]+(b[2]-a[2])*f;return out;}
-const A_LO=[.98,.80,.08],A_MID=[.20,.83,.60],A_HI=[.38,.65,.98]; // yellow near the ground → green → blue at cruise; white is the selected flight
-function altRamp(ft,out){const t=clamp(ft/40000,0,1);let a,b,f;if(t<.5){a=A_LO;b=A_MID;f=t/.5;}else{a=A_MID;b=A_HI;f=(t-.5)/.5;}
-  out[0]=a[0]+(b[0]-a[0])*f;out[1]=a[1]+(b[1]-a[1])*f;out[2]=a[2]+(b[2]-a[2])*f;return out;}
 const rgb=c=>'rgb('+c.map(v=>Math.round(v*255)).join(',')+')';
 const rgba=(c,a)=>'rgba('+c.map(v=>Math.round(v*255)).join(',')+','+a+')';
 function recolor(){
   for(const p of planes){const i=p.idx;let s=SIZE[p.cls],c=[0,0,0];
     if(p.landed||(area.on&&!p.inA&&p!==state.sel)||(state.q&&!state.q.set.has(p)&&p!==state.sel)){aSize[i]=0;p.col=C_DIM;continue;}
-    if(state.mode==='alt')altRamp(p.alt,c);
-    else if(!p.B){c=C_DIM.map(v=>v*.65);s*=.85;}
+    if(!p.B){c=C_DIM.map(v=>v*.65);s*=.85;}
     else if(state.mode==='fuel')ramp(fuelState(p).frac,c);
     else{const e=elecState(p,state.dens);if(e.batt>0)ramp(e.batt,c);else c=C_DEAD.slice();}
     if(p===state.sel){s=1.7;c=[1,1,1];}else if(p===state.hover)s*=1.4;
@@ -847,14 +817,14 @@ function summary(){
   for(const p of planes){if(p.landed)continue;all++;if(area.on&&!p.inA)continue;if(state.q&&!state.q.set.has(p))continue;air++;burn+=p.burnEff;if(p.B){rt++;if(elecState(p,state.dens).feasible)feas++;}}
   const mins=Math.round((Date.now()-LOADED)/60000);
   const ageH=(Date.now()-SNAP)/3.6e6,stale=ageH>2.5;$('snap').classList.toggle('stale',stale);
-  $('snap').title=stale?'The hourly update is running late, so these flights are from '+Math.round(ageH)+' hours ago.':'Real air traffic, recorded every hour.';
-  $('snapTxt').innerHTML=stale?'Data from <b class="num">'+Math.round(ageH)+' h ago</b> · '+ct(SNAP):'Snapshot · <b class="num">'+ct(SNAP)+'</b>'+(mins>=1?' <span class="num">+'+Math.min(mins,30)+' min</span>':'');
+  const age=ageH<48?Math.round(ageH)+' hours':Math.round(ageH/24)+' days';
+  $('snap').title=stale?'The update is running late, so these flights are from '+age+' ago ('+$('snapWhen').textContent+').':'Real air traffic, recorded every hour.';
+  $('snapTxt').innerHTML=stale?'Data from <b>'+age+' ago</b>'+(ageH<48?' · '+ct(SNAP):''):'Snapshot · <b class="num">'+ct(SNAP)+'</b>'+(mins>=1?' <span class="num">+'+Math.min(mins,30)+' min</span>':'');
   const asked=state.q?' matching “'+esc(state.q.label)+'”':'';
   const where=asked+(!area.on||(state.q&&/(^| · )over /.test(state.q.label))?'':area.circle?' within '+fmt(area.circle.km)+' km of '+esc(area.name):' over '+esc(area.name));
   const el=$('summary');
   if(state.mode==='fuel')el.innerHTML='<b class="num">'+fmt(air)+'</b> planes'+where+' · about <b class="num">'+fmt(burn/1000,burn<1e4?1:0)+' t</b> of fuel burned per hour';
-  else if(state.mode==='elec')el.innerHTML='<b class="num">'+fmt(feas)+'</b> of '+fmt(rt)+' flights'+where+' ('+fmt(rt?feas/rt*100:0,1)+'%) could finish on batteries';
-  else el.innerHTML='<b class="num">'+fmt(air)+'</b> planes'+(where||' in the air');
+  else el.innerHTML='<b class="num">'+fmt(feas)+'</b> of '+fmt(rt)+' flights'+where+' ('+fmt(rt?feas/rt*100:0,1)+'%) could finish on batteries';
 }
 
 // ---------- flight card ----------
@@ -880,33 +850,35 @@ function cardHTML(){
       '<div class="me" style="left:'+prog*100+'%"></div></div>'+
       '<div class="eta">'+(p.landed?'Arrived':'Due in about <strong>'+dur(etaH)+'</strong> from this moment')+'</div></div>';}
   h+='<div class="metric">';
-  if(state.mode==='alt')h+='<span class="label">Height</span><div class="big">'+fmt(p.alt)+'<small>ft</small></div><div class="note"><strong class="num">'+fmt(p.gs)+' kt</strong> over the ground · '+(p.vr>300?'climbing':p.vr<-300?'descending':'level')+'</div>';
-  else if(!p.B)h+='<span class="label">'+(state.mode==='fuel'?'Fuel on board':'Electric version')+'</span><div class="note">There\'s no route on file for this flight number, so there\'s nothing to estimate from. '+
+  if(!p.B)h+='<span class="label">'+(state.mode==='fuel'?'Fuel on board':'Electric version')+'</span><div class="note">There\'s no route on file for this flight number, so there\'s nothing to estimate from. '+
       (state.mode==='fuel'?(p.fm?'It was burning about <strong class="num">'+fmt(p.burnEff)+' kg an hour</strong>.':'Planes this size typically burn <strong class="num">'+fmt(p.burn)+' kg an hour</strong>.'):'With '+fmt(state.dens)+' Wh/kg batteries it could fly about <strong class="num">'+fmt(elecState(p,state.dens).endH*60)+' min</strong>.')+'</div>';
-  else if(state.mode==='fuel'){const fs=fuelState(p);const toRes=(fs.rem-fs.reserve)/p.burnEff;
+  else if(state.mode==='fuel'){const fs=fuelState(p);
     h+='<span class="label">Estimated fuel on board</span><div class="big">'+fmt(fs.rem)+'<small>kg</small></div>'+
       '<div class="meter"><div class="fill" style="width:'+clamp(fs.tank,0,1)*100+'%;background:'+rgb(ramp(fs.frac,[0,0,0]))+'"></div><div class="tick" style="left:'+clamp(fs.reserve/p.cap,0,1)*100+'%"></div></div>'+
-      '<div class="note"><strong>'+fmt(fs.tank*100)+'%</strong> of a full tank · '+(toRes>0?'<strong>'+fmt(toRes,1)+' h</strong> before it reaches its safety reserve':'flying on its safety reserve')+'</div>'+
-      (fs.hi!==undefined?'<div class="note">Likely between <strong class="num">'+fmt(Math.round(fs.lo/100)*100)+' and '+fmt(Math.round(fs.hi/100)*100)+' kg</strong>, from a model of this exact aircraft type</div>':'<div class="note">Rough estimate for a plane of this size</div>');}
+      '<div class="note"><strong>'+fmt(fs.tank*100)+'%</strong> of a full tank, '+(fs.hi!==undefined?'likely between <strong class="num">'+fmt(Math.round(fs.lo/100)*100)+' and '+fmt(Math.round(fs.hi/100)*100)+' kg</strong>':'a rough estimate for a plane of this size')+'</div>';}
   else{const e=elecState(p,state.dens);const col=e.batt>0?rgb(ramp(e.batt,[0,0,0])):'var(--bad)';
     h+='<span class="label">Battery left with '+fmt(state.dens)+' Wh/kg cells</span><div class="big" style="color:'+col+'">'+(e.batt>0?fmt(e.batt*100):'0')+'<small>%</small></div>'+
       '<div class="meter"><div class="fill" style="width:'+clamp(e.batt,0,1)*100+'%;background:'+col+'"></div></div>'+
       '<div class="note">'+(e.feasible?'<strong>It would make it.</strong> ':'<strong>It would run out '+(e.xdead>0?'after '+fmt(e.xdead)+' km':'before reaching cruising height')+'.</strong> ')+'This trip needs batteries of at least <strong class="num">'+fmt(p.needDens)+' Wh/kg</strong>.</div>';}
   h+='</div>';
+  // everything past the route and the fuel figure stays folded away until it's asked for
+  h+='<button class="more-btn" id="moreBtn" type="button" aria-expanded="'+state.more+'"><span>'+(state.more?'Fewer details':'More details')+'</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>';
+  if(!state.more)return h;
   const ll=toLatLon(p.pos);const vr=p.vr>300?'▲ '+fmt(p.vr)+' ft/min':p.vr<-300?'▼ '+fmt(-p.vr)+' ft/min':'Level';
-  h+='<div class="sect"><h3>At this moment</h3><dl class="dl">'+row('Height',fmt(p.alt)+' ft')+row('Speed',fmt(p.gs)+' kt · '+fmt(p.gs*1.852)+' km/h')+
+  h+='<div class="more"><div class="sect" style="border-top:0;padding-top:0"><h3>At this moment</h3><dl class="dl">'+row('Height',fmt(p.alt)+' ft')+row('Speed',fmt(p.gs)+' kt · '+fmt(p.gs*1.852)+' km/h')+
     row('Climbing / descending',vr)+row('Heading',fmt(p.trk)+'°')+row('Squawk code',p.sq?esc(p.sq):'')+
     row('Position',fmt(Math.abs(ll[0]),2)+'°'+(ll[0]>=0?'N':'S')+' '+fmt(Math.abs(ll[1]),2)+'°'+(ll[1]>=0?'E':'W'))+row('Reported at',ct(p.t0))+'</dl></div>';
-  if(p.B){const fs=fuelState(p);
+  if(p.B){const fs=fuelState(p),toRes=(fs.rem-fs.reserve)/p.burnEff;
     h+='<div class="sect"><h3>Trip <span style="text-transform:none;letter-spacing:0">(estimated)</span></h3><dl class="dl">'+
       row('Distance',fmt(fs.flown)+' of '+fmt(p.Dk)+' km')+row('Fuel burned so far',fmt(fs.used)+' kg')+row('CO₂ released so far',fmt(fs.used*3.16/1000,1)+' t')+
-      row('Fuel at takeoff',fmt(p.planned)+' kg')+row('Fuel model',p.fm?esc(p.fm[8])+' · ±'+fmt(p.fm[9]*100)+'%':'Size-class average')+'</dl></div>';}
+      row('Fuel at takeoff',fmt(p.planned)+' kg')+row('Until it reaches its safety reserve',toRes>0?fmt(toRes,1)+' h':'On reserve now')+
+      row('Fuel model',p.fm?esc(p.fm[8])+' · ±'+fmt(p.fm[9]*100)+'%':'Size-class average')+'</dl></div>';}
   h+='<div class="sect"><h3>The plane</h3><dl class="dl">'+row('Model',esc(ac.model||p.type||'Unknown'))+row('Registration',esc(ac.reg||''))+row('Operator',esc(ac.operator||''))+
     row('Built',esc(ac.year||''))+row('Registered in',esc(p.country||''))+row('Plane ID',p.hex.toUpperCase())+(al&&al[1]?row('Airline country',esc(al[1])):'')+'</dl></div>';
   h+='<div class="links"><a href="https://adsb.lol/?icao='+p.hex+'" target="_blank" rel="noopener">Where is it now? (adsb.lol) ↗</a>'+
     (/^[A-Z]{3}\d/.test(p.cs)?'<a href="https://www.flightaware.com/live/flight/'+encodeURIComponent(p.cs)+'" target="_blank" rel="noopener">FlightAware ↗</a>':'')+'</div>'+
     '<button class="link-btn" id="copyLink" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M10 14a5 5 0 0 0 7.07 0l3-3a5 5 0 0 0-7.07-7.07l-1 1"/><path d="M14 10a5 5 0 0 0-7.07 0l-3 3a5 5 0 0 0 7.07 7.07l1-1"/></svg><span>Copy link to this flight</span></button>'+
-    '<div class="foot">'+(p.hist?'The bright line behind it is where it actually flew.':p.B?'The line behind it is estimated from its route.':'No route on file.')+'</div>';
+    '<div class="foot">'+(p.hist?'The bright line behind it is where it actually flew.':p.B?'The line behind it is estimated from its route.':'No route on file.')+'</div></div>';
   return h;
 }
 // ---------- airport board: every flight in the air heading to or from the chosen airport ----------
@@ -944,29 +916,29 @@ function renderBoard(){
 function renderCard(){
   renderBoard();
   document.body.classList.toggle('card-open',!!state.sel||!$('board').hidden);
-  if(!state.sel){card.hidden=true;return;}
-  const st=card.scrollTop;card.hidden=false;card.innerHTML=cardHTML();card.scrollTop=st;
-  $('closeCard').addEventListener('click',()=>select(null));
-  $('copyLink').addEventListener('click',async e=>{const p=state.sel;if(!p)return;const url=location.origin+location.pathname+'#flight/'+encodeURIComponent(p.cs||p.hex),btn=e.currentTarget;
-    try{await navigator.clipboard.writeText(url);btn.querySelector('span').textContent='Link copied';}catch(err){prompt('Copy this link',url);}
-    setTimeout(()=>{if(btn.isConnected)btn.querySelector('span').textContent='Copy link to this flight';},2000);});
+  if(!state.sel){card.hidden=true;card._html='';return;}
+  // rebuild only when something changed, and keep the keyboard's place when it does
+  const html=cardHTML();if(html===card._html&&!card.hidden)return;
+  const st=card.scrollTop,at=card.contains(document.activeElement)?document.activeElement.id:'';
+  card._html=html;card.hidden=false;card.innerHTML=html;card.scrollTop=st;if(at&&$(at))$(at).focus({preventScroll:true});
 }
+// one listener for the whole card, so a click is never lost to the once-a-second refresh
+card.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.id==='closeCard')select(null);
+  else if(b.id==='moreBtn'){state.more=!state.more;renderCard();}
+  else if(b.id==='copyLink'){const p=state.sel;if(!p)return;const url=location.origin+location.pathname+'#flight/'+encodeURIComponent(p.cs||p.hex);
+    try{await navigator.clipboard.writeText(url);toast('Link copied');}catch(err){prompt('Copy this link',url);}}
+});
 
-// ---------- key ----------
+// ---------- key: what the colours mean in the current mode ----------
 function renderKey(){
-  const grad=fn=>'linear-gradient(90deg,'+Array.from({length:24},(_,i)=>rgb(fn(i/23))).join(',')+')';
-  const fuelGrad=grad(t=>ramp(t,[0,0,0])),noRoute=[rgba(C_DIM.map(v=>v*.65),1),'No route on file, so it can\'t be estimated'];
-  const K={fuel:{name:'Fuel',desc:'Estimated fuel left, compared with what the plane took off with.',g:fuelGrad,ticks:['Reserve','Half','Full'],items:[noRoute]},
-    elec:{name:'Electric',desc:'Battery left if the plane ran on batteries weighing the same as its fuel, with '+fmt(state.dens)+' Wh/kg cells.',g:fuelGrad,ticks:['Empty','Half','Full'],items:[[rgb(C_DEAD),'Battery would already be empty'],noRoute]},
-    alt:{name:'Altitude',desc:'How high the plane is flying.',g:grad(t=>altRamp(t*40000,[0,0,0])),ticks:['0 ft','20,000','40,000+'],items:[]}}[state.mode];
-  $('keyMode').textContent='· '+K.name;
-  const li=(sw,text)=>'<li><span class="sw'+(sw.startsWith('.')?' '+sw.slice(1)+'"':'" style="background:'+sw+'"')+'></span>'+esc(text)+'</li>';
-  $('keyBody').innerHTML='<p class="key-desc">'+esc(K.desc)+'</p><div class="key-ramp" style="background:'+K.g+'"></div><div class="key-ticks">'+K.ticks.map(t=>'<span>'+t+'</span>').join('')+'</div>'+
-    '<ul class="key-list">'+K.items.map(i=>li(i[0],i[1])).join('')+li('#ffffff','Selected flight')+li('.trail','Where it flew in the last 2 hours')+li('.ring','Area you picked')+'</ul>'+
-    '<p class="key-note">Few planes over Africa or the oceans? That usually means no receivers nearby, not no flights.</p>';
+  const grad='linear-gradient(90deg,'+Array.from({length:24},(_,i)=>rgb(ramp(i/23,[0,0,0]))).join(',')+')';
+  const none=[rgba(C_DIM.map(v=>v*.65),1),'No route on file'];
+  const K=state.mode==='elec'?{name:'Battery left',ticks:['Empty','Half','Full'],items:[[rgb(C_DEAD),'Battery already empty'],none]}
+    :{name:'Fuel left',ticks:['Reserve','Half','Full'],items:[none]};
+  $('key').innerHTML='<b>'+K.name+'</b><div class="key-ramp" style="background:'+grad+'"></div><div class="key-ticks">'+K.ticks.map(t=>'<span>'+t+'</span>').join('')+'</div>'+
+    '<ul class="key-list">'+K.items.map(i=>'<li><span class="sw" style="background:'+i[0]+'"></span>'+esc(i[1])+'</li>').join('')+'</ul>';
 }
-$('keyToggle').addEventListener('click',()=>{const k=$('key'),open=k.dataset.collapsed==='true';k.dataset.collapsed=String(!open);$('keyToggle').setAttribute('aria-expanded',String(open));$('keyToggle').setAttribute('aria-label',open?'Hide key':'Show key');});
-if(innerWidth<=760){$('key').dataset.collapsed='true';$('keyToggle').setAttribute('aria-expanded','false');$('keyToggle').setAttribute('aria-label','Show key');}
 
 // ---------- interaction ----------
 const fitScale=()=>{const a=innerWidth/innerHeight;return a<1.1?Math.min(2.3,1.05/a):1;};
@@ -979,7 +951,7 @@ function toast(msg){const t=$('toast');t.textContent=msg;t.hidden=false;clearTim
 function applyHash(){
   const h=decodeURIComponent(location.hash.slice(1));
   if(h.startsWith('flight/')){const id=h.slice(7),p=findFlights(id,1)[0];
-    if(p){if(typeof RP!=='undefined'&&RP.on)closeReplay();select(p,true);}else toast(id.toUpperCase()+' isn\'t in the air in the latest snapshot. It refreshes every hour.');}
+    if(p){if(typeof RP!=='undefined'&&RP.on)closeReplay();select(p,true);}else toast(id.toUpperCase()+' isn\'t in the air in the latest snapshot.');}
   else if(h.startsWith('area/')){const id=h.slice(5);if(DATA.areas.index.some(x=>x[0]===id))setArea(id);else toast('That place isn\'t on the map.');}
   else if(h.startsWith('ask/'))runAsk(h.slice(4));
   else if(h==='replay')openReplay();
@@ -1004,22 +976,18 @@ function zoomBy(f){const d=camera.position.length();flyTo(camera.position,clamp(
 $('zIn').addEventListener('click',()=>zoomBy(.45));$('zOut').addEventListener('click',()=>zoomBy(2.2));
 addEventListener('keydown',e=>{if(e.target.tagName==='INPUT'||e.metaKey||e.ctrlKey)return;if(e.key==='+'||e.key==='=')zoomBy(.45);else if(e.key==='-'||e.key==='_')zoomBy(2.2);});
 
-const MODES={mFuel:'fuel',mElec:'elec',mAlt:'alt'};
+const MODES={mFuel:'fuel',mElec:'elec'};
 Object.keys(MODES).forEach(id=>$(id).addEventListener('click',()=>{state.mode=MODES[id];Object.keys(MODES).forEach(k=>$(k).setAttribute('aria-pressed',k===id?'true':'false'));
   $('sliderWrap').hidden=state.mode!=='elec';renderKey();recolor();buildRoute();renderCard();summary();}));
-const trailBtn=$('trailBtn');
-function applyTrails(){trails.visible=state.trails&&!(typeof RP!=='undefined'&&RP.on);trailBtn.setAttribute('aria-pressed',String(state.trails));}
-trailBtn.addEventListener('click',()=>{state.trails=!state.trails;applyTrails();try{localStorage.setItem('fh-trails',state.trails?'on':'off');}catch(e){}});
+function applyTrails(){trails.visible=!(typeof RP!=='undefined'&&RP.on);}
 const dens=$('dens');const sliderToDens=v=>Math.round(Math.pow(10,2+v/1000*1.5)/10)*10;
 function onDens(){state.dens=sliderToDens(+dens.value);$('densOut').textContent=fmt(state.dens)+' Wh/kg';recolor();summary();renderCard();buildRoute();renderKey();}
 dens.addEventListener('input',onDens);
 const infoBtn=$('infoBtn'),info=$('info');
-function setAbout(open){info.hidden=!open;infoBtn.setAttribute('aria-expanded',String(open));if(open)$('aboutGo').focus({preventScroll:true});}
+function setAbout(open){info.hidden=!open;infoBtn.setAttribute('aria-expanded',String(open));if(open)$('aboutClose').focus({preventScroll:true});}
 infoBtn.addEventListener('click',()=>setAbout(info.hidden));
-$('aboutClose').addEventListener('click',()=>setAbout(false));$('aboutGo').addEventListener('click',()=>setAbout(false));
+$('aboutClose').addEventListener('click',()=>setAbout(false));
 info.addEventListener('click',e=>{if(e.target===info)setAbout(false);});
-// first visit: open the About window once, then it's one click away
-{let seen=false;try{seen=localStorage.getItem('fh-about-seen')==='1';localStorage.setItem('fh-about-seen','1');}catch(e){}if(!seen)setAbout(true);}
 
 // search: flights in this snapshot, plus countries, states, cities and airports
 const IATA2ICAO={};for(const [icao,a] of Object.entries(DATA.airlines))if(a[2])IATA2ICAO[a[2]]=icao;
@@ -1139,46 +1107,50 @@ function runAsk(text){
 function clearAsk(){if(!state.q)return;state.q=null;$('askChip').hidden=true;recolor();summary();
   if(/^#ask\//.test(location.hash))setHash(area.on&&area.id?'area/'+area.id:'');}
 $('askClear').addEventListener('click',clearAsk);
-const PH_EXAMPLES=['planes over me','longest flight','A380s in the air','flights to London','lowest on fuel','United 787s','fastest plane','about to land','planes over Texas','search UA123'];
-{let i=0;const v=$('phv');
-  if(!reduce)setInterval(()=>{if(document.hidden||document.activeElement===q&&q.value)return;i=(i+1)%PH_EXAMPLES.length;
-    v.classList.add('out');setTimeout(()=>{v.textContent=PH_EXAMPLES[i];v.classList.remove('out');v.classList.add('in');void v.offsetWidth;v.classList.remove('in');},450);},3200);}
-const ASK_EXAMPLES=['planes over me','longest flight right now','A380s in the air','planes over Texas','flights to London','lowest on fuel','United 787s','fastest plane','private jets over California','about to land','oldest plane flying'];
-const q=$('q'),res=$('results');
-// while the search suggestions are open, the key slides down below them instead of being covered
-{const keyEl=$('key');
-  const placeKey=()=>{ if(res.hidden||!res.offsetHeight){keyEl.style.top='';keyEl.style.maxHeight='';keyEl.style.overflowY='';return;}
-    const r=res.getBoundingClientRect(),k=keyEl.getBoundingClientRect();
-    if(r.left>k.right||r.right<k.left)return;  // side by side: nothing to move
-    const top=Math.max(r.bottom+10,innerWidth<=760?104:108);keyEl.style.top=top+'px';keyEl.style.maxHeight=Math.max(120,innerHeight-top-96)+'px';keyEl.style.overflowY='auto';};
-  new MutationObserver(placeKey).observe(res,{attributes:true,attributeFilter:['hidden'],childList:true,subtree:true});
-  new ResizeObserver(placeKey).observe(res);addEventListener('resize',placeKey);}
-function showExamples(){res.textContent='';const d=document.createElement('div');d.className='sec';d.textContent='Try asking';res.appendChild(d);
-  ASK_EXAMPLES.forEach(x=>{const b=document.createElement('button');b.className='ex';b.textContent=x;
-    b.addEventListener('click',()=>{res.hidden=true;q.value='';q.blur();runAsk(x);});res.appendChild(b);});res.hidden=false;}
-q.addEventListener('focus',()=>{if(!q.value.trim())showExamples();});
-q.addEventListener('input',()=>{const raw=q.value.trim(),s=raw.toUpperCase();res.textContent='';if(s.length<2){if(!raw)showExamples();else res.hidden=true;return;}
-  const sec=t=>{const d=document.createElement('div');d.className='sec';d.textContent=t;res.appendChild(d);};
+const ASK_EXAMPLES=['longest flight right now','A380s in the air','planes over Texas','flights to London','lowest on fuel','United 787s','fastest plane','about to land','oldest plane flying'];
+const q=$('q'),res=$('results'),qx=$('qx');
+const I_FIND='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>';
+const I_NEAR='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="7.5"/></svg>';
+const closeSearch=()=>{res.hidden=true;q.value='';q.blur();};
+// every suggestion is one row; picking it (click, tap, or Enter on the highlighted row) closes the search and does `act`
+const sec=t=>{const d=document.createElement('div');d.className='sec';d.textContent=t;res.appendChild(d);};
+const opt=(html,cls,act)=>{const b=document.createElement('button');b.type='button';b.tabIndex=-1;b.setAttribute('role','option');b.className=cls;b.innerHTML=html;
+  b.addEventListener('click',()=>{closeSearch();act();});res.appendChild(b);};
+const say=html=>{const d=document.createElement('p');d.className='none';d.innerHTML=html;res.appendChild(d);};
+function suggest(){
+  const raw=q.value.trim();res.textContent='';
+  if(!raw){opt(I_NEAR+'Planes over me','ex',locateMe);sec('Or ask');ASK_EXAMPLES.forEach(x=>opt(I_FIND+esc(x),'ex',()=>runAsk(x)));res.hidden=false;return;}
+  if(raw.length<2){say('Keep typing: a flight number like UA123, a city or an airport.');res.hidden=false;return;}
   const A=raw.length>=3?parseAsk(raw):null;
-  if(A){const list=askMatches(A);sec('Ask the globe');const b=document.createElement('button');b.className='askq';
+  if(A){const list=askMatches(A);sec('Ask the globe');
     const what=A.areaId&&(!area.on||area.id!==A.areaId)?'Shows the planes there':list.length?(A.record?'Top: '+(list[0].cs||list[0].hex.toUpperCase())+(list[0].B?' · '+AP[list[0].o][0]+' → '+AP[list[0].d][0]:''):list.length+' plane'+(list.length===1?'':'s')+' right now'):'No planes match right now';
-    b.innerHTML='<span class="pl"><b>'+esc(A.label)+'</b><small>'+esc(what)+'</small></span><i aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></i>';
-    b.addEventListener('click',()=>{res.hidden=true;q.value='';q.blur();runAsk(raw);});res.appendChild(b);}
-  const places=searchPlaces(raw);
-  if(places.length){sec('Places');places.forEach(h=>{const b=document.createElement('button');
-    b.innerHTML='<span class="pl"><b>'+esc(h[6])+'</b>'+(h[7]?'<small>'+esc(h[7])+'</small>':'')+'</span><span class="kind">'+esc(h[5])+'</span>';
-    b.addEventListener('click',()=>{setArea(h[4]);res.hidden=true;q.value='';q.blur();});res.appendChild(b);});}
-  const flights=findFlights(raw,6);
-  if(flights.length){sec('Flights');flights.forEach(p=>{const b=document.createElement('button');const reg=p.info&&p.info[0];
-    b.innerHTML=esc(p.cs||p.hex.toUpperCase())+(reg?' <small>'+esc(reg)+'</small>':'')+'<span>'+esc(p.B?AP[p.o][0]+' → '+AP[p.d][0]:(p.type||CLS[p.cls]))+'</span>';
-    b.addEventListener('click',()=>{select(p,true);res.hidden=true;q.value='';q.blur();});res.appendChild(b);});}
-  res.hidden=!res.children.length;});
-q.addEventListener('keydown',e=>{if(e.key==='Enter'){const b=res.querySelector('button');if(b)b.click();}});
-// ways out of the search without picking anything: the ✕, a click or tap anywhere else, or tabbing away
-{const qx=$('qx'),box=q.closest('.search');
-  const closeSearch=()=>{res.hidden=true;q.value='';q.blur();};
-  const showX=()=>{qx.hidden=res.hidden&&!q.value;};
-  q.addEventListener('input',showX);new MutationObserver(showX).observe(res,{attributes:true,attributeFilter:['hidden']});
+    opt('<span class="pl"><b>'+esc(A.label)+'</b><small>'+esc(what)+'</small></span><i aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></i>','askq',()=>runAsk(raw));}
+  const places=searchPlaces(raw),flights=findFlights(raw,6);
+  const listPlaces=()=>{if(places.length){sec('Places');places.forEach(h=>opt('<span class="pl"><b>'+esc(h[6])+'</b>'+(h[7]?'<small>'+esc(h[7])+'</small>':'')+'</span><span class="kind">'+esc(h[5])+'</span>','',()=>setArea(h[4])));}};
+  const listFlights=()=>{if(flights.length){sec('Flights');flights.forEach(p=>{const reg=p.info&&p.info[0];
+    opt(esc(p.cs||p.hex.toUpperCase())+(reg?' <small>'+esc(reg)+'</small>':'')+'<span>'+esc(p.B?AP[p.o][0]+' → '+AP[p.d][0]:(p.type||CLS[p.cls]))+'</span>','',()=>select(p,true));});}};
+  if(/\d/.test(raw)){listFlights();listPlaces();}else{listPlaces();listFlights();}  // a digit means a flight number, so flights go first
+  const first=res.querySelector('button');
+  if(first)first.classList.add('on');  // Enter takes the top match unless the arrow keys move the highlight
+  else say('Nothing in this snapshot matches <b>“'+esc(raw)+'”</b>. Try a flight number like UA123, a city or an airport code.');
+  res.hidden=false;
+}
+q.addEventListener('focus',suggest);
+q.addEventListener('input',suggest);
+// Enter picks the highlighted row. With an empty box nothing is highlighted, so Enter does nothing; when nothing matches, the list says so.
+q.addEventListener('keydown',e=>{
+  if(e.isComposing)return;
+  if(e.key==='Enter'){e.preventDefault();if(res.hidden)suggest();const b=res.querySelector('button.on');if(b)b.click();return;}
+  if(e.key!=='ArrowDown'&&e.key!=='ArrowUp')return;
+  e.preventDefault();if(res.hidden){suggest();return;}
+  const rows=[...res.querySelectorAll('button')];if(!rows.length)return;
+  let i=rows.findIndex(b=>b.classList.contains('on'));if(i>=0)rows[i].classList.remove('on');
+  i=e.key==='ArrowDown'?(i+1)%rows.length:(i<=0?rows.length-1:i-1);rows[i].classList.add('on');rows[i].scrollIntoView({block:'nearest'});
+});
+// ways out of the search without picking anything: the ✕, Escape, a click or tap anywhere else, or tabbing away
+{const box=q.closest('.search');
+  const sync=()=>{qx.hidden=res.hidden&&!q.value;q.setAttribute('aria-expanded',String(!res.hidden));};
+  q.addEventListener('input',sync);new MutationObserver(sync).observe(res,{attributes:true,attributeFilter:['hidden']});
   qx.addEventListener('click',closeSearch);
   document.addEventListener('pointerdown',e=>{if(!res.hidden&&!box.contains(e.target))res.hidden=true;},true);
   box.addEventListener('focusout',e=>{if(!box.contains(e.relatedTarget)&&e.relatedTarget)res.hidden=true;});}
@@ -1225,7 +1197,7 @@ function replayDraw(){
     else{const G=a>=0?A:B,j=a>=0?a:b;rP.set(G.u[j*3],G.u[j*3+1],G.u[j*3+2]);alt=G.v[j*5+2]*100;frac=G.v[j*5+4];hd=G.v[j*5+3];rT.set(0,0,0);size=a>=0?fadeOut:fadeIn;}
     if(rT.lengthSq()<1e-10){const fr=frameAt(rP);rT.copy(fr.north).multiplyScalar(Math.cos(hd*D2R)).addScaledVector(fr.east,Math.sin(hd*D2R));}
     rT.normalize();const r=altR(alt);rPos[k*3]=rP.x*r;rPos[k*3+1]=rP.y*r;rPos[k*3+2]=rP.z*r;rDir[k*3]=rT.x;rDir[k*3+1]=rT.y;rDir[k*3+2]=rT.z;
-    if(state.mode==='alt')altRamp(alt,c);else if(frac>=0)ramp(frac/100,c);else{c[0]=C_DIM[0]*.65;c[1]=C_DIM[1]*.65;c[2]=C_DIM[2]*.65;size*=.85;}
+    if(frac>=0)ramp(frac/100,c);else{c[0]=C_DIM[0]*.65;c[1]=C_DIM[1]*.65;c[2]=C_DIM[2]*.65;size*=.85;}
     rCol[k*3]=c[0];rCol[k*3+1]=c[1];rCol[k*3+2]=c[2];rSize[k]=size;}
   for(let k=n;k<rCount;k++)rSize[k]=0;rCount=n;rGeo.setDrawRange(0,n);
   for(const a of ['position','dir','color','size'])rGeo.attributes[a].needsUpdate=true;
@@ -1350,14 +1322,13 @@ var booting=true;
 resize();buildEarth();applyTrails();renderKey();
 dens.value=String(Math.round(1000*(Math.log10(300)-2)/1.5));
 step();refreshArea();onDens();
-const cand=planes.filter(p=>p.B&&p.cls<=1&&p.Dk>5000&&p.hist).map(p=>({p,f:1-p.rem0/p.Dk})).filter(x=>x.f>.3&&x.f<.7).sort((a,b)=>b.p.Dk-a.p.Dk);
-const start=(cand[0]&&cand[0].p)||planes.find(p=>p.B);
-if(start){camera.position.copy(start.pos.clone().normalize().multiplyScalar(1+2*Math.min(fitScale(),1.6)));select(start,false);}
+// nothing is selected on arrival; the globe opens on the visitor's side of the world, guessed from their clock's time zone
+camera.position.copy(vec(28,clamp(-new Date().getTimezoneOffset()/4,-180,180)).multiplyScalar(1+2.2*Math.min(fitScale(),1.6)));
 booting=false;if(location.hash)applyHash();
 // a small handle for the guided tour (assets/tour.js) to drive the globe
 window.FH={ask:runAsk,clearAsk,openReplay,closeReplay,clearArea,near:setNear,
   fly:(lat,lon,dist)=>flyTo(vec(lat,lon),dist),
-  mode:m=>$({fuel:'mFuel',elec:'mElec',alt:'mAlt'}[m]).click(),
+  mode:m=>$({fuel:'mFuel',elec:'mElec'}[m]).click(),
   deselect:()=>select(null),ready:()=>!document.getElementById('loading')};
 requestAnimationFrame(frame);
 })();
