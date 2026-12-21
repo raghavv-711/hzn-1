@@ -3,11 +3,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="../assets/site.css?v=a2d028cb06">
+<link rel="stylesheet" href="../assets/site.css?v=4c8d2e256b">
 <link rel="stylesheet" href="../assets/pages.css?v=1be239104a">
 <script src="../assets/analytics.js?v=d8e57b82e5" defer></script>
 <script src="../assets/sitenav.js?v=e917738114" defer></script>
-<script src="../assets/motion.js?v=e2eb44d37f" defer></script>
+<script src="../assets/motion.js?v=2d1aa5e58b" defer></script>
 <style>@view-transition{navigation:auto}::view-transition-old(root),::view-transition-new(root){animation-duration:.32s}</style>
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -107,18 +107,18 @@ td.win{color:var(--good);font-weight:600}
     <nav data-subnav aria-label="In this section"></nav>
     <p class="state">An idea, with a simulated city and prices</p>
     <h1 class="display">Fuel Horizon <em>for ride-hail drivers.</em></h1>
-    <p class="lede">Ride-hail apps already know <strong>which car a driver has and every mile it drives</strong>. That's enough to estimate fuel left with no sensor, predict when the driver will need to fill up, and point them to a partner station near their next drop-off before the warning light ever comes on. Stations pay for the visit; drivers save on every gallon.</p>
+    <p class="lede">Ride-hail apps already know <strong>which car a driver has and every mile it drives</strong>. That's enough to estimate fuel left, predict the next fill-up and point the driver to a partner station near their next drop-off. Stations pay for the visit; drivers save on every gallon.</p>
     <div class="cols">
-      <div><h3>Drivers</h3><p>Cheaper fuel and shorter detours: a discount at a station near where a trip ends, planned before the tank gets low.</p></div>
-      <div><h3>Stations</h3><p>Customers who were going to fill up anyway. They pay only when a driver they were sent to actually buys fuel.</p></div>
+      <div><h3>Drivers</h3><p>Cheaper fuel and shorter detours, planned before the tank gets low.</p></div>
+      <div><h3>Stations</h3><p>Customers who were going to fill up anyway, paid for only when they buy.</p></div>
       <div><h3>The app</h3><p>A commission from stations, and a perk that keeps drivers on the platform.</p></div>
     </div>
   </div></div>
 
   <div class="band night"><div class="wrap stack">
-    <section class="reveal" aria-labelledby="h-shift">
+    <section aria-labelledby="h-shift">
       <div class="sec-head"><h2 id="h-shift">Watch a shift</h2>
-        <p>One driver, an 8-hour evening shift in a made-up city. Switch between how refuelling works today and with Fuel Horizon, or compare both on the same shift.</p></div>
+        <p>One driver, an 8-hour evening shift in a made-up city. Switch between refuelling today and with Fuel Horizon, or compare both.</p></div>
       <div class="panel shift">
         <div class="sim-top">
           <div class="grp">
@@ -164,9 +164,9 @@ td.win{color:var(--good);font-weight:600}
       </div>
     </section>
 
-    <section class="reveal" aria-labelledby="h-money">
+    <section aria-labelledby="h-money">
       <div class="sec-head"><h2 id="h-money">Who pays whom</h2>
-        <p>Stations pay a small fee only for fuel actually bought by a driver they were sent to. Part of it comes back to the driver as a discount. Move the sliders; the numbers are illustrative, not from any company.</p></div>
+        <p>Stations pay a small fee only when a driver they were sent buys fuel. Part of it returns to the driver as a discount. The numbers are illustrative, not from any company.</p></div>
       <div class="flow" aria-label="Money flow">
         <div class="node"><b>Partner station</b><span>gets a full-tank customer</span></div>
         <div class="arr"><span id="f-fee">15¢/gal fee</span><svg viewBox="0 0 46 12" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 6h40M36 1l6 5-6 5"/></svg></div>
@@ -195,15 +195,15 @@ td.win{color:var(--good);font-weight:600}
   </div></div>
 
   <div class="sheet paper band"><div class="wrap stack">
-    <section class="reveal" aria-labelledby="h-how">
+    <section aria-labelledby="h-how">
       <div class="sec-head"><h2 id="h-how">How the estimate <em>works.</em></h2>
-        <p>The same idea as the planes on the globe: you don't need a fuel sensor if you know the vehicle and how it's moving.</p></div>
+        <p>The same idea as the planes: no fuel sensor needed if you know the vehicle and how it's moving.</p></div>
       <div class="two">
         <div>
-          <p><strong>Start from the last fill-up.</strong> The driver taps “filled up” or pays with the app's card, so the app knows the tank was full at that moment.</p>
-          <p><strong>Subtract every mile.</strong> GPS already records each trip. Divide by the car's real-world fuel economy, adjusted for city crawl, highway stretches and time spent idling.</p>
-          <p><strong>Learn each car.</strong> Every fill-up shows how many gallons actually went in, so the estimate for that driver gets more accurate week by week, just as the aircraft model was tuned against published figures.</p>
-          <p><strong>Predict, then nudge.</strong> From the last hour of driving, project when the tank hits 15%. If that's within the hour, suggest the partner station closest to where the next drop-off ends.</p>
+          <p><strong>Start from the last fill-up.</strong> The driver taps “filled up” or pays with the app's card, so the app knows the tank was full.</p>
+          <p><strong>Subtract every mile.</strong> GPS already records each trip. Divide by the car's real-world fuel economy, adjusted for city, highway and idling.</p>
+          <p><strong>Learn each car.</strong> Every fill-up shows how many gallons went in, so the estimate improves week by week.</p>
+          <p><strong>Predict, then nudge.</strong> Project when the tank hits 15%. If that's within the hour, suggest the partner station closest to the next drop-off.</p>
           <dl class="terms">
             <dt>Vehicle</dt><dd>Make and model from the driver's registration: tank size and fuel economy</dd>
             <dt>Trips</dt><dd>GPS miles, speed and idle time, already recorded for fares</dd>
@@ -231,7 +231,7 @@ mpg ← mpg × (estimated gallons / actual gallons)</div>
       </div>
     </section>
 
-    <section class="reveal" aria-labelledby="h-exists">
+    <section aria-labelledby="h-exists">
       <div class="sec-head"><h2 id="h-exists">What exists <em>today.</em></h2>
         <p>Fuel perks for ride-hail drivers aren't new. What's missing is the prediction.</p></div>
       <div class="cols exists">
@@ -247,7 +247,7 @@ mpg ← mpg × (estimated gallons / actual gallons)</div>
           <li>Most branded US stations are independently owned, so deals are signed station by station or through networks like Upside.</li></ul></div>
         <div><h3>The gap</h3>
           <p>Every program today is <strong>passive cash back</strong>: the driver earns it after happening to fill up at a participating station.</p>
-          <p>None of them <strong>predicts when a driver will need fuel</strong> and puts the right station in front of them at the right moment, on the way to where their next trip ends. That timing is what makes a visit worth paying for, and it's the part Fuel Horizon already does for every plane in the sky.</p></div>
+          <p>None of them <strong>predicts when a driver will need fuel</strong> and puts the right station in front of them on the way to their next drop-off. That timing is what makes a visit worth paying for, and the estimate behind it is what Fuel Horizon already does for planes.</p></div>
       </div>
       <div class="credits">
         <p>The city, trips and prices on this page are simulated. Not affiliated with or endorsed by Uber, Lyft, Upside, Shell, Indian Oil, BPCL, HPCL, Ola or Rapido.</p>
@@ -500,8 +500,5 @@ mpg ← mpg × (estimated gallons / actual gallons)</div>
   }
   ['s-drv', 's-fol', 's-fil', 's-gal', 's-fee', 's-dis'].forEach(id => $(id).addEventListener('input', calc)); calc();
 
-  // ---------- reveal on scroll ----------
-  const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { rootMargin: '0px 0px -8% 0px' });
-  document.querySelectorAll('.reveal').forEach(x => io.observe(x));
 })();
 </script>

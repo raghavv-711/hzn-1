@@ -3,10 +3,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="../assets/site.css?v=a2d028cb06">
+<link rel="stylesheet" href="../assets/site.css?v=4c8d2e256b">
 <script src="../assets/analytics.js?v=d8e57b82e5" defer></script>
 <script src="../assets/sitenav.js?v=e917738114" defer></script>
-<script src="../assets/motion.js?v=e2eb44d37f" defer></script>
+<script src="../assets/motion.js?v=2d1aa5e58b" defer></script>
 <style>@view-transition{navigation:auto}::view-transition-old(root),::view-transition-new(root){animation-duration:.32s}</style>
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -54,7 +54,7 @@ button{font:inherit;color:inherit}
 .tabs button:hover{color:var(--text)}
 .tabs button:focus-visible{outline:2px solid var(--accent)}
 
-.panel{position:fixed;right:12px;top:calc(72px + env(safe-area-inset-top,0px));bottom:calc(80px + env(safe-area-inset-bottom,0px));width:380px;max-width:calc(100vw - 32px);padding:20px 22px;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:14px}
+.panel{--fade-pad:20px;position:fixed;right:12px;top:calc(72px + env(safe-area-inset-top,0px));bottom:calc(80px + env(safe-area-inset-bottom,0px));width:380px;max-width:calc(100vw - 32px);padding:20px 22px;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:14px}
 .panel h2{margin:0;font:400 26px/1.1 var(--f-display);letter-spacing:-.01em;text-wrap:balance}
 .panel p{margin:0;color:var(--muted);font-size:15px;max-width:62ch}
 .panel p strong{color:var(--text);font-weight:600}
@@ -121,11 +121,13 @@ table.tt td.ex{color:var(--muted)}
 .hint{position:fixed;left:clamp(18px,3.4vw,48px);bottom:calc(24px + env(safe-area-inset-bottom,0px));font-size:14px;color:var(--faint);max-width:24em}
 .hint b{color:var(--muted);font-weight:500}
 
+/* between phone and wide screens the note would run under the centred tabs, so it sits just above them */
+@media (min-width:761px) and (max-width:1120px){.hint{bottom:calc(84px + env(safe-area-inset-bottom,0px))}}
 @media (max-width:760px){
   .top{right:110px}
   .top [data-subnav]{display:none}
   .top h1{font-size:22px;margin-top:0}
-  .panel{top:auto;left:16px;right:16px;width:auto;max-width:none;bottom:calc(74px + env(safe-area-inset-bottom,0px));max-height:46vh;padding:14px 16px}
+  .panel{top:auto;left:16px;right:16px;width:auto;max-width:none;bottom:calc(74px + env(safe-area-inset-bottom,0px));max-height:46vh;padding:14px 16px;--fade-pad:14px}
   .tabs{left:16px;right:16px;transform:none;justify-content:center}
   .tabs button{padding:8px 12px}
   .hint{display:none}
@@ -133,6 +135,10 @@ table.tt td.ex{color:var(--muted)}
   .blbl{font-size:10.5px}
 }
 @media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+@media (prefers-reduced-motion:no-preference){
+  .top,.panel,.tabs,.hint{animation:enter .9s var(--ease-out) .15s both}
+  .panel{animation-delay:.3s}.tabs,.hint{animation-delay:.45s}
+}
 </style>
 
 <canvas id="stage" aria-label="3D model of the HZN-1 chip"></canvas>
@@ -145,7 +151,7 @@ table.tt td.ex{color:var(--muted)}
 </header>
 <div data-sitenav data-page="chip"></div>
 
-<aside class="panel glass" id="panel" aria-live="polite"></aside>
+<aside class="panel glass" id="panel" aria-live="polite" data-fade></aside>
 
 <nav class="tabs glass" role="tablist" aria-label="View">
   <button role="tab" id="tLayers" aria-selected="true">Layers</button>
@@ -251,7 +257,7 @@ const scene=new THREE.Scene();
 const camera=new THREE.PerspectiveCamera(36,1,.1,200);
 camera.position.set(13,9,14);
 const controls=new THREE.OrbitControls(camera,canvas);
-controls.enableDamping=true;controls.dampingFactor=.08;controls.minDistance=5;controls.maxDistance=60;controls.target.set(0,3,0);
+controls.enableDamping=true;controls.dampingFactor=.08;controls.minDistance=5;controls.maxDistance=90;controls.target.set(0,3,0);
 controls.autoRotate=!reduce;controls.autoRotateSpeed=.45;
 let camTween=null;
 controls.addEventListener('start',()=>{controls.autoRotate=false;camTween=null;});
@@ -386,7 +392,7 @@ const STEPS=[
   {from:'dec',to:'track',block:'track',title:'Saving it to memory',viz:'track',
     text:'The chip writes what it learned into the <strong>aircraft memory</strong>, in this plane\'s row. Its location and speed fill in when those messages arrive.'},
   {from:'track',to:'fuel',block:'fuel',title:'Estimating fuel',viz:'fuel',
-    text:'Once a second, the <strong>fuel calculator</strong> adds up how much fuel the plane has burned, using fuel figures for its exact aircraft type that were checked against published numbers. It also works out how long a battery-powered version would last.'},
+    text:'Once a second, the <strong>fuel calculator</strong> adds up how much fuel the plane has burned, using fuel figures for its exact aircraft type. It also works out how long a battery-powered version would last.'},
   {from:'fuel',to:'area',block:'area',title:'Is it in your area?',viz:'area',
     text:'If you\'ve picked a place to focus on, the <strong>area filter</strong> checks whether the plane is inside it. It uses a math shortcut that skips slow steps, so it can check many planes at once.'},
   {from:'area',to:'padOut',block:'out',title:'Sending it to the app',viz:'out',
@@ -403,12 +409,12 @@ const sw=c=>'<span class="sw" style="background:'+c+'"></span>';
 function layersPanel(){
   const L=state.sel;
   let h='<div><span class="eyebrow">The physical stack</span><h2>What a chip is made of</h2></div>'+
-    '<p>A chip is like a tiny building with many floors. The ground floor is silicon covered in microscopic switches. The floors above are wiring that connects those switches. Drag the slider to pull the floors apart.</p>'+
+    '<p>A chip is like a tiny building. The ground floor is silicon covered in microscopic switches; the floors above are wiring that connects them. Drag the slider to pull the floors apart.</p>'+
     '<label class="slider" for="explode">Pull apart<input id="explode" type="range" min="0" max="100" value="'+Math.round(state.explode*100)+'"></label>'+
     '<ul class="list">'+LAYERS.slice().reverse().map(x=>'<li><button data-layer="'+x.id+'" aria-pressed="'+(L===x)+'">'+sw(x.color)+x.name+'<span class="r">'+x.real+'</span></button></li>').join('')+'</ul>';
   if(L)h+='<div class="detail"><h3>'+L.name+'</h3><p>'+L.what+'</p><dl class="dl"><dt>Thickness</dt><dd><span class="num">'+L.real+'</span>, '+L.scale+'</dd><dt>Made of</dt><dd>'+L.material+'</dd><dt>In HZN-1</dt><dd>'+L.hzn+'</dd></dl></div>';
-  else h+='<p class="note">Click a layer, in the list or on the chip, to learn what it does. The colors are only there to tell layers apart; the real wires are silver.</p>';
-  h+='<p class="note">Thicknesses come from SKY130, a free chipmaking process that students can use. The model stretches the thinnest layers so you can see them. A human hair is about 70 µm (micrometers) across.</p>';
+  else h+='<p class="note">Click a layer to learn what it does. The colors only tell layers apart; the real wires are silver.</p>';
+  h+='<p class="note">Thicknesses come from SKY130, a free chipmaking process. The thinnest layers are stretched so you can see them. A human hair is about 70 µm (micrometers) across.</p>';
   panel.innerHTML=h;
   $('explode').addEventListener('input',e=>{state.explode=e.target.value/100;state.eTarget=state.explode;});
   panel.querySelectorAll('[data-layer]').forEach(b=>b.addEventListener('click',()=>selectLayer(LAYERS.find(x=>x.id===b.dataset.layer))));
@@ -416,12 +422,12 @@ function layersPanel(){
 function floorPanel(){
   const B=state.selBlock;
   let h='<div><span class="eyebrow">Floorplan</span><h2>What each part does</h2></div>'+
-    '<p>From above, the chip is divided into areas that each have one job, like rooms in a house. Together they listen to planes, work out where they are, and estimate how much fuel they have.</p>'+
+    '<p>From above, the chip is divided into areas with one job each, like rooms in a house. Together they hear planes, work out where they are and estimate their fuel.</p>'+
     '<ul class="list">'+BLOCKS.map(x=>'<li><button data-block="'+x.id+'" aria-pressed="'+(B===x)+'">'+sw(x.color)+x.name+'<span class="r">'+x.size+'</span></button></li>').join('')+'</ul>';
   if(B)h+='<div class="detail"><h3>'+B.name+'</h3><p>'+B.does+'</p><dl class="dl"><dt>Takes in</dt><dd>'+B.input+'</dd><dt>Gives back</dt><dd>'+B.output+'</dd><dt>Size</dt><dd>'+B.gates+(B.id==='track'?'':' logic gates')+'</dd></dl>'+
     '<p><strong>What it replaces in Fuel Horizon:</strong> '+B.replaces+'</p></div>';
-  else h+='<p class="note">Click an area on the chip, or in the list, to learn what it does.</p>';
-  h+='<p class="note">Sizes are counted in logic gates: tiny groups of switches that each make one simple yes-or-no decision. This is a planned design, so the sizes are estimates until the chip is built.</p>';
+  else h+='<p class="note">Click an area to learn what it does.</p>';
+  h+='<p class="note">Sizes are in logic gates: tiny groups of switches that each make one yes-or-no decision. This is a planned design, so sizes are estimates.</p>';
   panel.innerHTML=h;
   panel.querySelectorAll('[data-block]').forEach(b=>b.addEventListener('click',()=>selectBlock(BLOCKS.find(x=>x.id===b.dataset.block))));
 }
@@ -470,7 +476,7 @@ function signalPanel(){
     '<div class="ctrl"><button id="sPrev" aria-label="Previous step">'+icon('prev')+'</button><button id="sPlay" aria-label="'+(state.playing?'Pause':'Play')+'">'+icon(state.playing?'pause':'play')+'</button><button id="sNext" aria-label="Next step">'+icon('next')+'</button></div></div>'+
     '<div class="dots">'+STEPS.map((_,i)=>'<button aria-label="Step '+(i+1)+'"'+(i===state.step?' aria-current="step"':'')+(i<state.step?' class="done"':'')+' data-step="'+i+'"></button>').join('')+'</div>'+
     '<h2>'+S.title+'</h2><p>'+S.text+'</p><div class="viz">'+vizHTML(S.viz)+'</div>'+
-    '<p class="note">This follows a real message from a well-known textbook on aircraft radio, <em>The 1090 MHz Riddle</em>. The digits and the mistake check are calculated live as you watch.</p>';
+    '<p class="note">This follows a real message from <em>The 1090 MHz Riddle</em>, a well-known textbook on aircraft radio. The digits and the check are calculated live.</p>';
   $('sPrev').addEventListener('click',()=>goStep(state.step-1,true));
   $('sNext').addEventListener('click',()=>goStep(state.step+1,true));
   $('sPlay').addEventListener('click',()=>{state.playing=!state.playing;state.playAt=performance.now();if(state.playing&&state.step===STEPS.length-1)goStep(0);else signalPanel();});
@@ -493,7 +499,8 @@ function goStep(i,manual){
 }
 const VIEWS={layers:{pos:[15.5,10.5,16.5],tgt:[0,3.2,0]},floor:{pos:[.01,17.5,9.5],tgt:[0,0,.5]},signal:{pos:[.01,17,10],tgt:[0,0,.5]}};
 // tall, narrow screens see less width, so the camera backs off to keep the whole chip in view
-const fitScale=()=>{const a=innerWidth/innerHeight;return a<1.1?Math.min(2.3,1.05/a):1;};
+const fitScale=()=>{const w=innerWidth,narrow=w<=760,fw=narrow?w:w-panel.getBoundingClientRect().width-16,a=fw/innerHeight;  // only the width the panel leaves free counts
+  return a<1.1?Math.min(3.6,(narrow?1.3:1.2)/a):1;};  // a phone also has only the top half, above the panel
 function viewPos(v){const t=new THREE.Vector3(...v.tgt);return new THREE.Vector3(...v.pos).sub(t).multiplyScalar(fitScale()).add(t);}
 function setMode(m){
   state.mode=m;['tLayers','tFloor','tSignal'].forEach((id,i)=>$(id).setAttribute('aria-selected',String(['layers','floor','signal'][i]===m)));
@@ -583,7 +590,7 @@ function frame(now){
   camera.updateMatrixWorld(); // place labels with this frame's camera so they don't trail the model
   // labels
   const showL=state.mode==='layers'&&state.e>.28;
-  const narrow=innerWidth<=760; // tags would pile up on a phone; the panel's list names every layer
+  const narrow=innerWidth<=760||innerWidth-panel.offsetWidth<560; // tags would pile up on a phone or beside the panel on a tablet; the panel's list names every layer
   layerObjs.forEach(({L,g},i)=>{const el=layerLabels[i];if(!showL||(narrow&&state.sel!==L)){el.hidden=true;return;}
     const s=toScreen(new THREE.Vector3(L.foot/2,g.position.y+L.h/2,L.foot/2));el.hidden=s[2]>1;el.style.left=s[0]+'px';el.style.top=s[1]+'px';el.classList.toggle('on',state.sel===L);});
   blockObjs.forEach((o,i)=>{const el=blockLabels[i];if(state.blocksAlpha<.5){el.hidden=true;return;}

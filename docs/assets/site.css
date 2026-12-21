@@ -52,12 +52,23 @@ input,textarea{caret-color:currentColor}
 .btn svg{width:18px;height:18px;transition:transform .2s var(--ease-out)}
 .btn:hover svg{transform:translateX(3px)}
 
+/* a scrolling panel marked [data-fade] dissolves into its own background where more is hidden below, instead of
+   ending on a line cut in half (motion.js adds .more-below while there is more; --fade-pad is the panel's bottom padding) */
+[data-fade]::after{content:"";display:block;flex:none;position:sticky;bottom:calc(-1 * var(--fade-pad,0px));height:48px;margin-top:-48px;pointer-events:none;
+  background:linear-gradient(to bottom,transparent,var(--fade-bg,var(--panel,var(--ground))));opacity:0;transition:opacity .25s}
+[data-fade].more-below::after{opacity:1}
+
 /* ---------- motion (motion.js adds .motion to <html> unless the visitor asks for reduced motion) ---------- */
 .motion [data-lines] .w{display:inline-block;overflow:hidden;vertical-align:top;padding-bottom:.1em;margin-bottom:-.1em}
 .motion [data-lines] .w>span{display:inline-block;transform:translateY(108%);transition:transform .9s var(--ease-out);transition-delay:calc(var(--i,0) * 32ms)}
 .motion [data-lines].in .w>span{transform:none}
 .motion [data-stagger]>*{opacity:0;transform:translateY(18px);transition:opacity .5s ease,transform .6s var(--ease-spring);transition-delay:calc(120ms + var(--i,0) * 70ms)}
 .motion [data-stagger].in>*{opacity:1;transform:none}
+/* blocks that ease up as they are scrolled to (motion.js adds .rv, then .in, then takes both away) */
+.motion .rv{opacity:0;transform:translateY(22px)}
+.motion .rv.in{opacity:1;transform:none;transition:opacity .7s ease var(--d,0ms),transform .9s var(--ease-out) var(--d,0ms)}
+/* the full-screen pages' controls arrive once, after the 3D view */
+@keyframes enter{from{opacity:0;translate:0 12px}}
 
 /* the section switch under a page's title, filled in by sitenav.js: Concept · Built in silicon, and so on */
 [data-subnav]{display:flex;flex-wrap:wrap;gap:4px 22px;margin:0 0 18px;font:500 16px/1.2 var(--f-sans)}
