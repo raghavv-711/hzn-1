@@ -370,16 +370,32 @@ LOADING = """<style>
 #loading.imagery .pill{padding:10px 16px;border-radius:999px;background:rgba(13,19,27,.82);border:1px solid rgba(255,255,255,.08);font:500 13.5px/1.2 Geist,system-ui,sans-serif;letter-spacing:0;text-transform:none;color:#e6edf5;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
 @media (max-width:760px){#loading.imagery{top:calc(152px + env(safe-area-inset-top,0px))}}
 #loading.done{opacity:0}
+#still{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:0;pointer-events:none;transition:opacity .7s ease;max-width:none}
+#still.out{opacity:0}
 #arrive{position:fixed;inset:0;z-index:24;background:#0b0d10 center/100% 100% no-repeat;pointer-events:none;transition:opacity .7s ease}
 #arrive.out{opacity:0}
 .arriving #loading{display:none}
 @keyframes spin{to{transform:rotate(360deg)}}
-@media (prefers-reduced-motion:reduce){#loading i{animation-duration:3s}#loading .mark *{animation:none!important}}
+@media (prefers-reduced-motion:reduce){#loading i{animation-duration:3s}#loading .mark *{animation:none!important}#still{transition-duration:.2s}}
 </style>
 <div id="loading" role="status" aria-live="polite"><div class="ld">
 <svg class="mark" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="7" y="7" width="18" height="18" rx="4"/><path d="M12 7V4M16 7V4M20 7V4M12 28v-3M16 28v-3M20 28v-3M7 12H4M7 16H4M7 20H4M28 12h-3M28 16h-3M28 20h-3"/><path d="M9.5 20.5h13" stroke-linecap="round"/><path class="a1" d="M13 20.5a3 3 0 0 1 6 0" stroke-linecap="round"/><path class="a2" d="M10.5 20.5a5.5 5.5 0 0 1 11 0" stroke-linecap="round"/><circle class="dot" cx="16" cy="20.5" r="1.7" fill="currentColor" stroke="none"/></svg>
 <div class="pill"><i aria-hidden="true"></i><span>Listening for flights…</span></div></div></div>
 <script>
+// the opening view: the visitor's side of the world, guessed from their clock's time zone and rounded to one of eight
+// sides 45 degrees apart, looked at from the distance that fits the screen
+const FH_OPEN=(function(){const tz=-new Date().getTimezoneOffset()/4;let lon=0,best=1e9;
+  for(let s=-135;s<=180;s+=45){const d=Math.abs(((tz-s)%360+540)%360-180);if(d<best){best=d;lon=s;}}
+  const a=innerWidth/innerHeight,fit=a<1.1?Math.min(2.3,1.05/a):1;return {lat:28,lon,d:1+2.2*Math.min(fit,1.6),tall:a<1.1};})();
+// a still picture of that view, drawn with the latest snapshot (tools/make_stills.mjs), shows straight away and sits
+// under the 3D globe's place until the globe is ready. Sized so its Earth lines up with the globe's: the picture is
+// square, drawn from distance D, so its Earth fills tan(asin(1/D))/1.2 of its height, against this screen's tan(asin(1/d))
+(function(){if(/[?&]still=/.test(location.search)||/^#at\\//.test(location.hash))return;
+  const o=FH_OPEN,D=o.tall?4.52:3.2,size=1.2*innerHeight*Math.tan(Math.asin(1/o.d))/Math.tan(Math.asin(1/D));  // drawn 1.2x wider than its view
+  const img=new Image();img.id='still';img.alt='';img.decoding='async';img.fetchPriority='high';
+  img.width=img.height=Math.round(size);img.onerror=()=>img.remove();
+  img.src='still/'+(o.tall?'tall':'wide')+(o.lon<0?'w':'e')+Math.abs(o.lon)+'.webp?v=__STILL_V__';
+  document.getElementById('globe').after(img);document.getElementById('loading').classList.add('imagery');setLoading('Loading the 3D globe…');})();
 function setLoading(t){const e=document.getElementById('loading');if(e){e.classList.add('imagery');e.querySelector('span').textContent=t;}}
 function hideLoading(){const e=document.getElementById('loading');if(e&&!e.classList.contains('done')){e.classList.add('done');setTimeout(()=>e.remove(),500);}}
 setTimeout(hideLoading,20000);
@@ -405,15 +421,22 @@ def build(data_json=None):
     # larger screens load it first and then swap in the full-resolution version
     g = (SRC / "globe.html").read_text()
     g = rep(g, '<script type="application/json" id="fh">__DATA__</script>',
-            LOADING + f'<script src="static.js?v={version(DOCS / "globe" / "static.js")}"></script>\n'
-                      f'<script src="data.js?v={version(DOCS / "globe" / "data.js")}"></script>')
+            LOADING.replace("__STILL_V__", version(DOCS / "globe" / "data.js"))
+            + f'<script src="data.js?v={version(DOCS / "globe" / "data.js")}"></script>')
     g = rep(g, '<script>const EARTH_WEST="data:image/jpeg;base64,__EARTH0__";</script>',
-            '<script>const EARTH_WEST="earth-west-small.webp",EARTH_EAST="earth-east-small.webp";'
+            f'<script>const STATIC_JS="static.js?v={version(DOCS / "globe" / "static.js")}";'
+            'const EARTH_FIRST=["earth-west-1k.webp","earth-east-1k.webp"],EARTH_WEST="earth-west-small.webp",EARTH_EAST="earth-east-small.webp";'
             'const EARTH_HI=Math.min(screen.width,screen.height)<820||(navigator.connection&&navigator.connection.saveData)?null:["earth-west.webp","earth-east.webp"];</script>')
     g = rep(g, '<script>const EARTH_EAST="data:image/jpeg;base64,__EARTH1__";</script>\n', '')
-    g = rep(g, "const DATA=JSON.parse(document.getElementById('fh').textContent);", "const DATA=Object.assign({},window.FH_STATIC,window.FH_DATA);")
+    g = rep(g, "const DATA=JSON.parse(document.getElementById('fh').textContent);", "const DATA=Object.assign({},window.FH_DATA);")
     g = rep(g, "function buildEarth(){\n  [EARTH_WEST,EARTH_EAST].forEach((src,i)=>{const img=new Image();img.onload=()=>{",
-            "function buildEarth(){\n  setLoading('Loading satellite imagery…');\n  loadEarth([EARTH_WEST,EARTH_EAST],()=>{hideLoading();loadLights(()=>requestAnimationFrame(()=>requestAnimationFrame(arrived)));if(EARTH_HI)loadEarth(EARTH_HI);});\n}\n"
+            # a light first image (1,536 px a side) makes the globe usable sooner; the cover picture stays up until the
+            # sharper one and the city lights are drawn (or the visitor turns the globe), then borders and names, and after them the sky
+            # and, on larger screens, the full-resolution imagery
+            "function buildEarth(){\n  setLoading(STILL?'Loading the 3D globe…':'Loading satellite imagery…');\n"
+            "  loadEarth(EARTH_FIRST,()=>{hideLoading();earthShown=true;if(coverWanted)uncover();\n"
+            "    loadLights(()=>loadEarth([EARTH_WEST,EARTH_EAST],()=>requestAnimationFrame(()=>requestAnimationFrame(()=>{uncover();loadStatic(()=>{loadSky();\n"
+            "      if(EARTH_HI)loadEarth(EARTH_HI,()=>{window.__stillReady=true;});else window.__stillReady=true;});}))));});\n}\n"
             "function loadEarth(srcs,done){let left=srcs.length;const finish=()=>{if(--left===0&&done)done();};\n"
             "  srcs.forEach((src,i)=>{const img=new Image();img.onerror=finish;img.onload=()=>{")
     g = rep(g, "earthMats[i].uniforms.map.value=tex;earthMats[i].uniforms.hasMap.value=1;};img.src=src;});",

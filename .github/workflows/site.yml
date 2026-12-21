@@ -37,7 +37,9 @@ jobs:
         continue-on-error: true
         run: |
           base="${{ steps.pages.outputs.base_url }}"
-          for f in globe/data.js globe/replay.json assets/globe-points.json stats/stats.json; do
+          stills=$(for k in wide tall; do for s in w135 w90 w45 e0 e45 e90 e135 e180; do printf ' globe/still/%s%s.webp' $k $s; done; done)
+          mkdir -p docs/globe/still
+          for f in globe/data.js globe/replay.json assets/globe-points.json stats/stats.json $stills; do
             if curl -fsS --max-time 90 -o "/tmp/live.$$" "$base/$f"; then mv "/tmp/live.$$" "docs/$f"; echo "using live $f"; fi
           done
 
@@ -101,6 +103,14 @@ jobs:
         run: |
           echo "::warning::Couldn't record fresh flights this run; keeping the site's current data."
           python site-src/build_site.py
+
+      # the pictures the Globe page shows while its 3D globe loads; if this fails, the site's current ones stay
+      - name: Draw the Globe page's still pictures
+        continue-on-error: true
+        timeout-minutes: 8
+        run: |
+          mkdir -p /tmp/stills && cd /tmp/stills && npm i --no-save --no-audit --no-fund playwright-core@1 > /dev/null
+          node "$GITHUB_WORKSPACE/tools/make_stills.mjs"
 
       # hourly runs that couldn't refresh leave the site as it is; pushes still deploy (with the current data)
       - name: Check how fresh the data is
