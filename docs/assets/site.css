@@ -182,3 +182,109 @@ input,textarea{caret-color:currentColor}
 .flow>li{--d0:calc(var(--i,0) * .55s)}
 .motion .flow>li>.sk-arrow path{transition-delay:calc(var(--d0) + .5s)}
 .sk-underline path{vector-effect:non-scaling-stroke}
+
+/* ---------- the glossary: words that explain themselves (assets/glossary.js, words in site-src/glossary.json) ----------
+   A word's first appearance in a page's prose gets a dotted underline; tapping it opens a small card beside it, on
+   paper when the word sits on a paper sheet. */
+.gl-term{all:unset;cursor:help;-webkit-tap-highlight-color:transparent;border-radius:3px;
+  text-decoration:underline dotted;text-decoration-thickness:1.5px;text-underline-offset:.26em;text-decoration-color:color-mix(in srgb,currentColor 60%,transparent);
+  transition:text-decoration-color .15s,background-color .15s,box-shadow .15s}
+.gl-term:hover{text-decoration-color:currentColor}
+.gl-term[aria-expanded="true"]{text-decoration-style:solid;text-decoration-color:currentColor;background:color-mix(in srgb,currentColor 12%,transparent);box-shadow:0 0 0 2px color-mix(in srgb,currentColor 12%,transparent)}
+.gl-term:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+.gl-pop{position:fixed;inset:auto;left:0;top:0;margin:0;z-index:90;box-sizing:border-box;width:min(360px,calc(100vw - 24px));max-height:none;overflow:visible;
+  display:grid;grid-template-columns:64px minmax(0,1fr);column-gap:14px;align-content:start;padding:15px 18px 14px;border-radius:10px;
+  background:var(--raise);color:var(--ink);border:1px solid var(--rule-2);box-shadow:0 18px 40px rgba(0,0,0,.5);
+  font:400 15px/1.45 var(--f-sans);text-align:left;letter-spacing:0;white-space:normal;text-transform:none;
+  opacity:0;translate:0 6px;transition:opacity .18s ease,translate .3s var(--ease-out)}
+.gl-pop.up{translate:0 -6px}
+.gl-pop.on{opacity:1;translate:0 0}
+.gl-pop[hidden]{display:none}
+.gl-pop>*{grid-column:2}
+.gl-pop .gl-art{grid-column:1;grid-row:1/span 4;align-self:start;padding-top:2px}
+.gl-pop .gl-art .sk{width:64px}
+.gl-pop.no-art{grid-template-columns:minmax(0,1fr)}
+.gl-pop.no-art>*{grid-column:1}.gl-pop.no-art .gl-art{display:none}
+.gl-pop p{margin:0}
+.gl-pop .gl-t{font:600 16px/1.3 var(--f-sans)}
+.gl-pop .gl-full{font-size:13px;line-height:1.35;color:var(--ink-3);margin-top:1px}
+.gl-pop .gl-d{margin-top:6px;color:var(--ink-2);text-wrap:pretty}
+.gl-pop .gl-more{justify-self:start;margin-top:8px;font-size:14px;font-weight:500;color:var(--ink);text-decoration:underline;text-decoration-color:var(--ink-3)}
+.gl-pop .gl-more:hover{text-decoration-color:currentColor}
+.gl-pop .gl-caret{grid-area:auto;position:absolute;left:var(--cx,50%);top:-7px;width:12px;height:12px;margin-left:-6px;background:inherit;border:solid var(--rule-2);border-width:1px 0 0 1px;rotate:45deg;border-top-left-radius:2px}
+.gl-pop.up .gl-caret{top:auto;bottom:-7px;rotate:225deg}
+.gl-pop.paper{background:#fbfaf5;color:var(--paper-ink);border-color:var(--paper-rule);box-shadow:0 16px 36px rgba(40,32,16,.2)}
+.gl-pop.paper .gl-caret{border-color:var(--paper-rule)}
+.gl-pop.paper .gl-full{color:#6b7077}.gl-pop.paper .gl-d{color:var(--paper-ink-2)}
+.gl-pop.paper .gl-more{color:var(--paper-ink);text-decoration-color:#b9b2a3}
+.gl-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+@media (prefers-reduced-motion:reduce){.gl-pop{transition:none;translate:none}}
+
+/* ---------- the home page's 30-second walkthrough (assets/tour.js) ----------
+   A full-screen film: progress bars, a 16:9 stage where hand-drawn sketches draw themselves in
+   (and the plane flies in, the damaged message drops away, the fuel needle falls), one headline and one line per scene,
+   and back / pause / next. The last scene swaps the controls for "Find a flight" and "Watch again". */
+html.touring{overflow:hidden}
+.tour{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;overflow-y:auto;overscroll-behavior:contain;
+  background:var(--ground);color:var(--ink);color-scheme:dark;font:400 17px/1.5 var(--f-sans);transition:opacity .28s ease;outline:0}
+.tour::backdrop{background:transparent}
+.tour[open]{animation:tour-in .5s ease both}
+.tour.closing{opacity:0}
+@keyframes tour-in{from{opacity:0}}
+.tour-in{box-sizing:border-box;min-height:100%;width:min(860px,100%);margin:0 auto;display:flex;flex-direction:column;justify-content:center;gap:clamp(14px,2.6vh,26px);
+  padding:calc(18px + env(safe-area-inset-top,0px)) clamp(18px,4vw,32px) calc(22px + env(safe-area-inset-bottom,0px))}
+.tour[open] .tour-in{animation:tour-rise .8s var(--ease-out) both}
+@keyframes tour-rise{from{opacity:0;translate:0 16px}}
+.tour-top{display:flex;align-items:center;justify-content:space-between;gap:16px}
+.tour-h{margin:0;font:500 15px/1.3 var(--f-sans);color:var(--ink-2)}
+.tour-h span{color:var(--ink-3)}
+.tour-h span::before{content:"· "}
+.tour-skip{all:unset;box-sizing:border-box;cursor:pointer;height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--rule-2);font:500 15px/44px var(--f-sans);color:var(--ink);white-space:nowrap}
+.tour-skip:hover{background:var(--raise)}
+.tour-bars{list-style:none;margin:0;padding:0;display:flex;gap:6px}
+.tour-bars li{flex:1;height:3px;border-radius:2px;background:var(--rule-2);overflow:hidden}
+.tour-bars i{display:block;height:100%;background:var(--ink);transform:scaleX(0);transform-origin:0 50%}
+.tour-film{display:grid}
+.tour-scene{grid-area:1/1;min-width:0;opacity:0;visibility:hidden;transition:opacity .35s ease,visibility 0s linear .35s}
+.tour-scene.on{opacity:1;visibility:visible;transition:opacity .5s ease .1s}
+.tour-stage{position:relative;aspect-ratio:16/9;width:min(100%,calc((100svh - 340px) * 16 / 9));min-width:min(100%,300px);margin:0 auto}
+.tour-art{position:absolute}
+.tour-art .sk{width:100%}
+.tour-cap{text-align:center;margin-top:clamp(10px,2.4vh,26px)}
+.tour-t{margin:0 auto;max-width:17em;font:400 clamp(28px,3.7vw,46px)/1.08 var(--f-display);letter-spacing:-.015em;text-wrap:balance}
+.tour-s{margin:12px auto 0;max-width:30em;color:var(--ink-2);font-size:clamp(16px,1.4vw,19px);text-wrap:balance}
+.tour-cap>*{opacity:0;translate:0 10px;transition:opacity .4s ease,translate .4s var(--ease-out)}
+.tour-scene.on .tour-cap>*{opacity:1;translate:0 0;transition:opacity .6s ease .25s,translate .9s var(--ease-out) .25s}
+.tour-scene.on .tour-cap>.tour-s{transition-delay:.5s}
+.tour-ctl,.tour-end{display:flex;align-items:center;justify-content:center;gap:14px;min-height:52px}
+.tour-end{display:none;flex-wrap:wrap}
+.tour.at-end .tour-ctl{display:none}
+.tour.at-end .tour-end{display:flex;animation:tour-rise .6s var(--ease-out) .4s both}
+.tour-b{all:unset;box-sizing:border-box;cursor:pointer;width:52px;height:52px;display:grid;place-items:center;border-radius:50%;border:1px solid var(--rule-2);color:var(--ink);transition:background .15s,opacity .15s}
+.tour-b:hover{background:var(--raise)}
+.tour-b svg{width:22px;height:22px}
+.tour-b:disabled{opacity:.3;cursor:default;background:none}
+.tour-play{background:var(--ink);color:var(--ground);border-color:var(--ink)}
+.tour-play:hover{background:var(--ink-2)}
+.tour-again{all:unset;box-sizing:border-box;cursor:pointer;display:inline-flex;align-items:center;gap:9px;height:52px;padding:0 20px;border-radius:8px;border:1px solid var(--rule-2);font:600 17px/1 var(--f-sans);color:var(--ink)}
+.tour-again:hover{background:var(--raise)}
+.tour-again svg{width:18px;height:18px}
+.tour-skip:focus-visible,.tour-b:focus-visible,.tour-again:focus-visible,.tour .btn:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+/* drawing from the start again when a scene comes back: no transition for one frame */
+.tour-scene.reset .sk path,.tour-scene.reset .sk text,.tour-scene.reset .tour-art,.tour-scene.reset .sk g{transition:none!important;animation:none!important}
+@media (prefers-reduced-motion:no-preference){
+  .tour .drawn .fly{animation:tour-fly 1.9s var(--ease-out) both}
+  .tour .drawn .gone{animation:tour-gone 1s ease 3.6s both}
+  .tour .drawn .burn .needle{animation:tour-burn 3.6s cubic-bezier(.45,0,.3,1) 1.7s both}
+  .tour .drawn .sk-globe .sk-g:last-child{animation:sk-pulse 2.4s ease-in-out 2.2s infinite}
+}
+@keyframes tour-fly{from{opacity:0;translate:-34% 8%}}
+@keyframes tour-gone{to{opacity:.14;translate:0 7%}}
+@keyframes tour-burn{from{transform:rotate(84deg)}}
+@media (max-width:700px){
+  .tour-in{justify-content:flex-start;gap:16px}
+  .tour-film{margin-block:auto}  /* the film in the middle of the screen, the controls at the bottom, in thumb's reach */
+  .tour-t{font-size:clamp(26px,7.4vw,32px)}
+}
+@media (max-width:440px){.tour-h span{display:none}}
+@media (prefers-reduced-motion:reduce){.tour[open],.tour[open] .tour-in,.tour.at-end .tour-end{animation:none}.tour .tour-scene,.tour .tour-scene .tour-cap>*{transition:none!important;translate:none}}
