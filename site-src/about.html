@@ -7,6 +7,7 @@
    glance; five things to keep in mind; names, sources and credit. Sketches and stamps are in assets/site.css, the
    shared page look in assets/pages.css. */
 .hero h1{max-width:12em}
+.hero{--bd-h:clamp(560px,78vh,760px)}
 .rows{display:flex;flex-direction:column;gap:clamp(56px,7vw,96px);margin-top:clamp(56px,7vw,96px)}
 .row-head{display:flex;align-items:center;gap:16px;margin-bottom:clamp(24px,3vw,40px);padding-bottom:16px;border-bottom:1px solid var(--rule)}
 .row-head h2{font:400 clamp(26px,2.4vw,34px)/1.1 var(--f-display);letter-spacing:-.01em}
@@ -50,7 +51,7 @@
 
 <header data-site-header></header>
 <main>
-  <div class="hero night"><div class="wrap">
+  <div class="hero night has-bd"><div class="bd bd-about" aria-hidden="true"></div><div class="wrap">
     <nav data-subnav aria-label="In this section"></nav>
     <h1 class="display">What this is,<br> <em class="scrib">in two drawings.__SK_underline__</em></h1>
     <p class="lede">Flight trackers show where planes are. Fuel Horizon estimates how much fuel each one has left.</p>
@@ -126,6 +127,7 @@
             <li>Published fuel figures: <a href="https://en.wikipedia.org/wiki/Fuel_economy_in_aircraft" target="_blank" rel="noopener">Wikipedia, “Fuel economy in aircraft”</a></li>
             <li>Imagery and coastlines: NASA Visible Earth and Black Marble, EOxCloudless, Natural Earth</li>
             <li>Chip layout: SkyWater SKY130, LibreLane and Tiny Tapeout</li>
+            <li>Blurred photos behind page openings, all NASA: <a href="https://images.nasa.gov/details/ED11-0211-06" target="_blank" rel="noopener">SOFIA at sunset</a> (Carla Thomas), <a href="https://images.nasa.gov/details/PIA26150" target="_blank" rel="noopener">a Goldstone antenna</a> (JPL-Caltech), <a href="https://images.nasa.gov/details/GRC-2015-C-00595" target="_blank" rel="noopener">a silicon carbide chip</a> (Glenn), <a href="https://images.nasa.gov/details/ARC-1989-AC89-0114-592" target="_blank" rel="noopener">a DC-8 wing over polar clouds</a> (Eric James)</li>
           </ul></div>
         <div><h3>Made by</h3>
           <p>Raghav Vijayapal. Site and fuel model: <a href="https://github.com/raghavv-711/hzn-1" target="_blank" rel="noopener">raghavv-711/hzn-1</a>. Chip block: <a href="https://github.com/raghavv-711/hzn-1-silicon" target="_blank" rel="noopener">raghavv-711/hzn-1-silicon</a>.</p></div>
