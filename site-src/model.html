@@ -1,7 +1,7 @@
 <title>Fuel Horizon Model Check</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&display=swap">
 <style>
 /* Layout: one 1000px report column, like a flight-test summary: verdict and numbers, then the evidence, then method and sources */
 :root{
@@ -11,7 +11,7 @@
   --accent:#eceef1; --accent-soft:rgba(236,238,241,.07);
   --good:#4fd1c5; --teal:#4fd1c5; --warn:#f5b041; --amber:#f5b041; --bad:#ff6b5e; --violet:#b69cff;
   --raw:#8a939d; --raw-soft:rgba(138,147,157,.16);
-  --f-sans:Barlow,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-sans:Figtree,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
   --f-mono:ui-monospace,"SF Mono",SFMono-Regular,Menlo,Consolas,monospace;
   color-scheme:dark;
 }
@@ -202,7 +202,7 @@ footer p{max-width:80ch}
 .sitebar{position:sticky;top:0;z-index:40;display:flex;align-items:center;gap:12px;min-height:calc(65px + env(safe-area-inset-top,0px));padding:env(safe-area-inset-top,0px) 16px 0;
   background:var(--bg);border-bottom:1px solid var(--line)}
 .sitebar .logo{text-decoration:none;color:var(--text);font:600 19px var(--f-sans);letter-spacing:.01em}
-h1,h2{font-family:var(--f-sans);font-weight:600}
+h1,h2{font-family:var(--f-display);font-weight:400;letter-spacing:-.015em}
 </style>
 
 <script type="application/json" id="d">__DATA__</script>

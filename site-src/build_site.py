@@ -18,7 +18,7 @@ HEAD = ('<!doctype html>\n<html lang="en">\n<meta charset="utf-8">\n'
         '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">\n'
         '<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">\n'
         + '<link rel="stylesheet" href="../assets/site.css?v=__V_site.css__">\n'
-        + ''.join(f'<script src="../assets/{n}.js?v=__V_{n}__" defer></script>\n' for n in ("analytics", "sitenav", "tour"))
+        + ''.join(f'<script src="../assets/{n}.js?v=__V_{n}__" defer></script>\n' for n in ("analytics", "sitenav", "motion"))
         + '<style>@view-transition{navigation:auto}::view-transition-old(root),::view-transition-new(root){animation-duration:.32s}</style>\n'
         + ''.join(f'<meta {k}="{n}" content="{v}">\n' for k, n, v in [
             ("property", "og:image:width", "1200"), ("property", "og:image:height", "630"),
@@ -62,7 +62,7 @@ DESCRIPTIONS = {  # what search engines and link previews show for each page
 }
 
 
-SHARED = ("analytics", "sitenav", "tour")  # scripts every page loads (and assets/site.css, the shared palette and type)
+SHARED = ("analytics", "sitenav", "motion")  # scripts every page loads (and assets/site.css, the shared palette and type)
 
 
 def versioned(text):
@@ -74,7 +74,8 @@ def versioned(text):
 
 def stamp_landing():
     p = DOCS / "index.html"; s = p.read_text()
-    s = re.sub(r'assets/live\.json(\?v=[0-9a-f]+)?', 'assets/live.json?v=' + version(DOCS / "assets" / "live.json"), s)
+    s = re.sub(r'assets/horizon\.json(\?v=[0-9a-f]+)?', 'assets/horizon.json?v=' + version(DOCS / "assets" / "horizon.json"), s)
+    s = re.sub(r'assets/horizon\.js(\?v=[0-9a-f]+)?\'', 'assets/horizon.js?v=' + version(DOCS / "assets" / "horizon.js") + "'", s)
     for n in SHARED:
         s = re.sub(rf'src="assets/{n}\.js(\?v=[0-9a-f]+)?"', f'src="assets/{n}.js?v={version(DOCS / "assets" / f"{n}.js")}"', s)
     s = re.sub(r'href="assets/site\.css(\?v=[0-9a-f]+)?"', 'href="assets/site.css?v=' + version(DOCS / "assets" / "site.css") + '"', s)
@@ -98,46 +99,36 @@ def write(name, html):
     print(f"{out.relative_to(DOCS.parent)}  {out.stat().st_size / 1e3:.0f} kB")
 
 
-# ---------- assets/live.json: the home page's live numbers and its decoder feed ----------
-ADSB_CHARS = "#ABCDEFGHIJKLMNOPQRSTUVWXYZ##### ###############0123456789######"
+# ---------- assets/horizon.json: every flight for the home page's globe ----------
+WIDEBODY = ("A33", "A34", "A35", "A38", "B74", "B76", "B77", "B78")
 
 
-def adsb_ident(icao, callsign):
-    """A Mode S extended squitter (DF17) identification message for this aircraft, with its real 24-bit check code.
-    Same encoding the plane broadcasts, so it passes the same check as the HZN-1 silicon block."""
-    cs = (callsign.upper() + " " * 8)[:8]
-    if any(c not in ADSB_CHARS or c == "#" for c in cs):
-        return None
-    me = 4 << 51  # type code 4: aircraft identification
-    for i, c in enumerate(cs):
-        me |= ADSB_CHARS.index(c) << (42 - 6 * i)
-    data = (((17 << 3) | 5) << 24 | int(icao, 16)) << 56 | me
-    rem = 0
-    for i in range(88):
-        b = (data >> (87 - i)) & 1
-        fb = ((rem >> 23) & 1) ^ b
-        rem = ((rem << 1) & 0xFFFFFF) ^ (0xFFF409 if fb else 0)
-    return f"{data:022X}{rem:06X}"
-
-
-def write_live():
-    st = json.loads((DOCS / "stats" / "stats.json").read_text())
+def write_horizon():
+    """Each flight's position, heading and fuel left, plus what the hover label needs, and one featured long-haul flight."""
     src = (DOCS / "globe" / "data.js").read_text()
     d = json.loads(src[src.index("=") + 1:src.rstrip().rindex("}") + 1])
-    ap, msgs = d["ap"], []
-    rows = [r for r in d["p"] if re.fullmatch(r"[A-Z]{3}\d{1,4}[A-Z]?", r[1] or "") and r[5] and r[5] > 15000 and r[11] in ap and r[12] in ap]
-    rows.sort(key=lambda r: hashlib.md5((r[0] + str(st["t"])).encode()).hexdigest())  # a different mix each hour
-    for r in rows:
-        f = fuel_frac(r, ap)
-        m = adsb_ident(r[0], r[1])
-        if f < 0 or not m:
+    ap, al = d["ap"], d.get("airlines") or {}
+    pts, meta, cities, airlines, feat = [], [], {}, {}, []
+    for r in d["p"]:
+        if r[3] is None or r[4] is None:
             continue
-        msgs.append({"m": m, "cs": r[1], "o": ap[r[11]][0], "d": ap[r[12]][0], "alt": int(round(r[5], -2)), "f": int(round(f * 100))})
-        if len(msgs) >= 48:
-            break
-    hist = [h[:3] for h in st.get("history", [])][-24:]
-    out = {"t": st["t"], "n": st["n"], "burn": st["burn"], "hist": hist, "msgs": msgs}
-    (DOCS / "assets" / "live.json").write_text(json.dumps(out, separators=(",", ":")))
+        f = fuel_frac(r, ap)
+        o, de = (ap[r[11]][0] if r[11] in ap else ""), (ap[r[12]][0] if r[12] in ap else "")
+        cs = (r[1] or "").strip()
+        i = len(meta)
+        pts += [round(r[3], 2), round(r[4], 2), f, round(r[7] or 0)]
+        meta.append([cs, o, de, r[2] or ""])
+        for code, key in ((o, r[11]), (de, r[12])):
+            if code:
+                cities[code] = ap[key][1]
+        if cs[:3] in al:
+            airlines[cs[:3]] = al[cs[:3]][0]
+        # a flight worth pointing at: a long-haul airliner partway through a known route, in the part of the globe shown first
+        if o and de and cs[:3] in al and (r[2] or "").startswith(WIDEBODY) and .35 <= f <= .65 and 25 <= r[3] <= 58 and -40 <= r[4] <= 60:
+            feat.append((-hav(ap[r[11]][2], ap[r[11]][3], ap[r[12]][2], ap[r[12]][3]), i))
+    feat.sort()
+    out = {"t": d["t"], "n": len(meta), "pts": pts, "meta": meta, "cities": cities, "airlines": airlines, "feat": [i for _, i in feat[:12]]}
+    (DOCS / "assets" / "horizon.json").write_text(json.dumps(out, separators=(",", ":"), ensure_ascii=False))
 
 
 def hav(a, b, c, d):
@@ -258,7 +249,7 @@ def build(data_json=None):
 
     write("silicon", (SRC / "silicon.html").read_text())
     write("drivers", (SRC / "drivers.html").read_text())
-    write_live()
+    write_horizon()
     stamp_landing()
 
 
