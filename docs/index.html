@@ -18,9 +18,9 @@
 <meta property="og:type" content="website">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="assets/site.css?v=4c8d2e256b">
+<link rel="stylesheet" href="assets/site.css?v=64beb02f80">
 <script src="assets/analytics.js?v=d8e57b82e5" defer></script>
-<script src="assets/sitenav.js?v=e917738114" defer></script>
+<script src="assets/sitenav.js?v=43473671c5" defer></script>
 <script src="assets/motion.js?v=2d1aa5e58b" defer></script>
 <style>@view-transition{navigation:auto}::view-transition-old(root),::view-transition-new(root){animation-duration:.32s}</style>
 <link rel="preload" as="image" href="assets/earth-2k.webp?v=ecb54bf64f" fetchpriority="high">
@@ -36,10 +36,6 @@ body{margin:0;background:var(--ground);color:var(--ink);font:400 17px/1.55 var(-
 a{color:inherit}
 .wrap{width:min(1080px,100% - 2 * clamp(20px,4vw,56px));margin:0 auto;text-align:center}
 
-/* ---------- header ---------- */
-.top{position:absolute;inset:0 0 auto;z-index:5;display:flex;align-items:center;justify-content:space-between;gap:16px;
-  padding:calc(14px + env(safe-area-inset-top,0px)) clamp(14px,3.4vw,44px) 0}
-.mark{font:600 20px/1 var(--f-sans);letter-spacing:.01em;text-decoration:none;padding:12px 4px;white-space:nowrap}
 
 /* ---------- the horizon ---------- */
 .hero{position:relative;height:100svh;min-height:720px;max-height:980px;overflow:hidden;transform-origin:50% 0;will-change:transform}
@@ -200,7 +196,7 @@ a{color:inherit}
 .end h2{font-size:clamp(42px,6vw,88px)}
 .end .acts{margin-top:36px}
 .foot{margin-top:clamp(96px,11vw,160px);padding:36px 0 calc(36px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--rule);font-size:15px;color:var(--ink-2)}
-.foot .mark{display:inline-block;padding:0;color:var(--ink)}
+.foot .mark{display:inline-block;font:600 20px/1 var(--f-sans);letter-spacing:.01em;text-decoration:none;color:var(--ink)}
 .foot ul{list-style:none;margin:22px 0;padding:0;display:flex;flex-wrap:wrap;justify-content:center;gap:10px 28px}
 .foot a{text-decoration:none}.foot ul a:hover{color:var(--ink);text-decoration:underline}
 .foot p{margin:0 auto;max-width:44em;font-size:14px;color:var(--ink-3)}
@@ -225,10 +221,17 @@ a{color:inherit}
 </style>
 </head>
 <body>
-<header class="top">
-  <a class="mark" href="./" aria-label="Fuel Horizon home">Fuel Horizon</a>
-  <div data-sitenav data-page="home" data-inline></div>
+<!-- site header: written by site-src/build_site.py from SECTIONS -->
+<header class="sh" data-sh>
+  <a class="sh-home" href="./" aria-current="page" aria-label="Fuel Horizon, home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.8 3 2.8 15 0 18M12 3c-2.8 3-2.8 15 0 18"/></svg><span>Fuel Horizon</span></a>
+  <nav class="sh-nav" aria-label="Site">
+    <ul class="sh-tabs"><li><a href="./globe/"><span>Globe</span></a></li><li><a href="./model/"><span>How it works</span></a></li><li><a href="./chip/"><span>Chip</span></a></li><li><a href="./about/"><span>About</span></a></li></ul>
+    <button class="sh-menu" type="button" aria-expanded="false" aria-controls="sh-panel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg><span>Menu</span></button>
+    <div class="sh-panel" id="sh-panel" hidden><a class="sh-item" href="./" aria-current="page"><b>Home</b><small>The horizon, and what this project is</small></a><hr class="sh-rule"><a class="sh-item" href="./globe/"><b>Globe</b><small>Every flight at the last snapshot, with fuel left</small></a><hr class="sh-rule"><h2 class="sh-group">How it works</h2><a class="sh-item" href="./model/"><b>Accuracy</b><small>How close the fuel estimates are to published figures</small></a><a class="sh-item" href="./stats/"><b>Dashboard</b><small>Fuel burned and CO₂ at the latest snapshot</small></a><a class="sh-item" href="./drivers/"><b>For drivers</b><small>An idea: the same estimate for ride-hail drivers</small></a><hr class="sh-rule"><h2 class="sh-group">Chip</h2><a class="sh-item" href="./chip/"><b>Concept</b><small>HZN-1, a chip design that would do this on board</small></a><a class="sh-item" href="./silicon/"><b>Built in silicon</b><small>One block of it, laid out as a real chip</small></a><hr class="sh-rule"><a class="sh-item" href="./about/"><b>About</b><small>What runs, what is built and what is a concept</small></a></div>
+  </nav>
+  <noscript><style>.sh .sh-menu{display:none!important}.sh .sh-tabs{display:flex!important}</style></noscript>
 </header>
+<!-- /site header -->
 
 <main>
   <section class="hero night" data-recede aria-labelledby="h-hero">
@@ -337,10 +340,7 @@ a{color:inherit}
       <div class="acts"><a class="btn" href="globe/">Open the globe <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></div>
       <footer class="foot">
         <a class="mark" href="./">Fuel Horizon</a>
-        <ul>
-          <li><a href="globe/">Globe</a></li><li><a href="chip/">HZN-1 chip concept</a></li><li><a href="silicon/">Built in silicon</a></li><li><a href="stats/">Dashboard</a></li>
-          <li><a href="model/">Accuracy</a></li><li><a href="about/">About</a></li><li><a href="drivers/">Other ideas</a></li><li><a href="https://github.com/raghavv-711/hzn-1">Source on GitHub</a></li>
-        </ul>
+        <!-- site footer links --><ul><li><a href="globe/">Globe</a></li><li><a href="model/">Accuracy</a></li><li><a href="stats/">Dashboard</a></li><li><a href="drivers/">For drivers</a></li><li><a href="chip/">HZN-1 chip concept</a></li><li><a href="silicon/">Built in silicon</a></li><li><a href="about/">About</a></li><li><a href="https://github.com/raghavv-711/hzn-1">Source on GitHub</a></li></ul><!-- /site footer links -->
         <p>Made by Raghav Vijayapal. Flight data: OpenSky Network, adsb.lol. Aircraft details: ADS-B Exchange. Aircraft performance: OpenAP. Coastlines: Natural Earth.</p>
       </footer>
     </div>

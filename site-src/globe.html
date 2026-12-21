@@ -17,7 +17,7 @@
   color-scheme:dark;
   --find-top:66px; --side-top:124px; --key-b:76px;
 }
-@media (min-width:1300px){:root{--find-top:10px;--side-top:66px}}
+@media (min-width:1440px){:root{--find-top:10px;--side-top:66px}}  /* room for the search between the data age and the tabs */
 @media (min-width:1440px){:root{--key-b:16px}}
 @media (max-width:1010px){:root{--key-b:124px}}
 *{box-sizing:border-box}
@@ -30,11 +30,8 @@ body{background:var(--bg);color:var(--text);font:14px/1.45 var(--f-sans);overflo
 button{font:inherit;color:inherit}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 
-/* top row: the site's name and the age of the data on the left; the site menu is docked top right by sitenav.js */
-.top{position:fixed;top:calc(12px + env(safe-area-inset-top,0px));left:16px;right:16px;display:flex;align-items:center;gap:10px;min-height:42px;pointer-events:none;z-index:20}
-.top>*{pointer-events:auto;flex-shrink:0;white-space:nowrap}
-.brand{font-weight:600;font-size:15px;letter-spacing:-.01em;display:flex;align-items:center;gap:8px;margin-right:4px;min-height:41px;pointer-events:none;text-shadow:0 1px 6px rgba(0,0,0,.7)}
-.brand svg{width:18px;height:18px}
+/* top row: the site header (site.css) with the age of the data beside the wordmark */
+:root{--head-x:16px;--head-top:12px}
 .pill{display:inline-flex;align-items:center;gap:7px;height:30px;padding:0 12px;font-size:12.5px;color:var(--muted);white-space:nowrap;flex-shrink:0}
 .pill i{width:7px;height:7px;border-radius:50%;background:var(--good,#4fd1c5)}
 .pill.stale i{background:var(--warn)}
@@ -221,9 +218,10 @@ body.replaying #card,body.replaying #tip{display:none!important}
 #attrib a{color:inherit;text-decoration:underline;text-decoration-color:rgba(255,255,255,.3)}
 @media (max-width:1320px){#attrib{bottom:calc(76px + env(safe-area-inset-bottom,0px))}}
 @media (max-width:760px){
-  /* phones: data age beside the Menu button, search across the full width below, the card as a sheet above the bottom strip */
-  .brand{display:none}
-  .pill{max-width:calc(100vw - 150px);overflow:hidden}
+  /* phones: wordmark, data age (short form) and the Menu button in the top row, search across the full width below,
+     the card as a sheet above the bottom strip */
+  .pill{min-width:0;flex-shrink:1;overflow:hidden;padding:0 10px}
+  .pill .pl{display:none}
   .key{width:168px;bottom:calc(132px + env(safe-area-inset-bottom,0px))}
   .card{left:16px;right:16px;width:auto;top:auto;bottom:calc(132px + env(safe-area-inset-bottom,0px));max-height:min(56vh,calc(100vh - 330px));padding:14px 16px;gap:10px;--fade-pad:14px}
   .card .metric{padding-top:10px;gap:6px}
@@ -239,7 +237,7 @@ body.replaying #card,body.replaying #tip{display:none!important}
 }
 @media (prefers-reduced-motion:reduce){.more-btn svg{transition:none}}
 @media (prefers-reduced-motion:no-preference){
-  .top,.finder,.key,.bar,.zoom{animation:enter .9s var(--ease-out) .15s both}
+  .sh,.finder,.key,.bar,.zoom{animation:enter .9s var(--ease-out) .15s both}
   .finder{animation-delay:.25s}.bar,.key,.zoom{animation-delay:.4s}
 }
 [hidden]{display:none!important}
@@ -248,9 +246,7 @@ body.replaying #card,body.replaying #tip{display:none!important}
 <canvas id="globe" aria-label="Globe of aircraft in flight"></canvas>
 <div id="labels"></div>
 
-<header class="top">
-  <div class="brand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.8 3 2.8 15 0 18M12 3c-2.8 3-2.8 15 0 18"/></svg><span>Fuel Horizon</span></div>
-  <div data-sitenav data-page="globe"></div>
+<header data-site-header>
   <div class="pill glass" id="snap" title="Real air traffic at the latest snapshot."><i></i><span id="snapTxt">Snapshot</span></div>
 </header>
 
@@ -772,7 +768,7 @@ function summary(){
   const ageH=(Date.now()-SNAP)/3.6e6,stale=ageH>2.5;$('snap').classList.toggle('stale',stale);
   const age=ageH<48?Math.round(ageH)+' hours':Math.round(ageH/24)+' days';
   $('snap').title=stale?'The update is running late, so these flights are from '+age+' ago ('+$('snapWhen').textContent+').':'Real air traffic at the latest snapshot.';
-  $('snapTxt').innerHTML=stale?'Data from <b>'+age+' ago</b>'+(ageH<48?' · '+ct(SNAP):''):'Snapshot · <b class="num">'+ct(SNAP)+'</b>'+(mins>=1?' <span class="num">+'+Math.min(mins,30)+' min</span>':'');
+  $('snapTxt').innerHTML=stale?'<span class="pl">Data from </span><b>'+age+' ago</b>'+(ageH<48?'<span class="pl"> · '+ct(SNAP)+'</span>':''):'<span class="pl">Snapshot · </span><b class="num">'+ct(SNAP)+'</b>'+(mins>=1?' <span class="num">+'+Math.min(mins,30)+' min</span>':'');
   const asked=state.q?' matching “'+esc(state.q.label)+'”':'';
   const where=asked+(!area.on||(state.q&&/(^| · )over /.test(state.q.label))?'':area.circle?' within '+fmt(area.circle.km)+' km of '+esc(area.name):' over '+esc(area.name));
   const el=$('summary');
