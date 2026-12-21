@@ -74,9 +74,41 @@
       el.style.transform = p ? `translateY(${(p * vh * .35).toFixed(1)}px) scale(${(1 - p * .06).toFixed(4)})` : '';
       el.style.opacity = p ? (1 - p * .55).toFixed(3) : '';
       el.style.setProperty('--p', p.toFixed(3));  // lets parts of the section leave before the sheet reaches them
+      next.style.setProperty('--under', p.toFixed(3));  // and lets the arriving sheet soften the edge it slides in over
     }
   };
   addEventListener('scroll', update, { passive: true });  // a few measurements, cheap enough to run on every scroll event
   new ResizeObserver(update).observe(document.body);  // fonts, images and the globe change the page's height after load
   update();
+})();
+
+// a scrolling panel marked [data-fade] shows a soft fade at its bottom edge while more of it is hidden below
+// (not motion, so it runs for everyone)
+(() => {
+  const check = el => el.classList.toggle('more-below', el.scrollTop + el.clientHeight < el.scrollHeight - 4);
+  const watch = el => {
+    if (el._fade) return; el._fade = 1;
+    el.addEventListener('scroll', () => check(el), { passive: true });
+    new ResizeObserver(() => check(el)).observe(el);
+    new MutationObserver(() => check(el)).observe(el, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'open'] });
+    check(el);
+  };
+  const start = () => document.querySelectorAll('[data-fade]').forEach(watch);
+  document.readyState === 'loading' ? addEventListener('DOMContentLoaded', start) : start();
+})();
+
+// with reduced motion the section under an arriving sheet stays put, but its loose parts (the home page's key) still
+// fade before the sheet reaches them, and the sheet still softens its edge: opacity only, nothing moves
+(() => {
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) return;  // the motion block above does this, with movement
+  const recede = [...document.querySelectorAll('[data-recede]')]; if (!recede.length) return;
+  const update = () => {
+    for (const el of recede) {
+      const next = el.nextElementSibling; if (!next) continue;
+      const top = next.getBoundingClientRect().top;
+      const p = Math.min(1, Math.max(0, 1 - top / Math.min(innerHeight, top + scrollY))).toFixed(3);
+      el.style.setProperty('--p', p); next.style.setProperty('--under', p);
+    }
+  };
+  addEventListener('scroll', update, { passive: true }); update();
 })();

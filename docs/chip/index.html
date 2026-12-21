@@ -3,10 +3,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="../assets/site.css?v=e929e79ad0">
+<link rel="stylesheet" href="../assets/site.css?v=4c8d2e256b">
 <script src="../assets/analytics.js?v=d8e57b82e5" defer></script>
 <script src="../assets/sitenav.js?v=e917738114" defer></script>
-<script src="../assets/motion.js?v=98decceb1a" defer></script>
+<script src="../assets/motion.js?v=2d1aa5e58b" defer></script>
 <style>@view-transition{navigation:auto}::view-transition-old(root),::view-transition-new(root){animation-duration:.32s}</style>
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -54,7 +54,7 @@ button{font:inherit;color:inherit}
 .tabs button:hover{color:var(--text)}
 .tabs button:focus-visible{outline:2px solid var(--accent)}
 
-.panel{position:fixed;right:12px;top:calc(72px + env(safe-area-inset-top,0px));bottom:calc(80px + env(safe-area-inset-bottom,0px));width:380px;max-width:calc(100vw - 32px);padding:20px 22px;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:14px}
+.panel{--fade-pad:20px;position:fixed;right:12px;top:calc(72px + env(safe-area-inset-top,0px));bottom:calc(80px + env(safe-area-inset-bottom,0px));width:380px;max-width:calc(100vw - 32px);padding:20px 22px;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:14px}
 .panel h2{margin:0;font:400 26px/1.1 var(--f-display);letter-spacing:-.01em;text-wrap:balance}
 .panel p{margin:0;color:var(--muted);font-size:15px;max-width:62ch}
 .panel p strong{color:var(--text);font-weight:600}
@@ -121,11 +121,13 @@ table.tt td.ex{color:var(--muted)}
 .hint{position:fixed;left:clamp(18px,3.4vw,48px);bottom:calc(24px + env(safe-area-inset-bottom,0px));font-size:14px;color:var(--faint);max-width:24em}
 .hint b{color:var(--muted);font-weight:500}
 
+/* between phone and wide screens the note would run under the centred tabs, so it sits just above them */
+@media (min-width:761px) and (max-width:1120px){.hint{bottom:calc(84px + env(safe-area-inset-bottom,0px))}}
 @media (max-width:760px){
   .top{right:110px}
   .top [data-subnav]{display:none}
   .top h1{font-size:22px;margin-top:0}
-  .panel{top:auto;left:16px;right:16px;width:auto;max-width:none;bottom:calc(74px + env(safe-area-inset-bottom,0px));max-height:46vh;padding:14px 16px}
+  .panel{top:auto;left:16px;right:16px;width:auto;max-width:none;bottom:calc(74px + env(safe-area-inset-bottom,0px));max-height:46vh;padding:14px 16px;--fade-pad:14px}
   .tabs{left:16px;right:16px;transform:none;justify-content:center}
   .tabs button{padding:8px 12px}
   .hint{display:none}
@@ -149,7 +151,7 @@ table.tt td.ex{color:var(--muted)}
 </header>
 <div data-sitenav data-page="chip"></div>
 
-<aside class="panel glass" id="panel" aria-live="polite"></aside>
+<aside class="panel glass" id="panel" aria-live="polite" data-fade></aside>
 
 <nav class="tabs glass" role="tablist" aria-label="View">
   <button role="tab" id="tLayers" aria-selected="true">Layers</button>
@@ -255,7 +257,7 @@ const scene=new THREE.Scene();
 const camera=new THREE.PerspectiveCamera(36,1,.1,200);
 camera.position.set(13,9,14);
 const controls=new THREE.OrbitControls(camera,canvas);
-controls.enableDamping=true;controls.dampingFactor=.08;controls.minDistance=5;controls.maxDistance=60;controls.target.set(0,3,0);
+controls.enableDamping=true;controls.dampingFactor=.08;controls.minDistance=5;controls.maxDistance=90;controls.target.set(0,3,0);
 controls.autoRotate=!reduce;controls.autoRotateSpeed=.45;
 let camTween=null;
 controls.addEventListener('start',()=>{controls.autoRotate=false;camTween=null;});
@@ -497,7 +499,8 @@ function goStep(i,manual){
 }
 const VIEWS={layers:{pos:[15.5,10.5,16.5],tgt:[0,3.2,0]},floor:{pos:[.01,17.5,9.5],tgt:[0,0,.5]},signal:{pos:[.01,17,10],tgt:[0,0,.5]}};
 // tall, narrow screens see less width, so the camera backs off to keep the whole chip in view
-const fitScale=()=>{const a=innerWidth/innerHeight;return a<1.1?Math.min(2.3,1.05/a):1;};
+const fitScale=()=>{const w=innerWidth,narrow=w<=760,fw=narrow?w:w-panel.getBoundingClientRect().width-16,a=fw/innerHeight;  // only the width the panel leaves free counts
+  return a<1.1?Math.min(3.6,(narrow?1.3:1.2)/a):1;};  // a phone also has only the top half, above the panel
 function viewPos(v){const t=new THREE.Vector3(...v.tgt);return new THREE.Vector3(...v.pos).sub(t).multiplyScalar(fitScale()).add(t);}
 function setMode(m){
   state.mode=m;['tLayers','tFloor','tSignal'].forEach((id,i)=>$(id).setAttribute('aria-selected',String(['layers','floor','signal'][i]===m)));
@@ -587,7 +590,7 @@ function frame(now){
   camera.updateMatrixWorld(); // place labels with this frame's camera so they don't trail the model
   // labels
   const showL=state.mode==='layers'&&state.e>.28;
-  const narrow=innerWidth<=760; // tags would pile up on a phone; the panel's list names every layer
+  const narrow=innerWidth<=760||innerWidth-panel.offsetWidth<560; // tags would pile up on a phone or beside the panel on a tablet; the panel's list names every layer
   layerObjs.forEach(({L,g},i)=>{const el=layerLabels[i];if(!showL||(narrow&&state.sel!==L)){el.hidden=true;return;}
     const s=toScreen(new THREE.Vector3(L.foot/2,g.position.y+L.h/2,L.foot/2));el.hidden=s[2]>1;el.style.left=s[0]+'px';el.style.top=s[1]+'px';el.classList.toggle('on',state.sel===L);});
   blockObjs.forEach((o,i)=>{const el=blockLabels[i];if(state.blocksAlpha<.5){el.hidden=true;return;}
