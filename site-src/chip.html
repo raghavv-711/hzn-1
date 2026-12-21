@@ -1,7 +1,7 @@
 <title>HZN-1, a chip concept · Fuel Horizon</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@600&family=Figtree:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&display=swap">
 <style>
 /* Layout: the chip fills the screen as a 3D object; the wordmark, section switch and page title sit top left; one panel on the right
    explains whatever you're looking at; three view tabs at the bottom. Night only, like the globe. */
@@ -120,6 +120,29 @@ table.tt td.ex{color:var(--muted)}
   .title,.panel,.tabs,.hint{animation:enter .9s var(--ease-out) .15s both}
   .panel{animation-delay:.3s}.tabs,.hint{animation-delay:.45s}
 }
+/* what HZN-1 would do, in four drawn steps: shown over the 3D view on a first visit (once per browser session),
+   and again from the "What it does" button. It shrinks away into the chip when closed. */
+.what{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:8px;margin-top:6px;padding:7px 12px;border-radius:7px;font-size:14px;font-weight:500;
+  color:var(--text);border:1px solid var(--line-2);background:var(--bg);pointer-events:auto}
+.what:hover{border-color:var(--text)}
+.what:focus-visible{outline:2px solid var(--accent)}
+.intro{position:fixed;inset:0;z-index:30;display:grid;place-items:center;padding:calc(72px + env(safe-area-inset-top,0px)) 20px calc(24px + env(safe-area-inset-bottom,0px));
+  background:rgba(11,13,16,.95);overflow-y:auto;transition:opacity .5s ease,visibility 0s linear 0s}
+.intro[hidden]{display:grid;visibility:hidden;opacity:0;pointer-events:none;transition:opacity .45s ease,visibility 0s linear .45s}
+.intro .in-wrap{width:min(1100px,100%);display:flex;flex-direction:column;align-items:center;gap:clamp(28px,4vh,48px);text-align:center;
+  transition:transform .6s var(--ease-out)}
+.intro[hidden] .in-wrap{transform:scale(.92) translateY(12px)}
+.intro h2{margin:0;font:400 clamp(32px,4.2vw,58px)/1.04 var(--f-display);letter-spacing:-.02em;text-wrap:balance}
+.intro h2 em{font-style:italic}
+.intro .flow{width:100%;--n:4}
+.intro .flow small{color:var(--muted)}
+.intro .acts{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:14px 24px}
+.intro .go3d{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:10px;height:50px;padding:0 22px;border-radius:8px;background:var(--ink);color:var(--ground);font:600 16px/1 var(--f-sans)}
+.intro .go3d svg{width:18px;height:18px}
+.intro .go3d:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+.intro .stamp{font-size:20px}
+@media (max-width:700px){.intro{place-items:start center;background:rgba(11,13,16,.98)}.intro .flow{text-align:left}}
+@media (prefers-reduced-motion:reduce){.intro,.intro[hidden],.intro .in-wrap{transition:none}}
 </style>
 
 <canvas id="stage" aria-label="3D model of the HZN-1 chip"></canvas>
@@ -129,7 +152,22 @@ table.tt td.ex{color:var(--muted)}
 <div class="title">
   <nav data-subnav></nav>
   <h1>HZN-1, <em>a chip concept.</em></h1>
+  <button class="what" id="whatBtn" aria-controls="intro">What it does</button>
 </div>
+
+<section class="intro" id="intro" role="dialog" aria-modal="true" aria-labelledby="introH" hidden>
+  <div class="in-wrap">
+    <span class="stamp concept">a design, not a built chip</span>
+    <h2 id="introH">One small chip that hears planes <em>and works out their fuel.</em></h2>
+    <ol class="flow">
+      <li>__SK_plane__<b>Planes broadcast</b><small>Who they are and where, many times a second.</small>__SK_arrow__</li>
+      <li>__SK_antenna__<b>One antenna listens</b><small>Plugged straight into the chip.</small>__SK_arrow__</li>
+      <li>__SK_chip__<b>HZN-1 checks and decodes</b><small>Drops damaged messages, reads each plane.</small>__SK_arrow__</li>
+      <li>__SK_gauge__<b>Fuel left, on the spot</b><small>No ground stations, no server.</small></li>
+    </ol>
+    <div class="acts"><button class="go3d" id="introGo">See inside the design __ARROW__</button></div>
+  </div>
+</section>
 
 <aside class="panel glass" id="panel" aria-live="polite" data-fade></aside>
 
@@ -141,6 +179,20 @@ table.tt td.ex{color:var(--muted)}
 <div class="hint"><b>A design, not a built part.</b> Drag to rotate, scroll to zoom, click a part.</div>
 <div id="tip" class="glass" hidden></div>
 
+<script>
+// the drawn intro: open on the first visit of a browser session, close with its button, Escape or a click outside it
+(() => {
+  const box = document.getElementById('intro'), go = document.getElementById('introGo'), what = document.getElementById('whatBtn');
+  const open = byHand => { box.hidden = false; if (byHand) go.focus({ preventScroll: true }); };
+  const close = byKey => { box.hidden = true; try { sessionStorage.setItem('hzn-intro', '1'); } catch (e) {} if (byKey === true) what.focus({ preventScroll: true }); };
+  go.addEventListener('click', () => close());
+  what.addEventListener('click', () => open(true));
+  box.addEventListener('click', e => { if (e.target === box) close(); });
+  addEventListener('keydown', e => { if (e.key === 'Escape' && !box.hidden) close(true); });
+  let seen = false; try { seen = !!sessionStorage.getItem('hzn-intro'); } catch (e) {}
+  if (!seen && !location.hash) open();
+})();
+</script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
 <script>
