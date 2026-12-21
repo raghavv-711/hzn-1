@@ -179,6 +179,7 @@ button{font:inherit;color:inherit}
 
 /* the key: one small box, bottom left, that says what the colours mean in the current mode */
 .key{position:fixed;left:16px;bottom:calc(var(--key-b) + env(safe-area-inset-bottom,0px));width:200px;padding:10px 12px;display:flex;flex-direction:column;gap:7px;font-size:12px}
+.key:empty{visibility:hidden}
 .key b{font-weight:500;font-size:12.5px}
 .key-ramp{height:6px;border-radius:3px}
 .key-ticks{display:flex;justify-content:space-between;margin-top:-2px;color:var(--muted);font-size:11.5px}
@@ -261,6 +262,7 @@ body.replaying #card,body.replaying #tip{display:none!important}
   .finder{animation-delay:.25s}.bar,.key,.zoom{animation-delay:.4s}
 }
 [hidden]{display:none!important}
+html.still-mode body>:not(#globe){display:none!important}
 </style>
 
 <canvas id="globe" aria-label="Globe of aircraft in flight"></canvas>
@@ -388,16 +390,32 @@ body.replaying #card,body.replaying #tip{display:none!important}
 #loading.imagery .pill{padding:10px 16px;border-radius:999px;background:rgba(13,19,27,.82);border:1px solid rgba(255,255,255,.08);font:500 13.5px/1.2 Geist,system-ui,sans-serif;letter-spacing:0;text-transform:none;color:#e6edf5;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
 @media (max-width:760px){#loading.imagery{top:calc(152px + env(safe-area-inset-top,0px))}}
 #loading.done{opacity:0}
+#still{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:0;pointer-events:none;transition:opacity .7s ease;max-width:none}
+#still.out{opacity:0}
 #arrive{position:fixed;inset:0;z-index:24;background:#0b0d10 center/100% 100% no-repeat;pointer-events:none;transition:opacity .7s ease}
 #arrive.out{opacity:0}
 .arriving #loading{display:none}
 @keyframes spin{to{transform:rotate(360deg)}}
-@media (prefers-reduced-motion:reduce){#loading i{animation-duration:3s}#loading .mark *{animation:none!important}}
+@media (prefers-reduced-motion:reduce){#loading i{animation-duration:3s}#loading .mark *{animation:none!important}#still{transition-duration:.2s}}
 </style>
 <div id="loading" role="status" aria-live="polite"><div class="ld">
 <svg class="mark" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="7" y="7" width="18" height="18" rx="4"/><path d="M12 7V4M16 7V4M20 7V4M12 28v-3M16 28v-3M20 28v-3M7 12H4M7 16H4M7 20H4M28 12h-3M28 16h-3M28 20h-3"/><path d="M9.5 20.5h13" stroke-linecap="round"/><path class="a1" d="M13 20.5a3 3 0 0 1 6 0" stroke-linecap="round"/><path class="a2" d="M10.5 20.5a5.5 5.5 0 0 1 11 0" stroke-linecap="round"/><circle class="dot" cx="16" cy="20.5" r="1.7" fill="currentColor" stroke="none"/></svg>
 <div class="pill"><i aria-hidden="true"></i><span>Listening for flights…</span></div></div></div>
 <script>
+// the opening view: the visitor's side of the world, guessed from their clock's time zone and rounded to one of eight
+// sides 45 degrees apart, looked at from the distance that fits the screen
+const FH_OPEN=(function(){const tz=-new Date().getTimezoneOffset()/4;let lon=0,best=1e9;
+  for(let s=-135;s<=180;s+=45){const d=Math.abs(((tz-s)%360+540)%360-180);if(d<best){best=d;lon=s;}}
+  const a=innerWidth/innerHeight,fit=a<1.1?Math.min(2.3,1.05/a):1;return {lat:28,lon,d:1+2.2*Math.min(fit,1.6),tall:a<1.1};})();
+// a still picture of that view, drawn with the latest snapshot (tools/make_stills.mjs), shows straight away and sits
+// under the 3D globe's place until the globe is ready. Sized so its Earth lines up with the globe's: the picture is
+// square, drawn from distance D, so its Earth fills tan(asin(1/D))/1.2 of its height, against this screen's tan(asin(1/d))
+(function(){if(/[?&]still=/.test(location.search)||/^#at\//.test(location.hash))return;
+  const o=FH_OPEN,D=o.tall?4.52:3.2,size=1.2*innerHeight*Math.tan(Math.asin(1/o.d))/Math.tan(Math.asin(1/D));  // drawn 1.2x wider than its view
+  const img=new Image();img.id='still';img.alt='';img.decoding='async';img.fetchPriority='high';
+  img.width=img.height=Math.round(size);img.onerror=()=>img.remove();
+  img.src='still/'+(o.tall?'tall':'wide')+(o.lon<0?'w':'e')+Math.abs(o.lon)+'.webp?v=02d2bb9f86';
+  document.getElementById('globe').after(img);document.getElementById('loading').classList.add('imagery');setLoading('Loading the 3D globe…');})();
 function setLoading(t){const e=document.getElementById('loading');if(e){e.classList.add('imagery');e.querySelector('span').textContent=t;}}
 function hideLoading(){const e=document.getElementById('loading');if(e&&!e.classList.contains('done')){e.classList.add('done');setTimeout(()=>e.remove(),500);}}
 setTimeout(hideLoading,20000);
@@ -410,9 +428,8 @@ function arrived(){const d=document.getElementById('arrive');if(!d||d.classList.
   setTimeout(()=>{d.remove();document.documentElement.classList.remove('arriving');},800);}
 setTimeout(arrived,8000);
 </script>
-<script src="static.js?v=8056029b1e"></script>
 <script src="data.js?v=02d2bb9f86"></script>
-<script>const EARTH_WEST="earth-west-small.webp",EARTH_EAST="earth-east-small.webp";const EARTH_HI=Math.min(screen.width,screen.height)<820||(navigator.connection&&navigator.connection.saveData)?null:["earth-west.webp","earth-east.webp"];</script>
+<script>const STATIC_JS="static.js?v=8056029b1e";const EARTH_FIRST=["earth-west-1k.webp","earth-east-1k.webp"],EARTH_WEST="earth-west-small.webp",EARTH_EAST="earth-east-small.webp";const EARTH_HI=Math.min(screen.width,screen.height)<820||(navigator.connection&&navigator.connection.saveData)?null:["earth-west.webp","earth-east.webp"];</script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/lines/LineSegmentsGeometry.js"></script>
@@ -420,7 +437,7 @@ setTimeout(arrived,8000);
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/lines/LineSegments2.js"></script>
 <script>
 (function(){
-const DATA=Object.assign({},window.FH_STATIC,window.FH_DATA);
+const DATA=Object.assign({},window.FH_DATA);
 const R_E=6371, D2R=Math.PI/180;
 const FUEL_WH=4190, ETA=0.9, RES_H=0.75, OVH_TO=0.25, OVH_TRIP=0.4, MAX_EXTRAP_H=0.5;
 const CLS={0:'Heavy widebody',1:'Widebody',2:'Narrowbody',3:'Regional jet',4:'Turboprop',5:'Business jet',6:'Piston',7:'Helicopter'};
@@ -428,6 +445,11 @@ const PERF={0:[150000,7600,490],1:[100000,5600,485],2:[21000,2450,450],3:[9500,1
 const SIZE=[1.25,1.15,1,.95,.85,.85,.75,.75];
 const AP=DATA.ap;
 const $=id=>document.getElementById(id);
+// the still picture of the opening view (put up by the loading code before anything else arrives), and the mode that
+// draws those pictures: ?still=wide or ?still=tall (tools/make_stills.mjs renders every side with each snapshot)
+const STILL=document.getElementById('still');
+const STILL_MODE=(m=>m?{kind:m[1],d:m[1]==='tall'?4.52:3.2}:null)(/[?&]still=(wide|tall)\b/.exec(location.search));
+if(STILL_MODE)document.documentElement.classList.add('still-mode');
 const fmt=(n,d=0)=>n.toLocaleString('en-US',{maximumFractionDigits:d,minimumFractionDigits:d});
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const lerp=(a,b,t)=>a+(b-a)*t;
@@ -502,7 +524,12 @@ const camera=new THREE.PerspectiveCamera(38,1,0.005,100);
 camera.position.set(0,0.9,3.3);
 const controls=new THREE.OrbitControls(camera,canvas);
 controls.enablePan=false;controls.enableDamping=true;controls.dampingFactor=0.08;controls.minDistance=1.02;controls.maxDistance=6;controls.zoomSpeed=0.8;
-let fly=null;controls.addEventListener('start',()=>{fly=null;});
+let fly=null;controls.addEventListener('start',()=>{fly=null;uncover();});
+// the cover (the still picture, or the home page's last frame) goes once the full imagery is drawn, or as soon as the
+// visitor turns the globe or something flies it, provided the first imagery is there to show
+let earthShown=false,coverWanted=false;
+function uncover(){coverWanted=true;if(!earthShown)return;arrived();
+  if(STILL&&!STILL.classList.contains('out')){STILL.classList.add('out');setTimeout(()=>STILL.remove(),800);if(location.hash)applyHash();}}
 
 const earthDim={value:.7};
 // day and night: the surface is lit by the real sun at the recorded moment, with a twilight band and city lights (NASA Black Marble) after dark
@@ -536,9 +563,11 @@ scene.add(new THREE.Mesh(new THREE.SphereGeometry(1.08,96,96),new THREE.ShaderMa
     c+=vec3(1.,.55,.25)*exp(-pow(dot(vW,sun)+.05,2.)/.012)*.35*i;  // a faint warm band where day turns to night
     gl_FragColor=vec4(c*i*.95,i);}`})));
 // the sky: real stars, the Milky Way, the planets, the Moon and the sun, each where it was at the recorded moment (assets/sky.js)
+// It loads once the Earth is drawn (the Milky Way alone is 2 MB), and fades in.
 let SKY=null;
+function loadSky(){if(loadSky.on||STILL_MODE)return;loadSky.on=1;
 import('../assets/sky.js?v=d9c2321813').then(m=>{SKY=m.skyThree(THREE,scene,[vec(0,0),vec(0,90),vec(90,0)],
-  {stars:'../assets/stars.bin?v=6b3818f7d7',milky:'../assets/milkyway.webp?v=6af65d6bc3',moon:'../assets/moon.webp?v=d5f119dcdf'},Math.min(devicePixelRatio,2));sunAt=-1;}).catch(e=>console.warn('Sky failed to load',e));
+  {stars:'../assets/stars.bin?v=6b3818f7d7',milky:'../assets/milkyway.webp?v=6af65d6bc3',moon:'../assets/moon.webp?v=d5f119dcdf'},Math.min(devicePixelRatio,2));sunAt=-1;}).catch(e=>console.warn('Sky failed to load',e));}
 
 // ---------- close-up imagery: Sentinel-2 cloudless tiles (10 m per pixel), streamed in only for the area in view ----------
 // Zoomed out, the globe uses its two 6,144-pixel NASA images (about 3 km per pixel). Closer in, 256-pixel Web Mercator tiles
@@ -622,13 +651,15 @@ function updateTiles(now){
 }
 
 // earth texture: NASA imagery, plus country borders and names drawn on top
-const countryIds=Object.keys(DATA.areas.shapes).filter(k=>k.startsWith('country:'));
+let countryIds=[];
 function loadLights(done){let left=2;const finish=()=>{if(--left===0&&done)done();};
   ['lights-west.webp','lights-east.webp'].forEach((src,i)=>{const img=new Image();img.onerror=finish;img.onload=()=>{
   const tex=new THREE.Texture(img);tex.minFilter=THREE.LinearMipmapLinearFilter;tex.needsUpdate=true;earthMats[i].uniforms.lights.value=tex;earthMats[i].uniforms.hasLights.value=1;finish();};img.src=src;});}
 function buildEarth(){
-  setLoading('Loading satellite imagery…');
-  loadEarth([EARTH_WEST,EARTH_EAST],()=>{hideLoading();loadLights(()=>requestAnimationFrame(()=>requestAnimationFrame(arrived)));if(EARTH_HI)loadEarth(EARTH_HI);});
+  setLoading(STILL?'Loading the 3D globe…':'Loading satellite imagery…');
+  loadEarth(EARTH_FIRST,()=>{hideLoading();earthShown=true;if(coverWanted)uncover();
+    loadLights(()=>loadEarth([EARTH_WEST,EARTH_EAST],()=>requestAnimationFrame(()=>requestAnimationFrame(()=>{uncover();loadStatic(()=>{loadSky();
+      if(EARTH_HI)loadEarth(EARTH_HI,()=>{window.__stillReady=true;});else window.__stillReady=true;});}))));});
 }
 function loadEarth(srcs,done){let left=srcs.length;const finish=()=>{if(--left===0&&done)done();};
   srcs.forEach((src,i)=>{const img=new Image();img.onerror=finish;img.onload=()=>{
@@ -638,8 +669,11 @@ function loadEarth(srcs,done){let left=srcs.length;const finish=()=>{if(--left==
     const old=earthMats[i].uniforms.map.value;earthMats[i].uniforms.map.value=tex;earthMats[i].uniforms.hasMap.value=1;if(old&&old.dispose)old.dispose();finish();};img.src=src;});
 }
 
-// country borders as real lines (not painted into the image) so they stay sharp at any zoom; width is in screen pixels
+// country borders as real lines (not painted into the image) so they stay sharp at any zoom; width is in screen pixels.
+// They and the place names come in static.js, which loads after the globe is drawn, and fade in when it arrives.
 const borderMat=new THREE.LineMaterial({color:0xe8f2ff,linewidth:1.4,transparent:true,opacity:.6,depthWrite:false});
+let bordersIn=0,stateLines=null;
+function addBorders(){countryIds=Object.keys(DATA.areas.shapes).filter(k=>k.startsWith('country:'));
 {const pts=[],a=new THREE.Vector3(),b=new THREE.Vector3();
   for(const id of countryIds)for(const poly of DATA.areas.shapes[id].p)for(const r of poly){
     if(Math.min(...r.map(q=>q[1]))<-85)continue; // Antarctica's ring runs along the map edge
@@ -648,11 +682,12 @@ const borderMat=new THREE.LineMaterial({color:0xe8f2ff,linewidth:1.4,transparent
   const borders=new THREE.LineSegments2(g,borderMat);borders.renderOrder=1;borders.frustumCulled=false;scene.add(borders);}
 // state and province borders (US, Canada, Brazil, India, China, Russia, Australia, Indonesia, South Africa):
 // thinner and fainter than country borders, fading in as you zoom in
-const stateMat=new THREE.LineMaterial({color:0xe8f2ff,linewidth:1,transparent:true,opacity:0,depthWrite:false,dashed:false});
-const stateLines=(()=>{const pts=[],a=new THREE.Vector3(),b=new THREE.Vector3();
+stateLines=(()=>{const pts=[],a=new THREE.Vector3(),b=new THREE.Vector3();
   for(const id of Object.keys(DATA.areas.shapes))if(id.startsWith('state:'))for(const poly of DATA.areas.shapes[id].p)for(const r of poly)
     for(let j=0;j<r.length;j++){const q0=r[j],q1=r[(j+1)%r.length];vec(q0[1],q0[0],a).multiplyScalar(1.0007);vec(q1[1],q1[0],b).multiplyScalar(1.0007);pts.push(a.x,a.y,a.z,b.x,b.y,b.z);}
   const l=new THREE.LineSegments2(new THREE.LineSegmentsGeometry().setPositions(pts),stateMat);l.renderOrder=1;l.frustumCulled=false;scene.add(l);return l;})();
+bordersIn=performance.now();}
+const stateMat=new THREE.LineMaterial({color:0xe8f2ff,linewidth:1,transparent:true,opacity:0,depthWrite:false,dashed:false});
 
 // ---------- aircraft: arrows far away, airplane silhouettes up close ----------
 function icon(draw){const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d');
@@ -748,6 +783,7 @@ function drawArea(){
   for(const pts of loops)for(const s of [1,1.0012]){const l=new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(pts.map(v=>v.clone().multiplyScalar(s))),mat);l.renderOrder=4;area.lines.add(l);}
 }
 function setArea(id){
+  if(!DATA.areas)return whenStatic(()=>setArea(id));
   const sh=DATA.areas.shapes[id],ci=DATA.areas.circles[id],meta=DATA.areas.index.find(x=>x[0]===id);if(!meta)return;
   const [,kind,name,detail]=meta;
   area.on=true;area.id=id;area.kind=kind;area.full=name;area.name=kind==='Airport'?name.split(' · ')[0]:name;
@@ -791,11 +827,19 @@ function step(){
 }
 
 // ---------- city names (crisp HTML; more appear as you zoom in) ----------
-const CITIES=DATA.places.map(c=>({name:c[0],v:vec(c[1],c[2]),rank:c[3],big:c[3]<=1||c[5]}));
+let CITIES=[],COUNTRIES=[];
 const FAR_KM=[26000,19000,9000,5000,3000];
 // country names: big countries show from far away, smaller ones as you zoom in
-const COUNTRIES=countryIds.map(id=>({name:id.slice(8),v:vec(DATA.areas.shapes[id].c[0],DATA.areas.shapes[id].c[1]),e:DATA.areas.shapes[id].e}))
-  .filter(c=>c.name!=='Antarctica'&&c.e>=60).sort((a,b)=>b.e-a.e);
+function addNames(){CITIES=DATA.places.map(c=>({name:c[0],v:vec(c[1],c[2]),rank:c[3],big:c[3]<=1||c[5]}));
+  COUNTRIES=countryIds.map(id=>({name:id.slice(8),v:vec(DATA.areas.shapes[id].c[0],DATA.areas.shapes[id].c[1]),e:DATA.areas.shapes[id].e}))
+    .filter(c=>c.name!=='Antarctica'&&c.e>=60).sort((a,b)=>b.e-a.e);}
+// static.js: borders, areas and place names. Fetched once the globe is drawn; things that need it wait for it
+const staticWaits=[];
+function whenStatic(fn){if(DATA.areas)fn();else staticWaits.push(fn);}
+function loadStatic(then){if(loadStatic.on||STILL_MODE)return then&&then();loadStatic.on=1;
+  const got=()=>{Object.assign(DATA,window.FH_STATIC);addBorders();addNames();lastCity=0;staticWaits.splice(0).forEach(f=>f());if(then)then();};
+  if(window.FH_STATIC)return got();
+  const sc=document.createElement('script');sc.src=STATIC_JS;sc.onload=got;sc.onerror=()=>{console.warn('Borders and place names failed to load');if(then)then();};document.head.appendChild(sc);}
 const countryEls=[];for(let i=0;i<40;i++){const el=document.createElement('div');el.className='country';el.hidden=true;labelsEl.appendChild(el);countryEls.push(el);}
 const cityEls=[];for(let i=0;i<80;i++){const el=document.createElement('div');el.className='city';el.innerHTML='<i></i><span></span>';el.hidden=true;labelsEl.appendChild(el);cityEls.push(el);}
 const pv=new THREE.Vector3();
@@ -961,7 +1005,7 @@ function renderKey(){
 
 // ---------- interaction ----------
 const fitScale=()=>{const a=innerWidth/innerHeight;return a<1.1?Math.min(2.3,1.05/a):1;};
-function flyTo(dirV,dist){const from=camera.position.clone();fly={from:from.clone().normalize(),to:dirV.clone().normalize(),d0:from.length(),d1:dist,t0:performance.now()};}
+function flyTo(dirV,dist){uncover();const from=camera.position.clone();fly={from:from.clone().normalize(),to:dirV.clone().normalize(),d0:from.length(),d1:dist,t0:performance.now()};}
 function select(p,doFly){state.sel=p||null;buildRoute();recolor();renderCard();if(p&&doFly)flyTo(p.pos,Math.min(camera.position.length(),2.6));
   if(p)setHash('flight/'+(p.cs||p.hex));else if(/^#flight\//.test(location.hash))setHash(area.on&&area.id?'area/'+area.id:'');}
 // links to a flight, place or the replay: the address bar always points at what you're looking at
@@ -971,7 +1015,7 @@ function applyHash(){
   const h=decodeURIComponent(location.hash.slice(1));
   if(h.startsWith('flight/')){const id=h.slice(7),p=findFlights(id,1)[0];
     if(p){if(typeof RP!=='undefined'&&RP.on)closeReplay();select(p,true);}else toast(id.toUpperCase()+' isn\'t in the air in the latest snapshot.');}
-  else if(h.startsWith('area/')){const id=h.slice(5);if(DATA.areas.index.some(x=>x[0]===id))setArea(id);else toast('That place isn\'t on the map.');}
+  else if(h.startsWith('area/')){const id=h.slice(5);whenStatic(()=>{if(DATA.areas.index.some(x=>x[0]===id))setArea(id);else toast('That place isn\'t on the map.');});}
   else if(h.startsWith('ask/'))runAsk(h.slice(4));
   else if(h==='replay')openReplay();
   else if(h.startsWith('at/'))setHash('');  // the side to face was used on arrival; keep the address clean
@@ -1020,7 +1064,7 @@ function findFlights(raw,max){ // callsign (UAL123), airline flight number (UA12
   for(const p of planes){if(out.length>=max)break;if(p.cs.startsWith(s)||(alt&&p.cs.startsWith(alt))||(s.length>=3&&norm(p.info&&p.info[0]).startsWith(s)))add(p);}
   return out.slice(0,max);}
 const PLACE_RANK={Country:0,State:1,City:2,Airport:3};
-function searchPlaces(q){q=q.trim().toLowerCase();if(q.length<2)return [];const hits=[];
+function searchPlaces(q){q=q.trim().toLowerCase();if(q.length<2||!DATA.areas)return [];const hits=[];
   for(const [id,kind,name,detail,pop,alt] of DATA.areas.index){const low=name.toLowerCase();let score;
     if(alt&&alt===q||low===q)score=0;else if(low.startsWith(q))score=1;else if(low.split(/[\s,·()-]+/).some(w=>w.startsWith(q)))score=2;else continue;
     hits.push([score,PLACE_RANK[kind],-pop,name.length,id,kind,name,detail]);}
@@ -1321,8 +1365,9 @@ function frame(t){
   controls.update();
   camera.updateMatrixWorld(); // labels must use this frame's camera, not the last one, or they trail behind the globe
   earthDim.value=lerp(1.0,.68,clamp((d-1.25)/2,0,1));
-  stateMat.opacity=clamp((2.4-d)/.6,0,1)*.55;stateLines.visible=stateMat.opacity>.01;
-  borderMat.opacity=lerp(.8,.4,clamp((d-1.1)/1.6,0,1));borderMat.linewidth=lerp(1.6,1.1,clamp((d-1.1)/1.6,0,1));
+  const bIn=bordersIn?clamp((t-bordersIn)/600,0,1):0;  // borders fade in when static.js arrives
+  stateMat.opacity=clamp((2.4-d)/.6,0,1)*.55*bIn;if(stateLines)stateLines.visible=stateMat.opacity>.01;
+  borderMat.opacity=lerp(.8,.4,clamp((d-1.1)/1.6,0,1))*bIn;borderMat.linewidth=lerp(1.6,1.1,clamp((d-1.1)/1.6,0,1));
   U.uIcon.value=d<1.16?PLANE:ARROW;
   if(RP.on)replayTick(t);
   updateSun(RP.on?RP.t*1000:simNow());
@@ -1343,12 +1388,24 @@ var booting=true;
 resize();buildEarth();applyTrails();renderKey();
 dens.value=String(Math.round(1000*(Math.log10(300)-2)/1.5));
 step();refreshArea();onDens();
-// nothing is selected on arrival; the globe opens on the visitor's side of the world, guessed from their clock's time zone,
-// unless the link names a flight or a side to face (the home page's globe hands over with #at/<lat>,<lon>)
-{const h=decodeURIComponent(location.hash.slice(1)),at=/^at\/(-?[\d.]+),(-?[\d.]+)$/.exec(h),fp=h.startsWith('flight/')?findFlights(h.slice(7),1)[0]:null;
-  const face=fp?fp.pos.clone().normalize():at?vec(clamp(+at[1],-80,80),+at[2]):vec(28,clamp(-new Date().getTimezoneOffset()/4,-180,180));
-  camera.position.copy(face.multiplyScalar(1+2.2*Math.min(fitScale(),1.6)));}
-booting=false;if(location.hash)applyHash();
+// nothing is selected on arrival; the globe opens on the visitor's side of the world (FH_OPEN, set before anything
+// loads so the still picture of that side can show at once), unless the link names a flight or a side to face (the
+// home page's globe hands over with #at/<lat>,<lon>). While the still is up, a linked flight or place waits for it to go,
+// then the globe flies there.
+{const h=decodeURIComponent(location.hash.slice(1)),at=/^at\/(-?[\d.]+),(-?[\d.]+)$/.exec(h),fp=!STILL&&h.startsWith('flight/')?findFlights(h.slice(7),1)[0]:null;
+  const face=fp?fp.pos.clone().normalize():at?vec(clamp(+at[1],-80,80),+at[2]):vec(FH_OPEN.lat,FH_OPEN.lon);
+  camera.position.copy(face.multiplyScalar(STILL_MODE?STILL_MODE.d:1+2.2*Math.min(fitScale(),1.6)));}
+booting=false;if(location.hash&&!STILL)applyHash();
+// drawing the still pictures (tools/make_stills.mjs): one side at a time, with arrows and the halo sized as they look on
+// a desktop screen (wide) or a phone (tall), so the hand-over from picture to 3D globe doesn't jump
+if(STILL_MODE){controls.enableDamping=false;
+  const tgtH=STILL_MODE.kind==='tall'?844:900;
+  // the picture is drawn 1.2 times wider than the view, so the atmosphere's glow isn't cut off at its edges
+  const M=1.2;camera.setViewOffset(innerWidth,innerHeight,-innerWidth*(M-1)/2,-innerHeight*(M-1)/2,innerWidth*M,innerHeight*M);
+  window.__still=(lon,type,q)=>{const k=innerHeight/M/tgtH;
+    camera.position.copy(vec(FH_OPEN.lat,lon).multiplyScalar(STILL_MODE.d));camera.lookAt(0,0,0);controls.update();camera.updateMatrixWorld();
+    U.uScale.value=12.5*clamp(tgtH/800,.7,1.3)*k;U.uMax.value=30*k;
+    step();recolor();updateSun(simNow());renderer.render(scene,camera);return canvas.toDataURL(type||'image/webp',q||.8);};}
 // a small handle for the guided tour (assets/tour.js) to drive the globe
 window.FH={ask:runAsk,clearAsk,openReplay,closeReplay,clearArea,near:setNear,
   fly:(lat,lon,dist)=>flyTo(vec(lat,lon),dist),
