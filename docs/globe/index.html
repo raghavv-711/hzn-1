@@ -134,10 +134,12 @@ button{font:inherit;color:inherit}
 .card .airline{font-size:13px;margin-top:4px}
 .board{gap:10px}
 .btabs{align-self:flex-start}
-.blist{display:flex;flex-direction:column;margin:0 -8px;overflow-y:auto;min-height:0;max-height:min(52vh,460px)}
+.blist{display:flex;flex-direction:column;margin:0 -8px;overflow-y:auto;min-height:0;max-height:min(52vh,460px);padding-bottom:18px;
+  -webkit-mask-image:linear-gradient(to bottom,#000 calc(100% - 36px),transparent);mask-image:linear-gradient(to bottom,#000 calc(100% - 36px),transparent)}  /* rows fade out at the bottom instead of being sliced */
 .brow{all:unset;cursor:pointer;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;padding:8px;border-radius:8px}
 .brow:hover,.brow:focus-visible{background:rgba(255,255,255,.06)}
 .brow .b1{display:flex;flex-direction:column;min-width:0}
+.brow .fw{font-weight:500;font-size:12.5px}.brow .fw.mid{color:#f5b041}.brow .fw.lo,.brow .fw.dead{color:#ff7a70}
 .brow .b1 b{font-weight:500;font-size:13.5px}
 .brow small{font-size:11.5px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .brow .b2{display:flex;flex-direction:column;align-items:flex-end;font-size:13px}
@@ -280,7 +282,7 @@ body.replaying #card,body.replaying #tip{display:none!important}
 html.still-mode body>:not(#globe){display:none!important}
 </style>
 
-<canvas id="globe" aria-label="Globe of aircraft in flight"></canvas>
+<canvas id="globe" tabindex="0" aria-label="Globe of aircraft in flight. Arrow keys turn it, plus and minus zoom, L lists the flights on screen."></canvas>
 <div id="labels"></div>
 
 <!-- site header: written by site-src/build_site.py from SECTIONS -->
@@ -327,6 +329,7 @@ html.still-mode body>:not(#globe){display:none!important}
     <li><b>Search</b> a flight number (UA123), city or airport, or ask “longest flight” or “A380s over Europe”. Picking an airport lists every flight heading there.</li>
     <li><b>If electric</b> asks whether each flight could be flown on batteries as heavy as its full fuel load: white makes it, red runs out. Drag the slider to try better batteries (today's best are about 300 Wh/kg).</li>
     <li><b>Replay 24h</b> plays back the last day of air traffic.</li>
+    <li><b>On a keyboard</b>, the arrow keys turn the globe, + and − zoom, and L lists the flights on screen, so you can pick one without a mouse.</li>
     <li><b>To share</b> a view, copy the address bar. It links to the flight, place or replay on screen.</li>
   </ul>
   <h3>Good to know</h3>
@@ -370,6 +373,7 @@ html.still-mode body>:not(#globe){display:none!important}
 </div>
 <div class="zoom glass" role="group" aria-label="Map controls">
   <button id="meBtn" type="button" title="Planes over me" aria-label="Show the planes over where you are"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="7.5"/></svg></button>
+  <button id="listBtn" type="button" title="List the flights on screen (L)" aria-label="List the flights on screen" aria-pressed="false" aria-controls="board"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1" fill="currentColor"/><circle cx="4.5" cy="12" r="1" fill="currentColor"/><circle cx="4.5" cy="18" r="1" fill="currentColor"/></svg></button>
   <div class="sep"></div>
   <button id="zIn" title="Zoom in" aria-label="Zoom in"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
   <button id="zOut" title="Zoom out" aria-label="Zoom out"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12h14"/></svg></button>
@@ -562,11 +566,13 @@ const earthMat=new THREE.ShaderMaterial({uniforms:{map:{value:null},hasMap:{valu
   vertexShader:`varying vec2 vUv;varying vec3 vN;varying vec3 vV;varying vec3 vW;void main(){vUv=uv;vN=normalize(normalMatrix*normal);vW=normalize(mat3(modelMatrix)*normal);vec4 mv=modelViewMatrix*vec4(position,1.);vV=normalize(-mv.xyz);gl_Position=projectionMatrix*mv;}`,
   fragmentShader:`uniform sampler2D map;uniform float hasMap;uniform float dim;uniform sampler2D lights;uniform float hasLights;uniform vec3 sun;varying vec2 vUv;varying vec3 vN;varying vec3 vV;varying vec3 vW;
   void main(){vec3 base=hasMap>.5?texture2D(map,vUv).rgb:vec3(.04,.08,.13);float ndv=max(dot(vN,vV),0.);
+    // the sea: a little lifted so the ocean-floor relief shows from afar, and the sun's glint on the water
+    float wt=smoothstep(.015,.07,base.b-max(base.r,base.g));base=mix(base,pow(base,vec3(.82))*1.12,wt);
     float sd=dot(normalize(vW),sun),day=smoothstep(-.10,.14,sd);
     vec3 lit=base*dim*(.72+.32*ndv);
     float L=hasLights>.5?texture2D(lights,vUv).r:0.;
-    vec3 night=base*dim*vec3(.15,.17,.22)+vec3(1.,.78,.48)*pow(L,.8)*2.6*(1.-day);  // faint moonlit ground, so coasts and terrain still read at night
-    vec3 col=mix(night,lit,day)+vec3(.95,.45,.18)*exp(-sd*sd/.02)*.04*dim;
+    vec3 night=base*dim*vec3(.12,.14,.19)+vec3(1.,.78,.48)*pow(L,.8)*2.6*(1.-day);  // faint moonlit ground, so coasts and terrain still read at night
+    vec3 col=mix(night,lit,day)+vec3(.95,.45,.18)*exp(-sd*sd/.02)*.04*dim;{vec3 vv=normalize(cameraPosition-normalize(vW));float gl=max(dot(reflect(-sun,normalize(vW)),vv),0.);col+=vec3(1.,.93,.8)*(pow(gl,120.)*.35+pow(gl,14.)*.04)*wt*day*dim;}
     col+=vec3(.30,.55,.85)*pow(1.-ndv,4.)*.35;gl_FragColor=vec4(col,1.);}`});
 // the globe is two halves (west and east of 0°), each with its own 6,144-pixel image, for twice the detail one texture allows
 const earthMats=[earthMat,earthMat.clone()];earthMats[1].uniforms.dim=earthDim;earthMats[1].uniforms.sun=sunU;
@@ -608,12 +614,14 @@ let baseTexel=Math.PI/1536;  // the globe's own imagery: a texel's width (radian
 const tileVS=`varying vec2 vUv;varying vec3 vN;varying vec3 vV;varying vec3 vW;void main(){vUv=uv;vW=normalize(position);vN=normalize(normalMatrix*vW);vec4 mv=modelViewMatrix*vec4(position,1.);vV=normalize(-mv.xyz);gl_Position=projectionMatrix*mv;}`;
 const tileFS=`uniform float horizon;uniform sampler2D map;uniform sampler2D nmap;uniform float hasN;uniform vec2 nOff;uniform float nScale;uniform float dim;uniform vec3 sun;uniform float op;uniform float fade;
   varying vec2 vUv;varying vec3 vN;varying vec3 vV;varying vec3 vW;
-  void main(){if(dot(vW,normalize(cameraPosition))<horizon)discard;vec3 base=texture2D(map,vUv).rgb;base=pow(base,vec3(1.12))*.92;float ndv=max(dot(vN,vV),0.);
+  void main(){if(dot(vW,normalize(cameraPosition))<horizon)discard;vec3 base=texture2D(map,vUv).rgb;  // same source and treatment as the globe's own imagery: tiles just add detail
+    float wt=smoothstep(.015,.07,base.b-max(base.r,base.g));base=mix(base,pow(base,vec3(.82))*1.12,wt);
+    float ndv=max(dot(vN,vV),0.);
     float sd=dot(vW,sun),day=smoothstep(-.10,.14,sd);
     vec3 lit=base*dim*(.72+.32*ndv);
     float L=0.;if(hasN>0.){vec3 n=texture2D(nmap,nOff+vUv*nScale).rgb;float lo=.06*clamp(1.-(1./nScale-1.)/3.,0.,1.);L=smoothstep(lo,.85,dot(n,vec3(.35,.5,.15)))*hasN;}  // enlarged far past its 500 m pixels, a light gets a soft edge, not a hard-edged blob
-    vec3 night=base*dim*vec3(.15,.17,.22)+vec3(1.,.76,.45)*pow(L,1.5)*1.9*(1.-day);
-    vec3 col=mix(night,lit,day)+vec3(.95,.45,.18)*exp(-sd*sd/.02)*.04*dim;
+    vec3 night=base*dim*vec3(.12,.14,.19)+vec3(1.,.76,.45)*pow(L,1.5)*1.9*(1.-day);
+    vec3 col=mix(night,lit,day)+vec3(.95,.45,.18)*exp(-sd*sd/.02)*.04*dim;{vec3 vv=normalize(cameraPosition-normalize(vW));float gl=max(dot(reflect(-sun,normalize(vW)),vv),0.);col+=vec3(1.,.93,.8)*(pow(gl,120.)*.35+pow(gl,14.)*.04)*wt*day*dim;}
     gl_FragColor=vec4(col,op*fade*mix(smoothstep(-.02,.16,sd),1.,hasN));}`;
 // night-lights tiles are shared: a zoom-11 day tile uses the zoom-8 night tile it sits inside
 const nightTex=new Map();
@@ -1032,13 +1040,14 @@ function cardHTML(){
   return h;
 }
 // ---------- airport board: every flight in the air heading to or from the chosen airport ----------
-const board={tab:'arr'};
+const board={tab:'arr',list:false};
 function fuelAtArrival(p){ // what should be left in the tanks on landing (reserves plus any margin)
   if(p.fm&&p.fm[0])return Math.max(0,p.fm[0]-Math.min(p.fm[0],usedAt(p,p.Dk)));
   return Math.max(0,p.planned-p.burnEff*(p.Dk/p.ck+OVH_TO));}
 function renderBoard(){
-  const el=$('board'),show=area.on&&(area.kind==='Airport'||area.kind==='Near you')&&!state.sel&&!(typeof RP!=='undefined'&&RP.on);
+  const el=$('board'),byArea=area.on&&(area.kind==='Airport'||area.kind==='Near you'),show=(byArea||board.list)&&!state.sel&&!(typeof RP!=='undefined'&&RP.on);
   if(!show){el.hidden=true;document.body.classList.toggle('card-open',!!state.sel);return;}
+  if(!byArea){renderList(el);return;}
   if(area.kind==='Near you'){renderNear(el);return;}
   const code=area.id.split(':')[1],now=simNow();
   const arr=planes.filter(p=>!p.landed&&p.B&&AP[p.d][0]===code).map(p=>({p,eta:p.rem/(Math.max(p.gs,150)*1.852)})).sort((a,b)=>a.eta-b.eta);
@@ -1057,11 +1066,42 @@ function renderBoard(){
     '<div class="blist">'+(rows.length?rows.slice(0,80).map(row).join(''):'<p class="note">'+(board.tab==='arr'?'No flights on file are heading here right now.':'No flights on file left here in the last few hours.')+'</p>')+'</div>'+
     '<div class="foot">Flights in the air with a known route. Times are estimates from current speed, in Central time.</div>';
   // rebuild only when something changed, so a click isn't lost to the once-a-second refresh
-  if(html===el._html&&!el.hidden)return;el._html=html;el.innerHTML=html;
+  if(html===el._html&&!el.hidden)return;el._html=html;el._list=0;el.innerHTML=html;
   el.hidden=false;document.body.classList.add('card-open');el.querySelector('.blist').scrollTop=st;
   $('boardClose').addEventListener('click',clearArea);
   el.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()=>{board.tab=b.dataset.tab;renderBoard();}));
   el.querySelectorAll('.brow').forEach(b=>b.addEventListener('click',()=>{const p=byHex.get(b.dataset.hex);if(p)select(p,true);}));
+}
+// the flights on screen as a list: the same planes as the globe, for screen readers, keyboards and anyone who'd rather
+// read than click dots. Nearest the middle of the view first; it follows the globe as you move it.
+function setList(on){board.list=on;$('listBtn').setAttribute('aria-pressed',on?'true':'false');if(on&&state.sel)select(null);renderCard();
+  if(on){const b=$('board').querySelector('.brow')||$('boardClose');if(b)b.focus({preventScroll:true});}}
+function onScreen(){const cam=camera.position,d=cam.length(),cd=cam.clone().normalize(),out=[];
+  for(const p of planes){if(p.landed||(area.on&&!p.inA)||(state.q&&!state.q.set.has(p)))continue;
+    if(p.pos.clone().normalize().dot(cd)<1/d)continue;const s=project(p.pos);
+    if(s[0]<0||s[1]<0||s[0]>innerWidth||s[1]>innerHeight)continue;out.push({p,r:Math.hypot(s[0]-innerWidth/2,s[1]-innerHeight/2)});}
+  return out.sort((a,b)=>a.r-b.r);}
+function fuelWord(p){if(!p.B)return ['','No route on file'];
+  if(state.mode==='elec')return elecState(p,state.dens).feasible?['hi','Makes it on batteries']:['dead','Runs out'];
+  const f=fuelState(p).frac;return f<NEAR?['lo','Near reserve']:f<LOW?['mid','Low on fuel']:['hi','Plenty of fuel'];}
+function renderList(el){
+  // keep the list still while someone is moving through it with the keyboard or a screen reader
+  if(!el.hidden&&el._list&&el.contains(document.activeElement)&&document.activeElement.id!=='boardClose')return;
+  const rows=onScreen();
+  const row=x=>{const p=x.p,w=fuelWord(p);
+    const where=p.B?esc(AP[p.o][0])+' to '+esc(AP[p.d][0]):esc(p.type||CLS[p.cls]);
+    return '<button class="brow" data-hex="'+p.hex+'"><span class="b1"><b>'+esc(p.cs||p.hex.toUpperCase())+'</b><small>'+where+'</small></span>'+
+      '<span class="b2"><b class="fw '+w[0]+'">'+w[1]+'</b><small>'+fmt(p.alt)+' ft</small></span><span class="b3">'+esc(p.B?(p.type||CLS[p.cls]):'')+'</span></button>';};
+  const st=el.querySelector('.blist')?el.querySelector('.blist').scrollTop:0;
+  const html='<div class="card-head"><div><div class="cs">On screen</div><div class="sub">'+fmt(rows.length)+' plane'+(rows.length===1?'':'s')+(rows.length>60?' · the 60 nearest the middle':' · nearest the middle first')+'</div></div>'+
+    '<button class="icon-btn" id="boardClose" aria-label="Close the list"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>'+
+    '<div class="blist">'+(rows.length?rows.slice(0,60).map(row).join(''):'<p class="note">No planes on screen. Zoom out or turn the globe.</p>')+'</div>'+
+    '<div class="foot">Pick a flight for its route and fuel. Turn or zoom the globe and the list follows.</div>';
+  if(html===el._html&&!el.hidden)return;el._html=html;el._list=1;el.innerHTML=html;
+  el.hidden=false;document.body.classList.add('card-open');el.querySelector('.blist').scrollTop=st;
+  $('boardClose').addEventListener('click',()=>{setList(false);$('listBtn').focus({preventScroll:true});});
+  // picking a flight moves the keyboard to its card; closing the card brings it back to the list
+  el.querySelectorAll('.brow').forEach(b=>b.addEventListener('click',()=>{const p=byHex.get(b.dataset.hex);if(p){select(p,true);const c=$('closeCard');if(c)c.focus({preventScroll:true});}}));
 }
 function renderCard(){
   renderBoard();
@@ -1087,7 +1127,7 @@ function sheet(el,close){let y0=null,dy=0,top0=0;
     if(top0<=0&&el.scrollTop<=0&&dy>70){if(full)el.classList.remove('full');else close();}else if(!full&&dy<-30)el.classList.add('full');y0=null;sheet.held=false;};
   document.addEventListener('touchend',lift,{passive:true});document.addEventListener('touchcancel',lift,{passive:true});
   el.addEventListener('click',e=>{if(PHONE()&&e.clientY-el.getBoundingClientRect().top<24&&!e.target.closest('button'))el.classList.toggle('full');});}
-sheet(card,()=>select(null));sheet($('board'),()=>{if(area.on)clearArea();else{$('board').hidden=true;renderCard();}});
+sheet(card,()=>select(null));sheet($('board'),()=>{if(area.on&&(area.kind==='Airport'||area.kind==='Near you'))clearArea();else if(board.list)setList(false);else{$('board').hidden=true;renderCard();}});
 const shift={cur:0,want:0};
 function updateShift(){const el=!card.hidden?card:!$('board').hidden?$('board'):null;
   shift.want=PHONE()&&el?Math.min(el.getBoundingClientRect().height,innerHeight*.6)/2:0;}
@@ -1143,7 +1183,17 @@ canvas.addEventListener('wheel',e=>{if(!e.ctrlKey)return;e.preventDefault();e.st
   const d=camera.position.length(),nd=clamp(1+(d-1)*Math.exp(e.deltaY*.012),controls.minDistance,controls.maxDistance);camera.position.multiplyScalar(nd/d);},{passive:false,capture:true});
 function zoomBy(f){const d=camera.position.length();flyTo(camera.position,clamp(1+(d-1)*f,controls.minDistance,controls.maxDistance));}
 $('zIn').addEventListener('click',()=>zoomBy(.45));$('zOut').addEventListener('click',()=>zoomBy(2.2));
-addEventListener('keydown',e=>{if(e.target.tagName==='INPUT'||e.metaKey||e.ctrlKey)return;if(e.key==='+'||e.key==='=')zoomBy(.45);else if(e.key==='-'||e.key==='_')zoomBy(2.2);});
+// keyboard: + and - zoom, the arrow keys turn the globe, L lists the flights on screen
+const spin=new THREE.Quaternion(),spinAx=new THREE.Vector3();
+addEventListener('keydown',e=>{if(/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)||e.metaKey||e.ctrlKey||e.altKey||!$('info').hidden)return;
+  if(e.key==='+'||e.key==='=')zoomBy(.45);else if(e.key==='-'||e.key==='_')zoomBy(2.2);
+  else if(e.key==='l'||e.key==='L')setList(!board.list);
+  else if(/^Arrow(Left|Right|Up|Down)$/.test(e.key)&&!e.target.closest('.blist,.results,.seg,.btabs')){e.preventDefault();uncover();fly=null;
+    const d=camera.position.length(),a=clamp((d-1)*.06,.0004,.08)*(e.shiftKey?3:1);
+    if(e.key==='ArrowLeft'||e.key==='ArrowRight')spinAx.set(0,1,0);else spinAx.crossVectors(camera.position,camera.up).normalize();
+    spin.setFromAxisAngle(spinAx,(e.key==='ArrowLeft'||e.key==='ArrowUp'?-1:1)*a);
+    const next=camera.position.clone().applyQuaternion(spin);if(Math.abs(next.clone().normalize().y)<.985)camera.position.copy(next);camera.lookAt(0,0,0);}});
+$('listBtn').addEventListener('click',()=>setList(!board.list));
 
 const MODES={mFuel:'fuel',mElec:'elec'};
 Object.keys(MODES).forEach(id=>$(id).addEventListener('click',()=>{state.mode=MODES[id];Object.keys(MODES).forEach(k=>$(k).setAttribute('aria-pressed',k===id?'true':'false'));
@@ -1325,7 +1375,7 @@ q.addEventListener('keydown',e=>{
   qx.addEventListener('click',closeSearch);
   document.addEventListener('pointerdown',e=>{if(!res.hidden&&!box.contains(e.target))res.hidden=true;},true);
   box.addEventListener('focusout',e=>{if(!box.contains(e.relatedTarget)&&e.relatedTarget)res.hidden=true;});}
-addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(!res.hidden)res.hidden=true;else if(!info.hidden){info.hidden=true;infoBtn.setAttribute('aria-expanded','false');}else if(state.sel)select(null);else if(state.q)clearAsk();else if(area.on)clearArea();});
+addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(!res.hidden)res.hidden=true;else if(!info.hidden){info.hidden=true;infoBtn.setAttribute('aria-expanded','false');}else if(state.sel){const back=board.list&&card.contains(document.activeElement);select(null);if(back){const r=$('board').querySelector('.brow');if(r)r.focus({preventScroll:true});}}else if(board.list&&!$('board').hidden){setList(false);$('listBtn').focus({preventScroll:true});}else if(state.q)clearAsk();else if(area.on)clearArea();});
 
 // ---------- 24-hour replay: one frame per hour, recorded by the site's refresh job ----------
 // Planes seen in two neighbouring frames glide between them along a great circle; planes that take off or land in
@@ -1453,7 +1503,7 @@ function renderNear(el){
     '<button class="icon-btn" id="boardClose" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>'+
     '<div class="blist">'+(rows.length?rows.slice(0,60).map(row).join(''):'<p class="note">No planes on file within '+km+' km right now. Try a bigger circle with the “within” menu at the top.</p>')+'</div>'+
     '<div class="foot">Distances are along the ground from where your browser says you are. Positions are from the latest hourly snapshot, moved along at each plane’s speed.</div>';
-  if(html===el._html&&!el.hidden)return;el._html=html;el.innerHTML=html;
+  if(html===el._html&&!el.hidden)return;el._html=html;el._list=0;el.innerHTML=html;
   el.hidden=false;document.body.classList.add('card-open');el.querySelector('.blist').scrollTop=st;
   $('boardClose').addEventListener('click',clearArea);
   el.querySelectorAll('.brow').forEach(b=>b.addEventListener('click',()=>{const p=byHex.get(b.dataset.hex);if(p)select(p,true);}));
@@ -1499,7 +1549,7 @@ function frame(t){
     if(shift.cur)camera.setViewOffset(innerWidth,innerHeight,0,shift.cur,innerWidth,innerHeight);else camera.clearViewOffset();}
   if(SKY)SKY.frame(camera,.85);
   updateTiles(t);
-  if(t-lastSlow>1000){lastSlow=t;if(area.on)refreshArea();recolor();summary();if(sheet.held){}else if(state.sel){renderCard();if(state.sel.B)buildRoute();}else if(area.on&&(area.kind==='Airport'||area.kind==='Near you'))renderBoard();}
+  if(t-lastSlow>1000){lastSlow=t;if(area.on)refreshArea();recolor();summary();if(sheet.held){}else if(state.sel){renderCard();if(state.sel.B)buildRoute();}else if(board.list||area.on&&(area.kind==='Airport'||area.kind==='Near you'))renderBoard();}
   placeLabels();  // after the once-a-second rebuild, so a new route label never shows a frame in the corner
   renderer.render(scene,camera);
   requestAnimationFrame(frame);
