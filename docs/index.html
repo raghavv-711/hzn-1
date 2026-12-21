@@ -21,8 +21,10 @@
 <link rel="stylesheet" href="assets/site.css?v=a2d028cb06">
 <script src="assets/analytics.js?v=d8e57b82e5" defer></script>
 <script src="assets/sitenav.js?v=e917738114" defer></script>
-<script src="assets/motion.js?v=e2eb44d37f" defer></script>
+<script src="assets/motion.js?v=53e0db9d6c" defer></script>
 <style>@view-transition{navigation:auto}::view-transition-old(root),::view-transition-new(root){animation-duration:.32s}</style>
+<link rel="preload" as="image" href="assets/earth-2k.webp?v=ecb54bf64f" fetchpriority="high">
+<link rel="preload" as="image" href="assets/earth-lights.webp?v=38623e8c67">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&display=swap">
@@ -44,6 +46,7 @@ a{color:inherit}
 .stage{position:absolute;inset:0}
 .stage canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:pan-y;cursor:grab}
 .stage canvas[data-drag]{cursor:grabbing}
+.stage canvas.earth{pointer-events:none}
 .copy{position:absolute;z-index:2;left:20px;right:20px;top:clamp(96px,13vh,132px);text-align:center;pointer-events:none}
 .copy a{pointer-events:auto}
 .snap{font-size:15px;color:var(--ink-2);margin:0 0 22px}
@@ -65,6 +68,37 @@ a{color:inherit}
 .flag small{display:block;color:var(--ink-2);font-size:14px}
 .flag .stem{position:absolute;top:100%;width:1px;background:var(--ink-3)}
 .tip{transform:translate(0,-100%)}
+.hint{transform:translate(14px,14px)}
+.hint .t{font-size:14px;padding:6px 10px;color:var(--ink-2)}
+/* a flight's card: opens beside the flight once the globe has turned it to the middle */
+.card{position:absolute;z-index:4;right:clamp(20px,6vw,96px);top:50%;width:min(340px,100% - 40px);transform:translateY(-50%);text-align:left;
+  background:var(--ground);border:1px solid var(--rule-2);border-radius:10px;padding:20px 22px 22px;
+  opacity:0;translate:0 10px;visibility:hidden;transition:opacity .3s ease,translate .4s var(--ease-out),visibility 0s .3s}
+.card.on{opacity:1;translate:0 0;visibility:visible;transition:opacity .45s ease,translate .7s var(--ease-out)}
+.card .x{all:unset;box-sizing:border-box;position:absolute;top:10px;right:10px;width:36px;height:36px;display:grid;place-items:center;border-radius:6px;cursor:pointer;color:var(--ink-2)}
+.card .x:hover{color:var(--ink);background:var(--raise)}
+.card .x:focus-visible{outline:2px solid var(--ink)}
+.card .x svg{width:18px;height:18px}
+.card .who{font:400 30px/1.1 var(--f-display);letter-spacing:-.01em;margin:0 44px 4px 0}
+.card .al{color:var(--ink-2);margin:0 0 18px;font-size:15px}
+.card .rt{display:flex;align-items:center;gap:10px;margin:0 0 20px;font-size:16px}
+.card .rt b{font-weight:600}.card .rt small{display:block;color:var(--ink-3);font-size:13px}
+.card .rt svg{width:16px;height:16px;color:var(--ink-3);flex-shrink:0}
+.card .gauge{display:flex;gap:3px;height:12px;margin:0 0 8px}
+.card .gauge i{flex:1;border-radius:2px;background:var(--rule)}
+.card .ends{display:flex;justify-content:space-between;font-size:13px;color:var(--ink-3);margin:0 0 14px}
+.card .est{margin:0 0 20px}
+.card .est small{display:block;color:var(--ink-3);font-size:14px}
+.card .btn{width:100%;justify-content:center}
+/* while a flight is open the headline steps aside; leaving for the Globe page, everything but the Earth fades */
+.copy{transition:opacity .45s ease,translate .6s var(--ease-out),visibility 0s}
+.key{transition:opacity .4s ease}
+.hero.leaving .copy,.hero.leaving .key,.hero.leaving .card,.hero.leaving .flag{opacity:0;transition:opacity .3s ease}
+.handoff{position:fixed;inset:0;z-index:60;transition:clip-path 1.05s var(--ease-out)}
+.handoff::before{content:"";position:absolute;inset:0;background:var(--ground);opacity:0;transition:opacity .45s ease .1s}
+.handoff.go::before{opacity:1}
+.handoff canvas{position:absolute;inset:0;width:100%;height:100%}
+@media (min-width:861px){.hero.focused .copy{opacity:0;translate:0 -18px;visibility:hidden;transition:opacity .35s ease,translate .5s var(--ease-out),visibility 0s .35s}}
 /* the first screen arrives once: headline, then the rest */
 @keyframes rise{from{opacity:0;transform:translateY(22px)}}
 .copy>*{animation:rise 1s var(--ease-out) both}
@@ -171,6 +205,13 @@ a{color:inherit}
   .key{left:50%;transform:translateX(-50%);bottom:calc(var(--sheet-r) + 14px);font-size:13px;padding:8px 10px}
   .key .bar{width:64px}
   .key .n{margin-left:2px;padding-left:10px}
+  .card{left:12px;right:12px;top:auto;bottom:calc(var(--sheet-r) + 10px);width:auto;transform:none;padding:14px 16px 16px}
+  .card .x{top:6px;right:6px}
+  .card .who{font-size:23px;margin-bottom:2px}.card .al{font-size:14px;margin-bottom:10px}
+  .card .rt{margin-bottom:12px;font-size:15px}.card .rt small,.card .ends{display:none}
+  .card .gauge{height:10px;margin-bottom:10px}.card .est{margin-bottom:12px;font-size:15px}.card .est small{font-size:13px}
+  .card .btn{height:44px}
+  .hero.focused .key{opacity:0;pointer-events:none}
   .cmp div{grid-template-columns:1fr;gap:8px}
 }
 </style>
@@ -184,10 +225,21 @@ a{color:inherit}
 <main>
   <section class="hero night" data-recede aria-labelledby="h-hero">
     <div class="stage">
-      <canvas id="g" aria-label="A globe showing every flight at the latest snapshot, coloured by estimated fuel left. Drag to turn it."></canvas>
+      <canvas id="g" aria-label="The Earth with every flight at the latest snapshot, coloured by estimated fuel left. Drag to turn it, select a flight to see its route, or select the Earth to open the full globe."></canvas>
       <div class="key" role="img" aria-label="Colour key: red is close to reserve fuel, teal is full, grey has no known route."><span>Reserve</span><div class="bar" id="bar"></div><span>Full</span><span class="n"><i></i>No known route</span></div>
       <div class="flag" id="flag" hidden><div class="t"><b id="fT"></b><small id="fR"></small><small id="fF"></small></div><i class="stem" id="fS"></i></div>
       <div class="flag tip" id="tip" hidden><div class="t"><b id="tT"></b><small id="tR"></small><small id="tF"></small></div></div>
+      <div class="flag hint" id="hint" hidden><div class="t">Click to open the globe</div></div>
+      <div class="card" id="card" role="region" aria-labelledby="cT" aria-live="polite">
+        <button class="x" id="cX" type="button" aria-label="Close this flight"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+        <p class="who" id="cT"></p>
+        <p class="al" id="cA"></p>
+        <div class="rt" id="cR"></div>
+        <div class="gauge" id="cG"></div>
+        <div class="ends"><span>Reserve</span><span>Full</span></div>
+        <p class="est" id="cF"></p>
+        <a class="btn" id="cL" href="globe/">Follow it on the globe <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+      </div>
     </div>
     <div class="copy">
       <p class="snap" id="snap">Every flight at the latest snapshot</p>
@@ -288,7 +340,7 @@ a{color:inherit}
 </main>
 
 <script type="module">
-import { loadData, mountGlobe, describe, snapshotAge, rampColor } from './assets/horizon.js?v=f61ef5c498';
+import { loadData, mountGlobe, describe, snapshotAge, rampColor } from './assets/horizon.js?v=abbf6a757c';
 const $ = id => document.getElementById(id);
 const S = getComputedStyle(document.documentElement), v = n => S.getPropertyValue(n).trim();
 const RAMP = [v('--lo'), v('--mid'), v('--hi')];
@@ -319,39 +371,166 @@ document.querySelector('.fig.layout').innerHTML = '<div class="img"><img src="si
   addEventListener('scroll', update, { passive: true }); addEventListener('resize', update); update();
 }
 
-const data = await loadData('assets/horizon.json?v=ae29b9d5e7');
-const raw = data.raw, FEATURE = raw.feat.length ? raw.feat[0] : -1;
-const t = new Date(raw.t * 1000);
-$('snap').innerHTML = '<b>' + raw.n.toLocaleString('en-US') + ' flights</b> at the snapshot of ' +
-  t.toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'UTC' }) + ' UTC, ' + snapshotAge(raw.t);
+let data = await loadData('assets/horizon.json?v=3980d94624');
+let raw = data.raw, FEATURE = pickFeature(raw);
+// the featured flight: of the long-haul flights the snapshot suggests, the one furthest north, so it sits in the band of the globe the first screen shows
+function pickFeature(r) { return r.feat.length ? r.feat.reduce((a, b) => r.pts[b * 4] > r.pts[a * 4] ? b : a) : -1; }
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const hero = document.querySelector('.hero'), stage = document.querySelector('.stage'), card = $('card');
+function renderSnap() {
+  const t = new Date(raw.t * 1000);
+  $('snap').innerHTML = '<b>' + raw.n.toLocaleString('en-US') + ' flights</b> at the snapshot of ' +
+    t.toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'UTC' }) + ' UTC, ' + snapshotAge(raw.t);
+}
+renderSnap();
 const cap = s => s[0].toUpperCase() + s.slice(1);
 const fill = (p, i) => { const d = describe(data, i); $(p + 'T').textContent = [d.cs, d.airline].filter(Boolean).join(' \u00b7 ');
   $(p + 'R').textContent = [d.route, d.type].filter(Boolean).join(' \u00b7 '); $(p + 'F').textContent = cap(d.fuel); };
+const gauge = f => { const lvl = f < 0 ? -1 : Math.round(f * 10);
+  return Array.from({ length: 11 }, (_, k) => '<i' + (k <= lvl ? ' style="background:' + rampColor(RAMP, k / 10) + '"' : '') + '></i>').join(''); };
 if (FEATURE >= 0) {
   fill('f', FEATURE);
-  const d = describe(data, FEATURE), lvl = Math.round(Math.max(0, d.f) * 10);
-  const gauge = Array.from({ length: 11 }, (_, k) => '<i' + (k <= lvl ? ' style="background:' + rampColor(RAMP, k / 10) + '"' : '') + '></i>').join('');
+  const d = describe(data, FEATURE);
   document.querySelector('.fig.fuel').innerHTML = '<div class="body"><p class="who">' + [d.cs, d.airline].filter(Boolean).join(' \u00b7 ') + '</p>' +
-    '<p class="route">' + [d.route, d.type].filter(Boolean).join(' \u00b7 ') + '</p><div class="gauge">' + gauge + '</div>' +
+    '<p class="route">' + [d.route, d.type].filter(Boolean).join(' \u00b7 ') + '</p><div class="gauge">' + gauge(Math.max(0, d.f)) + '</div>' +
     '<div class="ends"><span>Reserve</span><span>Full</span></div><p class="est">' + cap(d.fuel) + ', at the snapshot.</p></div>' +
     '<figcaption>One of the flights on the globe above, picked for being far from home.</figcaption>';
 }
 
-mountGlobe($('g'), data, {
-  lon0: 18, lat0: 2, spin: -0.5, tilt: false, feature: FEATURE,
-  layout: (w, h) => w > 860 ? (R => ({ cx: w * .5, cy: h * .6 + R, R }))(Math.max(w * .8, h * 1.3))
+// the three views of the globe, for a canvas w by h
+const wide = () => innerWidth > 860;
+const layouts = {
+  horizon: (w, h) => wide() ? (R => ({ cx: w * .5, cy: h * .6 + R, R }))(Math.max(w * .8, h * 1.3))
                             : (R => ({ cx: w * .5, cy: h * .12 + R, R }))(Math.max(w * 1.9, 700)),
-  style: { ocean: v('--disc'), limb: v('--rule-2'), land: v('--land'), coast: v('--rule-2'), coastWidth: .8, landRes: '50m', planeMode: 'dot', planeSize: 3.2,
-           ramp: RAMP, unknown: v('--none'), mark: v('--ink') },
-  onFrame: ({ feature }) => {
-    const el = $('flag'); if (!feature) { el.hidden = true; return; }
+  focus: (w, h) => wide() ? { cx: w * (w > 1100 ? .4 : .36), cy: h * .52, R: Math.max(w, h) * .62 } : { cx: w * .5, cy: h * .24, R: w * 1.15 },
+  // the Globe page's first view: its camera is 1 + 2.2 x fit Earth radii away with a 38 degree field of view
+  whole: (w, h) => { const a = w / h, fit = a < 1.1 ? Math.min(2.3, 1.05 / a) : 1, d = 1 + 2.2 * Math.min(fit, 1.6);
+    return { cx: w / 2, cy: h / 2, R: h / 2 / Math.sqrt(d * d - 1) / Math.tan(19 * Math.PI / 180) }; },
+};
+const big = Math.min(screen.width, screen.height) >= 820, save = navigator.connection && navigator.connection.saveData;
+const globe = mountGlobe($('g'), data, {
+  lon0: 18, lat0: 2, spin: -0.5, feature: FEATURE, layouts,
+  imagery: { day: [{ url: 'assets/earth-2k.webp?v=ecb54bf64f', w: 2048 }, { url: 'assets/earth-4k.webp?v=fd669fca76', w: 4096 }, { url: 'assets/earth-8k.webp?v=ec9f564713', w: 8192 }],
+             lights: 'assets/earth-lights.webp?v=38623e8c67', maxWidth: save ? 2048 : big ? 8192 : 4096 },
+  style: { ocean: v('--disc'), land: v('--land'), coast: v('--rule-2'), landRes: '50m', planeSize: 3.2,
+           ramp: RAMP, unknown: v('--none'), mark: v('--ink'), route: v('--ink'), font: v('--f-sans') },
+  onFrame: ({ feature, mode }) => {
+    const el = $('flag'); if (!feature || mode !== 'horizon' || globe.selected >= 0 || hero.classList.contains('leaving')) { el.hidden = true; return; }
     const lift = 64, W = el.parentElement.clientWidth; el.hidden = false; const bw = el.offsetWidth;
     const left = Math.max(12, Math.min(W - bw - 12, feature[0] - bw / 2));
     el.style.left = left + 'px'; el.style.top = (feature[1] - lift) + 'px'; $('fS').style.height = (lift - 8) + 'px'; $('fS').style.left = (feature[0] - left) + 'px';
   },
-  onHover: (i, p) => { const el = $('tip'); if (i < 0) { el.hidden = true; return; } fill('t', i); el.hidden = false;
-    const W = el.parentElement.clientWidth, bw = el.offsetWidth; el.style.left = Math.max(12, Math.min(W - bw - 12, p[0] - bw / 2)) + 'px'; el.style.top = (p[1] - 14) + 'px'; },
+  onHover: (i, p, onEarth) => {
+    const el = $('tip'), hint = $('hint');
+    if (i >= 0 && i !== globe.selected) { fill('t', i); el.hidden = false; hint.hidden = true;
+      const W = el.parentElement.clientWidth, bw = el.offsetWidth; el.style.left = Math.max(12, Math.min(W - bw - 12, p[0] - bw / 2)) + 'px'; el.style.top = (p[1] - 14) + 'px'; return; }
+    el.hidden = true;
+    hint.hidden = !(i < 0 && onEarth && globe.mode === 'horizon');
+    if (!hint.hidden) { hint.style.left = p[0] + 'px'; hint.style.top = p[1] + 'px'; }
+  },
+  onClick: ({ flight, earth }) => {
+    $('tip').hidden = $('hint').hidden = true;
+    if (flight >= 0) openCard(flight);
+    else if (globe.selected >= 0 || globe.mode === 'focus') closeCard();
+    else if (earth) openGlobe('', globe.facing());
+  },
 });
+
+// ---------- a flight's card ----------
+let cardTimer = 0;
+function openCard(i) {
+  const d = describe(data, i), wasOpen = card.classList.contains('on');
+  const show = () => {
+    $('cT').textContent = d.cs || 'Unknown flight';
+    $('cA').textContent = [d.airline, d.type].filter(Boolean).join(' \u00b7 ');
+    const arrow = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
+    $('cR').innerHTML = d.from && d.to ? '<span><b></b><small></small></span>' + arrow + '<span><b></b><small></small></span>' : '<span><small>No route on file</small></span>';
+    if (d.from && d.to) { const [a, b] = $('cR').querySelectorAll('span');
+      a.querySelector('b').textContent = d.fromCity; a.querySelector('small').textContent = d.from;
+      b.querySelector('b').textContent = d.toCity; b.querySelector('small').textContent = d.to; }
+    $('cG').innerHTML = gauge(d.f);
+    $('cF').innerHTML = ''; $('cF').append(cap(d.fuel)); const sm = document.createElement('small'); sm.textContent = 'Estimated at the snapshot, ' + snapshotAge(raw.t); $('cF').append(sm);
+    $('cL').href = 'globe/#flight/' + encodeURIComponent(d.cs);
+    card.classList.add('on');
+  };
+  clearTimeout(cardTimer);
+  hero.classList.add('focused');
+  if (wasOpen) card.classList.remove('on');
+  globe.focus(i);
+  cardTimer = setTimeout(show, reduce ? 0 : wasOpen ? 900 : 700);
+}
+function closeCard() {
+  clearTimeout(cardTimer);
+  const hadFocus = card.contains(document.activeElement);
+  card.classList.remove('on'); hero.classList.remove('focused');
+  globe.unfocus();
+  if (hadFocus) document.activeElement.blur();
+}
+$('cX').addEventListener('click', closeCard);
+addEventListener('keydown', e => { if (e.key === 'Escape' && card.classList.contains('on')) closeCard(); });
+$('cL').addEventListener('click', e => {
+  if (e.metaKey || e.ctrlKey || e.shiftKey || e.button) return;
+  e.preventDefault(); openGlobe($('cL').getAttribute('href').split('#')[1], globe.facing());
+});
+
+// ---------- leaving for the Globe page: the Earth pulls back to the whole planet, facing the same side, then the page opens ----------
+let leaving = null;
+async function openGlobe(hash, face) {
+  if (leaving) return;
+  const href = 'globe/#' + (hash || 'at/' + face.map(x => x.toFixed(1)).join(','));
+  prefetchGlobe();
+  if (reduce) { location.href = href; return; }
+  const r = stage.getBoundingClientRect(), ov = document.createElement('div');
+  ov.className = 'handoff'; ov.style.clipPath = `inset(${r.top}px ${innerWidth - r.right}px ${innerHeight - r.bottom}px ${r.left}px)`;
+  document.body.append(ov); leaving = { ov, canvases: globe.canvases };
+  hero.classList.add('leaving'); $('tip').hidden = $('hint').hidden = true;
+  ov.append(...globe.canvases);
+  const pulled = globe.pullBack(face, 1150, [r.left, r.top]);
+  requestAnimationFrame(() => requestAnimationFrame(() => { ov.style.clipPath = 'inset(0px 0px 0px 0px)'; ov.classList.add('go'); }));
+  await pulled;
+  location.href = href;
+}
+// coming back with the browser's back button: put the globe back as it was
+addEventListener('pageshow', e => {
+  if (!e.persisted || !leaving) return;
+  const { ov, canvases } = leaving; leaving = null;
+  stage.querySelector('.key').before(...canvases); ov.remove(); hero.classList.remove('leaving', 'focused'); card.classList.remove('on'); globe.reset();
+});
+document.querySelector('.copy a[href="globe/"]').addEventListener('click', e => {
+  if (e.metaKey || e.ctrlKey || e.shiftKey || e.button) return;
+  e.preventDefault(); openGlobe('', globe.facing());
+});
+
+// fetch the Globe page and its heavy files as soon as the visitor looks like heading there
+let prefetched = false;
+function prefetchGlobe() {
+  if (prefetched || save) return; prefetched = true;
+  const add = href => { const l = document.createElement('link'); l.rel = 'prefetch'; l.href = href; document.head.append(l); };
+  fetch('globe/').then(r => r.text()).then(html => {
+    for (const m of html.matchAll(/<script[^>]+src="([^"]+)"/g)) add(new URL(m[1], location.origin + location.pathname.replace(/[^/]*$/, '') + 'globe/').href);
+    ['earth-west-small.webp', 'earth-east-small.webp'].forEach(f => add('globe/' + f));
+  }).catch(() => {});
+}
+stage.addEventListener('pointerenter', prefetchGlobe, { once: true });
+for (const a of document.querySelectorAll('a[href^="globe/"]')) { a.addEventListener('pointerenter', prefetchGlobe, { once: true }); a.addEventListener('focus', prefetchGlobe, { once: true }); }
+
+// ---------- new snapshots: checked every few minutes while the page is open, and the age kept current ----------
+async function checkSnapshot() {
+  if (document.hidden || leaving) return;
+  try {
+    // the unversioned address on purpose, so a newer snapshot shows up
+    const j = await (await fetch('assets/horizon' + '.json', { cache: 'no-cache' })).json();
+    if (!(j.t > raw.t)) return;
+    const next = await loadData(j), open = globe.selected >= 0 ? describe(data, globe.selected).cs : null;
+    data = next; raw = next.raw; FEATURE = pickFeature(raw);
+    globe.setData(next); globe.setFeature(FEATURE); if (FEATURE >= 0) fill('f', FEATURE);
+    if (open) { const k = raw.meta.findIndex(m => m[0] === open); k >= 0 ? globe.select(k) : closeCard(); }
+    renderSnap();
+  } catch (e) { /* offline or mid-deploy: try again next time */ }
+}
+setInterval(checkSnapshot, 5 * 60e3);
+setInterval(renderSnap, 60e3);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { renderSnap(); checkSnapshot(); } });
 </script>
 </body>
 </html>

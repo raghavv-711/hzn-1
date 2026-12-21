@@ -6,7 +6,7 @@
 <link rel="stylesheet" href="../assets/site.css?v=a2d028cb06">
 <script src="../assets/analytics.js?v=d8e57b82e5" defer></script>
 <script src="../assets/sitenav.js?v=e917738114" defer></script>
-<script src="../assets/motion.js?v=e2eb44d37f" defer></script>
+<script src="../assets/motion.js?v=53e0db9d6c" defer></script>
 <style>@view-transition{navigation:auto}::view-transition-old(root),::view-transition-new(root){animation-duration:.32s}</style>
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -955,6 +955,7 @@ function applyHash(){
   else if(h.startsWith('area/')){const id=h.slice(5);if(DATA.areas.index.some(x=>x[0]===id))setArea(id);else toast('That place isn\'t on the map.');}
   else if(h.startsWith('ask/'))runAsk(h.slice(4));
   else if(h==='replay')openReplay();
+  else if(h.startsWith('at/'))setHash('');  // the side to face was used on arrival; keep the address clean
 }
 addEventListener('hashchange',applyHash);
 function pick(x,y){
@@ -1322,8 +1323,11 @@ var booting=true;
 resize();buildEarth();applyTrails();renderKey();
 dens.value=String(Math.round(1000*(Math.log10(300)-2)/1.5));
 step();refreshArea();onDens();
-// nothing is selected on arrival; the globe opens on the visitor's side of the world, guessed from their clock's time zone
-camera.position.copy(vec(28,clamp(-new Date().getTimezoneOffset()/4,-180,180)).multiplyScalar(1+2.2*Math.min(fitScale(),1.6)));
+// nothing is selected on arrival; the globe opens on the visitor's side of the world, guessed from their clock's time zone,
+// unless the link names a flight or a side to face (the home page's globe hands over with #at/<lat>,<lon>)
+{const h=decodeURIComponent(location.hash.slice(1)),at=/^at\/(-?[\d.]+),(-?[\d.]+)$/.exec(h),fp=h.startsWith('flight/')?findFlights(h.slice(7),1)[0]:null;
+  const face=fp?fp.pos.clone().normalize():at?vec(clamp(+at[1],-80,80),+at[2]):vec(28,clamp(-new Date().getTimezoneOffset()/4,-180,180));
+  camera.position.copy(face.multiplyScalar(1+2.2*Math.min(fitScale(),1.6)));}
 booting=false;if(location.hash)applyHash();
 // a small handle for the guided tour (assets/tour.js) to drive the globe
 window.FH={ask:runAsk,clearAsk,openReplay,closeReplay,clearArea,near:setNear,
