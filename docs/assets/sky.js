@@ -142,7 +142,7 @@ void main(){
   if(edge<=0.){o=vec4(0.);return;}
   vec3 n=p.x*uR+p.y*uU-sqrt(max(0.,1.-r2))*uT;
   vec2 uv=vec2(atan(dot(n,uBy),dot(n,uBx))/(2.*PI)+.5,.5-asin(clamp(dot(n,uBz),-1.,1.))/PI);
-  vec3 alb=pow(texture(uTex,uv).rgb,vec3(1.5))*1.25;
+  vec3 alb=pow(texture(uTex,uv).rgb,vec3(1.5))*1.7;
   // the Moon's dusty surface scatters light back evenly, so the lit part is almost flat right to the edge
   float mu0=dot(n,uSun),mu=max(dot(n,-uT),0.);
   float lit=mu0>0.?2.*mu0/(mu0+mu+1e-3)*(.55+.45*mu0):0.;lit*=smoothstep(0.,.06,mu0);
@@ -300,7 +300,7 @@ export function skyThree(THREE, scene, axes, assets, dpr) {
   const moon = add(new THREE.Mesh(new THREE.SphereGeometry(.2727 * (assets.moonScale || 1), 48, 24), new THREE.ShaderMaterial({ uniforms: moonU,
     vertexShader: `varying vec3 vL,vN,vV;void main(){vL=normal;vN=normalize(mat3(modelMatrix)*normal);vec4 w=modelMatrix*vec4(position,1.);vV=normalize(cameraPosition-w.xyz);gl_Position=projectionMatrix*viewMatrix*w;}`,
     fragmentShader: `uniform sampler2D uTex;uniform vec3 uSun;uniform float uEarth;varying vec3 vL,vN,vV;void main(){vec3 l=normalize(vL),n=normalize(vN);
-      vec3 alb=texture2D(uTex,vec2(atan(l.y,l.x)/6.2831853+.5,.5+asin(clamp(l.z,-1.,1.))/3.14159265)).rgb;alb=pow(alb,vec3(1.5))*1.25;
+      vec3 alb=texture2D(uTex,vec2(atan(l.y,l.x)/6.2831853+.5,.5+asin(clamp(l.z,-1.,1.))/3.14159265)).rgb;alb=pow(alb,vec3(1.5))*1.7;
       float mu0=dot(n,uSun),mu=max(dot(n,normalize(vV)),0.),lit=mu0>0.?2.*mu0/(mu0+mu+1e-3)*(.55+.45*mu0):0.;lit*=smoothstep(0.,.06,mu0);
       gl_FragColor=vec4(alb*(vec3(1.,.98,.94)*lit+vec3(.55,.7,1.)*.035*uEarth),1.);}` })), -5, scene);
   moon.matrixAutoUpdate = false; moon.visible = false;

@@ -537,7 +537,7 @@ scene.add(new THREE.Mesh(new THREE.SphereGeometry(1.08,96,96),new THREE.ShaderMa
     gl_FragColor=vec4(c*i*.95,i);}`})));
 // the sky: real stars, the Milky Way, the planets, the Moon and the sun, each where it was at the recorded moment (assets/sky.js)
 let SKY=null;
-import('../assets/sky.js?v=8f0ef87e94').then(m=>{SKY=m.skyThree(THREE,scene,[vec(0,0),vec(0,90),vec(90,0)],
+import('../assets/sky.js?v=2f6a8712a3').then(m=>{SKY=m.skyThree(THREE,scene,[vec(0,0),vec(0,90),vec(90,0)],
   {stars:'../assets/stars.bin?v=6b3818f7d7',milky:'../assets/milkyway.webp?v=6af65d6bc3',moon:'../assets/moon.webp?v=d5f119dcdf'},Math.min(devicePixelRatio,2));sunAt=-1;}).catch(e=>console.warn('Sky failed to load',e));
 
 // ---------- close-up imagery: Sentinel-2 cloudless tiles (10 m per pixel), streamed in only for the area in view ----------
