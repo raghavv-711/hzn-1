@@ -3,6 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../assets/touch-icon.png">
 <link rel="stylesheet" href="../assets/site.css?v=574ae0f363">
 <script src="../assets/analytics.js?v=d8e57b82e5" defer></script>
 <script src="../assets/sitenav.js?v=43473671c5" defer></script>
@@ -11,16 +12,17 @@
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:site_name" content="Fuel Horizon">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#0b0d10">
 <meta name="twitter:card" content="summary_large_image">
-<meta property="og:image" content="https://hzn1.com/assets/og-globe.jpg?v=92c0db344e">
-<meta name="description" content="Every flight in the air on a 3D globe, at the latest snapshot, with an estimate of the fuel each plane has left, its electric twin, airport boards and a 24-hour replay.">
-<meta property="og:description" content="Every flight in the air on a 3D globe, at the latest snapshot, with an estimate of the fuel each plane has left, its electric twin, airport boards and a 24-hour replay.">
+<meta property="og:image" content="https://hzn1.com/assets/og-globe.jpg?v=95633ad883">
+<meta property="og:image:alt" content="Planes over Europe on the Fuel Horizon globe, coloured by the fuel they have left.">
+<meta name="description" content="See every flight in the air on a 3D globe, with an estimate of the fuel each plane has left. Search a flight, city or airport, or replay the last day.">
+<meta property="og:description" content="See every flight in the air on a 3D globe, with an estimate of the fuel each plane has left. Search a flight, city or airport, or replay the last day.">
 <link rel="canonical" href="https://hzn1.com/globe/">
 <meta property="og:url" content="https://hzn1.com/globe/">
-<link rel="preload" as="image" href="earth-west-1k.webp">
-<link rel="preload" as="image" href="earth-east-1k.webp">
-<meta property="og:title" content="Fuel Horizon">
-<title>Fuel Horizon</title>
+<meta property="og:title" content="Flight globe: every plane and its fuel · Fuel Horizon">
+<title>Flight globe: every plane and its fuel · Fuel Horizon</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;1,6..72,400&display=swap">
@@ -85,7 +87,6 @@ kbd{font:500 11px/1 var(--f-mono);color:var(--muted);border:1px solid var(--line
 @media (hover:none),(max-width:760px){.search .slash,.results kbd{display:none}}
 .search input::placeholder{color:var(--faint)}
 .search input:focus{border-color:var(--text)}
-.search input:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 .search .q-x{all:unset;cursor:pointer;position:absolute;right:9px;top:50%;transform:translateY(-50%);width:28px;height:28px;border-radius:6px;display:grid;place-items:center;color:var(--muted)}
 .search .q-x:hover{color:var(--text);background:rgba(255,255,255,.08)}
 .search .q-x:focus-visible{outline:2px solid var(--accent)}
@@ -572,6 +573,8 @@ const FH_OPEN=(function(){const tz=-new Date().getTimezoneOffset()/4;let lon=0,b
   const o=FH_OPEN,D=o.tall?4.52:3.2,size=1.2*innerHeight*Math.tan(Math.asin(1/o.d))/Math.tan(Math.asin(1/D));  // drawn 1.2x wider than its view
   const img=new Image();img.id='still';img.alt='';img.decoding='async';img.fetchPriority='high';
   img.width=img.height=Math.round(size);img.onerror=()=>img.remove();
+  // then the globe's first imagery, while the flights and three.js are still downloading
+  img.addEventListener('load',()=>['earth-west-1k.webp','earth-east-1k.webp'].forEach(f=>{new Image().src=f;}));
   img.src='still/'+(o.tall?'tall':'wide')+(o.lon<0?'w':'e')+Math.abs(o.lon)+'.webp?v=8f3a783fdf';
   document.getElementById('globe').after(img);document.getElementById('loading').classList.add('imagery');
   let gl=null;try{gl=document.createElement('canvas').getContext('webgl');}catch(e){}
