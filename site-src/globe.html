@@ -138,6 +138,7 @@ button{font:inherit;color:inherit}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
 .chip{font-size:11.5px;padding:2px 8px;border-radius:6px;border:1px solid var(--line-2);color:var(--muted)}
 .chip.bad{color:var(--bad);border-color:rgba(255,107,107,.45);background:rgba(255,107,107,.08)}
+.chip.dusk{color:#f3b9a0;border-color:rgba(243,150,120,.45)}
 .chip.warn{color:var(--warn);border-color:rgba(245,176,65,.4)}
 .route{display:flex;flex-direction:column;gap:8px}
 .route-ends{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
@@ -329,6 +330,7 @@ html.still-mode body>:not(#globe){display:none!important}
     <li><b>Click a plane</b> for its route, its fuel estimate and the path it has flown. The short tail behind each plane shows which way it's heading. Grey planes have no known route, so no estimate.</li>
     <li><b>Search</b> a flight number (UA123 or “Delta 123”), a route (JFK to LHR), city or airport, or ask “longest flight” or “A380s over Europe”.</li>
     <li><b>Tap an airport</b> (a small ring with its code, or a city when you're zoomed out) to see its arrivals and departures streaming in and out, and the fuel they burned.</li>
+    <li><b>The glow between day and night</b> is where the sun is rising or setting. It moves with the real sun. Ask “flying through sunset” to see which planes are in it, or pick a plane to see when it meets the next one.</li>
     <li><b>If electric</b> asks whether each flight could be flown on batteries as heavy as its full fuel load: white makes it, red runs out. Drag the slider to try better batteries (today's best are about 300 Wh/kg).</li>
     <li><b>Top routes</b> draws the 20 routes burning the most fuel right now. The thicker and brighter the arc, the more fuel an hour. Pick one to see it on its own.</li>
     <li><b>Replay 24h</b> plays back the last day of air traffic.</li>
@@ -487,6 +489,22 @@ function fuelState(p){const flown=Math.max(0,p.Dk-p.rem);
     return {flown,used,rem,frac:rem/f[0],tank:rem/f[6],reserve:f[2],lo:Math.max(0,rem-u),hi:Math.min(f[6],rem+u)};}
   const used=Math.min(p.planned,p.burnEff*(flown/p.ck+OVH_TO));const rem=p.planned-used;
   return {flown,used,rem,frac:rem/p.planned,tank:rem/p.cap,reserve:p.burnEff*RES_H};}
+// the light outside a plane: the sun's height (degrees) above the horizon as seen from up there. At 38,000 ft the horizon
+// sits 3.5 degrees lower, so the sun sets later than on the ground below. kind: day, night, sunset or sunrise.
+const sunHigh=(pos,ft,sun)=>(Math.asin(clamp(pos.dot(sun),-1,1))+Math.acos(1/(1+Math.max(0,ft)*.0003048/R_E)))/D2R;
+const lightV=new THREE.Vector3();
+function aheadOf(p,h){const a=p.gs*1.852*h/R_E; // where it will be in h hours, along its route or straight on
+  if(p.B){const w=ang(p.pos,p.B);return w<=a?lightV.copy(p.B):slerp(p.pos,p.B,a/w,lightV);}
+  return lightV.copy(p.pos).multiplyScalar(Math.cos(a)).addScaledVector(p.T,Math.sin(a));}
+function lightOf(p,sun,sun5){const e=sunHigh(p.pos,p.alt,sun);if(e>4)return 'day';if(e<-4)return 'night';
+  return sunHigh(aheadOf(p,1/12),p.alt,sun5)<e?'sunset':'sunrise';}
+const lightNow=()=>{const t=simNow(),a=subsolar(t),b=subsolar(t+3e5);return p=>lightOf(p,a,b);};
+// the next sunset or sunrise before it lands, looked for every five minutes along its route
+function nextLight(p){if(!p.B)return '';const now=simNow(),H=p.rem/(Math.max(p.gs,150)*1.852),up=e=>e>-.83;
+  let was=up(sunHigh(p.pos,p.alt,subsolar(now)));
+  for(let h=1/12;h<H;h+=1/12){const is=up(sunHigh(aheadOf(p,h),p.alt,subsolar(now+h*3.6e6)));if(is!==was)return (is?'sunrise':'sunset')+' in about '+dur(h);}
+  return '';}
+const LIGHT_WORD={day:'Daylight',night:'Dark',sunset:'Sunset',sunrise:'Sunrise'};
 function elecState(p,dens){const Eb=p.cap*dens*ETA;let xdead;
   if(p.fm&&p.fm[0]){const f=p.fm;const budget=Eb/FUEL_WH-Math.max(0,f[0]-f[1]-f[2]);
     xdead=budget<=0?0:budget<=f[4]?f[3]*budget/Math.max(f[4],1e-6):f[3]+(budget-f[4])/f[5];}
@@ -516,9 +534,18 @@ function uncover(){coverWanted=true;if(!earthShown)return;arrived();
 const earthDim={value:.7};
 // day and night: the surface is lit by the real sun at the recorded moment, with a twilight band and city lights (NASA Black Marble) after dark
 const sunU={value:new THREE.Vector3(1,0,0)};
-const earthMat=new THREE.ShaderMaterial({uniforms:{map:{value:null},hasMap:{value:0},dim:earthDim,lights:{value:null},hasLights:{value:0},sun:sunU},
+// the day and night line: the colours of dusk on the ground, by the sine of the sun's height there (sd). Low sun turns the
+// ground golden, then the glow goes from apricot at the line itself through rose to violet and blue, gone by 14 degrees
+// below the horizon. Zoomed in, the glow eases off (dusk) so the imagery keeps its own colours.
+const duskU={value:1};
+const DUSK_GL=`uniform float dusk;float bell(float x,float w){return exp(-x*x/(w*w));}
+  vec3 duskOn(vec3 col,float sd){if(abs(sd)>.33)return col;float low=smoothstep(.26,.03,sd)*smoothstep(-.09,.02,sd);
+    col*=mix(vec3(1.),vec3(1.22,.97,.74),low*dusk);
+    vec3 g=vec3(1.,.56,.36)*bell(sd-.012,.034)*.17+vec3(.92,.34,.40)*bell(sd+.035,.038)*.13+vec3(.40,.27,.66)*bell(sd+.095,.055)*.10+vec3(.12,.20,.48)*bell(sd+.165,.06)*.05;
+    return col+g*dusk*(1.-.6*max(col.r,max(col.g,col.b)));}`;
+const earthMat=new THREE.ShaderMaterial({uniforms:{map:{value:null},hasMap:{value:0},dim:earthDim,lights:{value:null},hasLights:{value:0},sun:sunU,dusk:duskU},
   vertexShader:`varying vec2 vUv;varying vec3 vN;varying vec3 vV;varying vec3 vW;void main(){vUv=uv;vN=normalize(normalMatrix*normal);vW=normalize(mat3(modelMatrix)*normal);vec4 mv=modelViewMatrix*vec4(position,1.);vV=normalize(-mv.xyz);gl_Position=projectionMatrix*mv;}`,
-  fragmentShader:`uniform sampler2D map;uniform float hasMap;uniform float dim;uniform sampler2D lights;uniform float hasLights;uniform vec3 sun;varying vec2 vUv;varying vec3 vN;varying vec3 vV;varying vec3 vW;
+  fragmentShader:`uniform sampler2D map;uniform float hasMap;uniform float dim;uniform sampler2D lights;uniform float hasLights;uniform vec3 sun;varying vec2 vUv;varying vec3 vN;varying vec3 vV;varying vec3 vW;${DUSK_GL}
   void main(){vec3 base=hasMap>.5?texture2D(map,vUv).rgb:vec3(.04,.08,.13);float ndv=max(dot(vN,vV),0.);
     // the sea: a little lifted so the ocean-floor relief shows from afar, and the sun's glint on the water
     float wt=smoothstep(.015,.07,base.b-max(base.r,base.g));base=mix(base,pow(base,vec3(.82))*1.12,wt);
@@ -526,10 +553,10 @@ const earthMat=new THREE.ShaderMaterial({uniforms:{map:{value:null},hasMap:{valu
     vec3 lit=base*dim*(.72+.32*ndv);
     float L=hasLights>.5?texture2D(lights,vUv).r:0.;
     vec3 night=base*dim*vec3(.12,.14,.19)+vec3(1.,.78,.48)*pow(L,.8)*2.6*(1.-day);  // faint moonlit ground, so coasts and terrain still read at night
-    vec3 col=mix(night,lit,day)+vec3(.95,.45,.18)*exp(-sd*sd/.02)*.04*dim;{vec3 vv=normalize(cameraPosition-normalize(vW));float gl=max(dot(reflect(-sun,normalize(vW)),vv),0.);col+=vec3(1.,.93,.8)*(pow(gl,120.)*.35+pow(gl,14.)*.04)*wt*day*dim;}
+    vec3 col=duskOn(mix(night,lit,day),sd);{vec3 vv=normalize(cameraPosition-normalize(vW));float gl=max(dot(reflect(-sun,normalize(vW)),vv),0.);col+=vec3(1.,.93,.8)*(pow(gl,120.)*.35+pow(gl,14.)*.04)*wt*day*dim;}
     col+=vec3(.30,.55,.85)*pow(1.-ndv,4.)*.35;gl_FragColor=vec4(col,1.);}`});
 // the globe is two halves (west and east of 0°), each with its own 6,144-pixel image, for twice the detail one texture allows
-const earthMats=[earthMat,earthMat.clone()];earthMats[1].uniforms.dim=earthDim;earthMats[1].uniforms.sun=sunU;
+const earthMats=[earthMat,earthMat.clone()];earthMats[1].uniforms.dim=earthDim;earthMats[1].uniforms.sun=sunU;earthMats[1].uniforms.dusk=duskU;
 // where the sun is overhead at a given moment (NOAA solar position formulas), as a direction from the Earth's centre
 function subsolar(ms){const d=new Date(ms),doy=(ms-Date.UTC(d.getUTCFullYear(),0,0))/864e5,g=2*Math.PI/365*(doy-1+(d.getUTCHours()-12)/24);
   const decl=.006918-.399912*Math.cos(g)+.070257*Math.sin(g)-.006758*Math.cos(2*g)+.000907*Math.sin(2*g)-.002697*Math.cos(3*g)+.00148*Math.sin(3*g);
@@ -544,7 +571,7 @@ scene.add(new THREE.Mesh(new THREE.SphereGeometry(1.08,96,96),new THREE.ShaderMa
   vertexShader:`varying vec3 vN;varying vec3 vW;void main(){vN=normalize(normalMatrix*normal);vW=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
   fragmentShader:`uniform vec3 sun;varying vec3 vN;varying vec3 vW;void main(){float i=pow(clamp(.62-dot(vN,vec3(0.,0.,1.)),0.,1.),4.);
     float day=smoothstep(-.35,.45,dot(vW,sun));vec3 c=mix(vec3(.16,.26,.55),vec3(.38,.66,1.),day)*(.45+.65*day);
-    c+=vec3(1.,.55,.25)*exp(-pow(dot(vW,sun)+.05,2.)/.012)*.35*i;  // a faint warm band where day turns to night
+    float sd=dot(vW,sun);c+=(vec3(1.,.55,.25)*exp(-(sd+.01)*(sd+.01)/0.0081)*.55+vec3(.80,.30,.50)*exp(-(sd+.13)*(sd+.13)/0.0081)*.28)*i;  // the air glows apricot, then rose, where day turns to night
     gl_FragColor=vec4(c*i*.95,i);}`})));
 // the sky: real stars, the Milky Way, the planets, the Moon and the sun, each where it was at the recorded moment (assets/sky.js)
 // It loads once the Earth is drawn (the Milky Way alone is 2 MB), and fades in.
@@ -567,7 +594,7 @@ const tileOp={value:0},tileHorizon={value:1};
 let baseTexel=Math.PI/1536;  // the globe's own imagery: a texel's width (radians) in the sharpest image loaded so far
 const tileVS=`varying vec2 vUv;varying vec3 vN;varying vec3 vV;varying vec3 vW;void main(){vUv=uv;vW=normalize(position);vN=normalize(normalMatrix*vW);vec4 mv=modelViewMatrix*vec4(position,1.);vV=normalize(-mv.xyz);gl_Position=projectionMatrix*mv;}`;
 const tileFS=`uniform float horizon;uniform sampler2D map;uniform sampler2D nmap;uniform float hasN;uniform vec2 nOff;uniform float nScale;uniform float dim;uniform vec3 sun;uniform float op;uniform float fade;
-  varying vec2 vUv;varying vec3 vN;varying vec3 vV;varying vec3 vW;
+  varying vec2 vUv;varying vec3 vN;varying vec3 vV;varying vec3 vW;${DUSK_GL}
   void main(){if(dot(vW,normalize(cameraPosition))<horizon)discard;vec3 base=texture2D(map,vUv).rgb;  // same source and treatment as the globe's own imagery: tiles just add detail
     float wt=smoothstep(.015,.07,base.b-max(base.r,base.g));base=mix(base,pow(base,vec3(.82))*1.12,wt);
     float ndv=max(dot(vN,vV),0.);
@@ -575,7 +602,7 @@ const tileFS=`uniform float horizon;uniform sampler2D map;uniform sampler2D nmap
     vec3 lit=base*dim*(.72+.32*ndv);
     float L=0.;if(hasN>0.){vec3 n=texture2D(nmap,nOff+vUv*nScale).rgb;float lo=.06*clamp(1.-(1./nScale-1.)/3.,0.,1.);L=smoothstep(lo,.85,dot(n,vec3(.35,.5,.15)))*hasN;}  // enlarged far past its 500 m pixels, a light gets a soft edge, not a hard-edged blob
     vec3 night=base*dim*vec3(.12,.14,.19)+vec3(1.,.76,.45)*pow(L,1.5)*1.9*(1.-day);
-    vec3 col=mix(night,lit,day)+vec3(.95,.45,.18)*exp(-sd*sd/.02)*.04*dim;{vec3 vv=normalize(cameraPosition-normalize(vW));float gl=max(dot(reflect(-sun,normalize(vW)),vv),0.);col+=vec3(1.,.93,.8)*(pow(gl,120.)*.35+pow(gl,14.)*.04)*wt*day*dim;}
+    vec3 col=duskOn(mix(night,lit,day),sd);{vec3 vv=normalize(cameraPosition-normalize(vW));float gl=max(dot(reflect(-sun,normalize(vW)),vv),0.);col+=vec3(1.,.93,.8)*(pow(gl,120.)*.35+pow(gl,14.)*.04)*wt*day*dim;}
     gl_FragColor=vec4(col,op*fade*mix(smoothstep(-.02,.16,sd),1.,hasN));}`;
 // night-lights tiles are shared: a zoom-11 day tile uses the zoom-8 night tile it sits inside
 const nightTex=new Map();
@@ -597,7 +624,7 @@ function loadNextTiles(){
   while(tileLoading<12&&tileQueue.length){const t=tileQueue.shift();if(!tileWanted.has(t.key)||t.state!=='queued')continue;
     t.state='loading';tileLoading++;
     tileLoader.load(TILE_URL(t.z,t.x,t.y),tex=>{tileLoading--;tileOk[t.z]=1;tex.anisotropy=renderer.capabilities.getMaxAnisotropy();tex.minFilter=THREE.LinearMipmapLinearFilter;
-        const m=new THREE.ShaderMaterial({depthTest:false,uniforms:{horizon:tileHorizon,map:{value:tex},nmap:{value:null},hasN:{value:0},nOff:{value:new THREE.Vector2()},nScale:{value:1},dim:earthDim,sun:sunU,op:tileOp,fade:{value:0}},vertexShader:tileVS,fragmentShader:tileFS,transparent:true,depthWrite:false});
+        const m=new THREE.ShaderMaterial({depthTest:false,uniforms:{horizon:tileHorizon,map:{value:tex},nmap:{value:null},hasN:{value:0},nOff:{value:new THREE.Vector2()},nScale:{value:1},dim:earthDim,sun:sunU,dusk:duskU,op:tileOp,fade:{value:0}},vertexShader:tileVS,fragmentShader:tileFS,transparent:true,depthWrite:false});
         t.mesh=new THREE.Mesh(tileGeo(t.z,t.x,t.y),m);t.mesh.renderOrder=-2+t.z*.01;t.born=performance.now();t.state='ready';scene.add(t.mesh);nightFor(t);loadNextTiles();},
       undefined,()=>{tileLoading--;t.state='failed';tileFail[t.z]=(tileFail[t.z]||0)+1;if(tileFail[t.z]>=3&&!tileOk[t.z])tileZCap=Math.min(tileZCap,t.z-1);loadNextTiles();});}}
 if(/[?&]debug\b/.test(location.search))window.__tiles={tiles,get wanted(){return tileWanted},get op(){return tileOp.value},get loading(){return tileLoading},camera};
@@ -1042,6 +1069,8 @@ function cardHTML(){
   if(ac.mil)chips.push('<span class="chip">Military</span>');
   if(p.inf)chips.push('<span class="chip warn">Plane size guessed</span>');
   if(p.landed)chips.push('<span class="chip">Arrived</span>');
+  const light=p.landed?'':lightNow()(p);
+  if(light==='sunset'||light==='sunrise')chips.push('<span class="chip dusk">Flying through '+light+'</span>');
   if(p.est&&!p.landed)chips.push('<span class="chip" title="Out of range of the receivers since '+ct(p.t0)+'. Its position is worked out from its route and last speed.">Estimated position</span>');
   let h='<div class="card-head"><div><div class="cs">'+esc(p.cs)+'</div>'+(al?'<div class="airline">'+esc(al[0])+'</div>':'')+
     '<div class="sub">'+esc([ac.model||p.type,CLS[p.cls]].filter(Boolean).join(' · '))+'</div></div>'+
@@ -1070,7 +1099,7 @@ function cardHTML(){
   if(!state.more)return h;
   const ll=toLatLon(p.pos);const vr=p.vr>300?'▲ '+fmt(p.vr)+' ft/min':p.vr<-300?'▼ '+fmt(-p.vr)+' ft/min':'Level';
   h+='<div class="more"><div class="sect" style="border-top:0;padding-top:0"><h3>At this moment</h3><dl class="dl">'+row('Height',fmt(p.alt)+' ft')+row('Speed',fmt(p.gs)+' kt · '+fmt(p.gs*1.852)+' km/h')+
-    row('Climbing / descending',vr)+row('Heading',fmt(p.trk)+'°')+row('Squawk code',p.sq?esc(p.sq):'')+
+    row('Climbing / descending',vr)+row('Heading',fmt(p.trk)+'°')+row('Outside',light?LIGHT_WORD[light]+(l=>l?', '+l:'')(nextLight(p)):'')+row('Squawk code',p.sq?esc(p.sq):'')+
     row('Position',fmt(Math.abs(ll[0]),2)+'°'+(ll[0]>=0?'N':'S')+' '+fmt(Math.abs(ll[1]),2)+'°'+(ll[1]>=0?'E':'W'))+row('Reported at',ct(p.t0))+'</dl></div>';
   if(p.B){const fs=fuelState(p),toRes=(fs.rem-fs.reserve)/p.burnEff;
     h+='<div class="sect"><h3>Trip <span style="text-transform:none;letter-spacing:0">(estimated)</span></h3><dl class="dl">'+
@@ -1361,6 +1390,13 @@ const ASK_TYPES=[ // [words in the question, label, test]
   [/\bmilitary\b/,'Military aircraft',p=>!!(p.info&&p.info[4]==='1')],
   [/\b(electric|batter(y|ies))\b/,'Could fly on batteries',p=>!!p.B&&elecState(p,state.dens).feasible],
 ];
+const ASK_LIGHT=[ // [words, label, the light outside the plane]; combines with any other filter, as in “A380s at sunset”
+  [/\b((flying |going )?(through|into|at|in|during) )?(the )?(sunsets?|dusk)\b/,'flying through sunset',l=>l==='sunset'],
+  [/\b((flying |going )?(through|into|at|in|during) )?(the )?(sunrises?|dawn)\b/,'flying through sunrise',l=>l==='sunrise'],
+  [/\b((flying |going )?(through|into|at|in|during) )?(the )?twilight\b/,'in twilight',l=>l==='sunset'||l==='sunrise'],
+  [/\b(in the dark|in darkness|(at|by|in the) night|night ?time)\b|\bnight (?=flights?\b|planes?\b)/,'in the dark',l=>l==='night'],
+  [/\b((in|by) )?(the )?day(light|time)\b/,'in daylight',l=>l==='day'],
+];
 const ASK_RECORDS=[ // [words, label, score (higher wins; null = not ranked)]
   [/\b(lowest on|least|low on|running low on|short on|lowest) fuel\b|\brunning (low|out)\b|\bnear(est)? (its |their )?reserves?\b|\bemptiest\b/,'Lowest on fuel',p=>p.B?-fuelState(p).tank:null],
   [/\b(most|fullest|full of) fuel\b|\bfullest\b/,'Most fuel on board',p=>p.B?fuelState(p).rem:null],
@@ -1397,7 +1433,8 @@ function parseAsk(text){
   // a bare route: “JFK to LHR”, “Dubai to London”, “LAX-JFK”, “SFO → NRT” reads as from … to …
   const rt=/^ (?:(?:flights?|planes?) )?([a-z][a-z .']*?) ?(?:\bto\b|→|->|>|–|—) ?([a-z][a-z .']*?) $/.exec(t)||/^ ([a-z]{3,4})-([a-z]{3,4}) $/.exec(t);
   if(rt&&airportsFor(rt[1])&&airportsFor(rt[2]))t=' from '+rt[1].trim()+' to '+rt[2].trim()+' ';
-  let isType=false;for(const [re,label,fn] of ASK_TYPES)if(re.test(t)){parts.push(label);tests.push(fn);isType=true;break;}
+  for(const [re,label,ok] of ASK_LIGHT)if(re.test(t)){const at=lightNow();parts.push(label);tests.push(p=>ok(at(p)));t=t.replace(re,' ').replace(/\s+/g,' ');break;}
+  let isType=false;for(const [re,label,fn] of ASK_TYPES)if(re.test(t)){parts.unshift(label);tests.push(fn);isType=true;break;}
   let al=null;for(const a of ASK_AIRLINES)if(a.re.test(t)&&(!al||a.len>al.len))al=a;
   if(al){parts.unshift(al.name);tests.push(p=>p.cs.slice(0,3)===al.icao);}
   const d=PLACE_RE.dest.exec(t),dAp=d&&airportsFor(d[1]),o=PLACE_RE.orig.exec(t),oAp=o&&airportsFor(o[1]);
@@ -1407,7 +1444,8 @@ function parseAsk(text){
   if(ov&&!/^(the )?(air|sky|world)$/.test(ov[1].trim())){const hit=searchPlaces(ov[1].trim())[0];if(hit){areaId=hit[4];parts.push('over '+(hit[5]==='Airport'?hit[6].split(' · ')[0]:hit[6]));}}
   for(const r of ASK_RECORDS)if(r[0].test(t)){record=r;break;}
   if(!parts.length&&!record)return null;
-  return {text,label:(record?record[1]+(parts.length?' · ':''):'')+parts.join(' · '),tests,areaId,record,isType};}
+  const label=(record?record[1]+(parts.length?' · ':''):'')+parts.join(' · ');
+  return {text,label:label[0].toUpperCase()+label.slice(1),tests,areaId,record,isType};}
 const titleCase=s=>s.trim().replace(/\b[a-z]/g,c=>c.toUpperCase());
 const placeWord=s=>{s=s.trim();if(/^[a-z]{3,4}$/.test(s)){const up=s.toUpperCase();if(AP[up]||Object.values(AP).some(a=>a[0]===up))return up;}return titleCase(s);};
 function askMatches(A){ // planes that pass every filter (and the area, if one was asked for and is active)
@@ -1435,7 +1473,7 @@ function runAsk(text){
 function clearAsk(){if(!state.q)return;state.q=null;$('askChip').hidden=true;recolor();summary();
   if(/^#ask\//.test(location.hash))setHash(area.on&&area.id?'area/'+area.id:'');}
 $('askClear').addEventListener('click',clearAsk);
-const ASK_EXAMPLES=['longest flight right now','A380s in the air','planes over Texas','flights to London','lowest on fuel','United 787s','fastest plane','about to land','oldest plane flying'];
+const ASK_EXAMPLES=['longest flight right now','A380s in the air','planes over Texas','flying through sunset','flights to London','lowest on fuel','United 787s','fastest plane','about to land','oldest plane flying'];
 const q=$('q'),res=$('results'),qx=$('qx');
 const I_FIND='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>';
 const I_NEAR='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="7.5"/></svg>';
@@ -1825,6 +1863,7 @@ function frame(t){
   const bIn=bordersIn?clamp((t-bordersIn)/600,0,1):0;  // borders fade in when static.js arrives
   stateMat.opacity=clamp((2.4-d)/.6,0,1)*.32*bIn;if(stateLines)stateLines.visible=stateMat.opacity>.01;
   borderMat.opacity=lerp(.7,.45,clamp((d-1.1)/1.6,0,1))*bIn;borderMat.linewidth=lerp(1.3,1,clamp((d-1.1)/1.6,0,1));
+  duskU.value=lerp(.45,1,clamp((d-1.03)/.5,0,1));
   U.uIcon.value=d<1.16?PLANE:ARROW;U.uCrowd.value=clamp((d-1.2)/.8,0,1);
   if(RP.on)replayTick(t);
   streamTick(t);
