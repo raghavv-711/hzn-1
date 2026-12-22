@@ -27,7 +27,7 @@ Flight trackers show where planes are. Fuel Horizon estimates what is left in ea
 ## Capabilities and Constraints
 
 Status of each part, which every page must keep straight:
-- **Running:** the globe (search, Ask the globe, airport boards, 24-hour replay, shareable links), the fuel and CO2 dashboard with what-if scenarios, and the fuel model accuracy check.
+- **Running:** the globe (search, Ask the globe, airport boards, top routes by fuel, 24-hour replay, shareable links), the fuel and CO2 dashboard with what-if scenarios, and the fuel model accuracy check.
 - **Built, not fabricated:** one HZN-1 block, a Mode S CRC-24 checker laid out for SkyWater SKY130 via Tiny Tapeout. It passes Tiny Tapeout's precheck and runs in the browser. Design, tests and GDS live in raghavv-711/hzn-1-silicon.
 - **Concept:** the full HZN-1 chip (process, die size, clock, floorplan and layer stack are design figures, not a built part).
 - **Idea:** Fuel Horizon for ride-hail drivers (simulated city and prices).
