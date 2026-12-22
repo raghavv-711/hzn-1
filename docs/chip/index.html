@@ -115,12 +115,20 @@ table.tt td.ex{color:var(--muted)}
 .lbl{position:absolute;transform:translate(10px,-50%);white-space:nowrap;font-size:13px;color:var(--text);pointer-events:auto;cursor:pointer;padding:3px 8px;border-radius:5px;background:var(--bg);border:1px solid var(--line)}
 .lbl small{color:var(--muted);font-size:12px;margin-left:6px}
 .lbl.on{border-color:var(--text)}
-.blbl{position:absolute;transform:translate(-50%,-50%);font-size:12px;font-weight:600;color:#fff;text-shadow:0 1px 4px rgba(0,0,0,.85);white-space:nowrap;pointer-events:none;text-align:center;line-height:1.2}
+.blbl{position:absolute;transform:translate(-50%,-50%);font-size:12px;font-weight:600;color:#fff;text-shadow:0 0 3px #000,0 1px 6px rgba(0,0,0,.95);width:max-content;transition:opacity .3s;pointer-events:none;text-align:center;line-height:1.2}
 .blbl small{display:block;font-weight:400;font-size:10.5px;color:rgba(255,255,255,.75)}
 .blbl.dim{opacity:.35}
 #tip{position:fixed;pointer-events:none;padding:6px 10px;border-radius:6px;font-size:14px;transform:translate(14px,-50%);white-space:nowrap}
 .hint{position:fixed;left:clamp(18px,3.4vw,48px);bottom:calc(24px + env(safe-area-inset-bottom,0px));font-size:14px;color:var(--faint);max-width:24em}
 .hint b{color:var(--muted);font-weight:500}
+.hint,.title .subnav{text-shadow:0 0 4px var(--bg),0 1px 10px var(--bg)}
+.hint{transition:opacity .6s,visibility 0s .6s;pointer-events:none}
+.hint.done{opacity:0!important;visibility:hidden}
+/* the chip can fill the screen up close, so it darkens towards the header and title instead of running under them */
+.shade{position:fixed;inset:0 0 auto 0;height:210px;pointer-events:none;background:linear-gradient(var(--bg) 24%,rgba(11,13,17,.6) 62%,transparent)}
+.shade.low{inset:auto 0 0 0;height:130px;background:linear-gradient(transparent,rgba(11,13,17,.72) 45%,var(--bg))}
+@media (max-width:760px){.shade{height:170px}
+  .shade.low{height:calc(98px + 42vh + env(safe-area-inset-bottom,0px));background:linear-gradient(transparent,var(--bg) 44px)}}
 
 /* between phone and wide screens the note would run under the centred tabs, so it sits just above them */
 @media (min-width:761px) and (max-width:1120px){.hint{bottom:calc(84px + env(safe-area-inset-bottom,0px))}}
@@ -169,6 +177,8 @@ table.tt td.ex{color:var(--muted)}
 
 <canvas id="stage" aria-label="3D model of the HZN-1 chip"></canvas>
 <div id="labels"></div>
+<div class="shade" aria-hidden="true"></div>
+<div class="shade low" aria-hidden="true"></div>
 
 <!-- site header: written by site-src/build_site.py from SECTIONS -->
 <header class="sh sh-fixed" data-sh>
@@ -329,11 +339,84 @@ controls.autoRotate=!reduce;controls.autoRotateSpeed=.45;
 let camTween=null;
 controls.addEventListener('start',()=>{controls.autoRotate=false;camTween=null;});
 
-// studio lighting: a reflection map renders black on some GPUs, so the metals use lights and moderate metalness instead
-scene.add(new THREE.HemisphereLight(0xc4dcff,0x0a0f16,.42));
-const key=new THREE.DirectionalLight(0xffffff,1.0);key.position.set(6,14,8);scene.add(key);
-const fill=new THREE.DirectionalLight(0x9fc2ff,.5);fill.position.set(-9,6,-5);scene.add(fill);
-const rim=new THREE.DirectionalLight(0xffe2c0,.35);rim.position.set(2,-4,-10);scene.add(rim);
+// studio lighting: a reflection map renders black on some GPUs, so chipMat() below works the reflections out in the shader
+scene.add(new THREE.HemisphereLight(0xc4dcff,0x0a0f16,.55));
+const key=new THREE.DirectionalLight(0xffffff,1.5);key.position.set(6,14,8);scene.add(key);
+const fill=new THREE.DirectionalLight(0x9fc2ff,.7);fill.position.set(-9,6,-5);scene.add(fill);
+const rim=new THREE.DirectionalLight(0xffe2c0,.5);rim.position.set(2,-4,-10);scene.add(rim);
+
+// ------------------------------------------------------------ material
+// One standard material with four additions: soft studio lights reflected in the surface, short signals running along wires,
+// a sweep that draws a part in from left to right (like the light that prints a real wafer), and, for the die, circuits read
+// from a texture (red = structure, green = wires running left-right, blue = wires running front-back).
+const lin=c=>new THREE.Color(c).convertSRGBToLinear();
+const clock={value:0};               // seconds, shared by every material
+const SHOWN=99;                      // a sweep position past the right edge: fully drawn
+const DIE_HALF=3.72;                 // half the width the circuit texture covers
+const dieTex={value:null};
+const VERT_HEAD='varying vec3 vW;varying float vRun;varying float vSeed;varying vec3 vUp;\n';
+const VERT_BODY=`#include <begin_vertex>
+vec4 wp=vec4(transformed,1.);vRun=0.;vSeed=0.;
+#ifdef USE_INSTANCING
+wp=instanceMatrix*wp;vec3 len=vec3(instanceMatrix[0][0],instanceMatrix[1][1],instanceMatrix[2][2]);
+vRun=len.x>len.z?wp.x:wp.z;vSeed=fract(sin(dot(instanceMatrix[3].xz,vec2(12.9898,78.233)))*43758.5453);
+#endif
+vW=(modelMatrix*wp).xyz;vUp=normal;`;
+const FRAG_HEAD=`varying vec3 vW;varying float vRun;varying float vSeed;varying vec3 vUp;
+uniform float uTime,uSweep,uDim,uFlow,uGlow;uniform vec3 uFlowCol;
+float strip(float v,float c,float w,float s){return smoothstep(c-w-s,c-w,v)*(1.-smoothstep(c+w,c+w+s,v));}
+vec3 studio(vec3 d){ // a long lamp overhead, a cool one to the side, dark elsewhere
+  float up=max(d.y,0.);vec2 p=d.xz/max(d.y,.08);
+  return vec3(1.,.97,.92)*strip(p.x+.35*p.y,.75+.25*sin(uTime*.22),.16,.3)*up*1.5+vec3(.55,.72,1.)*strip(p.x+.2*p.y,-1.5,.3,.7)*up*.7+vec3(.05,.06,.075)*(.4+up);}
+#ifdef DIE
+uniform sampler2D uDie;uniform vec3 uTint;uniform float uLive,uBeat,uKind;
+float h1(float n){return fract(sin(n*91.345)*47453.5453);}
+vec2 dieUv(){return (vW.xz+DIE_HALF)/(2.*DIE_HALF);}
+float run(float along,float lane){float s=h1(floor(lane/.058)),p=fract(along*.42-uTime*(.22+.3*s)*(s>.5?1.:-1.)+s*7.);
+  return smoothstep(.86,1.,s>.5?p:1.-p)*step(.45,h1(floor(lane/.058)+3.));}
+#endif
+`;
+function chipMat(color,rough,metalness,opt={}){
+  const m=new THREE.MeshStandardMaterial({color:color.isColor?color:lin(color),roughness:rough,metalness,...(opt.map?{map:opt.map}:{}),...(opt.std||{})});
+  m.defines={...m.defines};if(opt.die){m.defines.DIE='';m.defines.DIE_HALF=DIE_HALF.toFixed(3);}
+  const u=m.u={uTime:clock,uSweep:{value:SHOWN},uDim:{value:1},uFlow:{value:opt.flow||0},uGlow:{value:opt.glow||0},uFlowCol:{value:lin(opt.flowColor||'#ffffff')},
+    uDie:dieTex,uTint:{value:lin(opt.tint||'#ffffff')},uLive:{value:0},uBeat:{value:-1},uKind:{value:opt.kind||0}};
+  m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,u);
+    sh.vertexShader=VERT_HEAD+sh.vertexShader.replace('#include <begin_vertex>',VERT_BODY);
+    sh.fragmentShader=FRAG_HEAD+sh.fragmentShader
+      .replace('#include <clipping_planes_fragment>','#include <clipping_planes_fragment>\nif(vW.x>uSweep)discard;')
+      .replace('#include <map_fragment>',`#include <map_fragment>
+#ifdef DIE
+vec3 die=vUp.y>.5?texture2D(uDie,dieUv()).rgb:vec3(.25,0.,0.);
+diffuseColor.rgb=uTint*(.035+.5*die.r*die.r)+mix(uTint,vec3(.8),.45)*(die.g*.42+die.b*.34);
+#endif`)
+      .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
+#ifdef DIE
+if(vUp.y>.5){vec2 e=vec2(1./1400.,0.),q=dieUv();vec3 w=vec3(.6,.8,.8);float h0=dot(die,w);
+vec3 gx=(viewMatrix*vec4(1.,0.,0.,0.)).xyz,gz=(viewMatrix*vec4(0.,0.,1.,0.)).xyz;
+normal=normalize(normal-.55*((dot(texture2D(uDie,q+e.xy).rgb,w)-h0)*gx+(dot(texture2D(uDie,q+e.yx).rgb,w)-h0)*gz));}
+#endif`)
+      .replace('#include <tonemapping_fragment>',`{
+vec3 rd=inverseTransformDirection(reflect(-normalize(vViewPosition),normal),viewMatrix);
+gl_FragColor.rgb+=material.specularColor*studio(rd)*(1.15-roughnessFactor);
+gl_FragColor.rgb+=diffuseColor.rgb*uGlow;
+#ifdef DIE
+if(vUp.y>.5){float sig=die.g*run(vW.x,vW.z)+die.b*run(vW.z,vW.x);
+gl_FragColor.rgb+=mix(uTint,vec3(1.),.35)*sig*uFlow*(.55+1.5*uLive);
+float away=abs(vW.x+3.05)+abs(vW.z-2.15);
+gl_FragColor.rgb+=mix(uTint,vec3(1.),.5)*(die.g+die.b)*.5*exp(-pow((away-uBeat)*2.6,2.));
+if(uKind>.5){float row=floor((vW.z+1.45)/.0408),at=floor(mod(uTime*9.,60.));gl_FragColor.rgb+=vec3(.55,.7,.9)*step(abs(row-mod(at*23.,60.)),.5)*(.25+uLive)*uFlow*(.3+die.r);}
+}
+#else
+float pp=fract(vRun*.3-uTime*(.16+.22*vSeed)*(vSeed>.5?1.:-1.)+vSeed*9.);pp=vSeed>.5?pp:1.-pp;
+gl_FragColor.rgb+=uFlowCol*smoothstep(.9,1.,pp)*step(.35,fract(vSeed*13.7))*uFlow;
+#endif
+gl_FragColor.rgb*=uDim;
+gl_FragColor.rgb+=vec3(.7,.86,1.)*smoothstep(uSweep-.22,uSweep,vW.x)*step(uSweep,20.)*.9;
+}
+#include <tonemapping_fragment>`);};
+  return m;
+}
 
 // ------------------------------------------------------------ geometry helpers
 const unitBox=new THREE.BoxGeometry(1,1,1);
@@ -344,106 +427,267 @@ function boxes(list,material){ // list of [x,y,z,w,h,d] (center + size)
   mesh.instanceMatrix.needsUpdate=true;return mesh;
 }
 const atY=(mesh,y)=>{mesh.position.y=y;return mesh;};
-const metal=(c,r=.38,m=.45)=>new THREE.MeshStandardMaterial({color:c,metalness:Math.min(m,.5),roughness:Math.max(r,.3)});
+const metal=(c,flow=0)=>chipMat(c,.34,.5,{flow,flowColor:'#ffffff'});
 function segs(dir,count,minL,maxL,width,h,pitch){ // random wire segments on routing tracks
   const out=[];const tracks=Math.floor(2*IN/pitch);
   for(let t=0;t<tracks;t++){const c=-IN+pitch*(t+.5);let s=-IN+rand()*.6;
-    while(s<IN&&out.length<count){const L=Math.min(lerp(minL,maxL,rand()),IN-s);if(L>.05)
+    while(s<IN&&out.length<count){const L=Math.min(lerp(minL,maxL,rand()),IN-s);if(L>.08)
       out.push(dir==='x'?[s+L/2,h/2,c,L,h,width]:[c,h/2,s+L/2,width,h,L]);s+=L+lerp(.05,.5,rand());}}
   return out;
 }
 
 // ------------------------------------------------------------ build the stack
+const PADS=Array.from({length:12},(_,i)=>-3.5+i*(7/11)); // 12 contact pads along each edge of the die
+const FAN=1.18;                                          // the package's gold fingers are spread wider than the pads they serve
+// one gold finger per wire, on all four sides: [x, z, along x?]
+const FINGERS=PADS.flatMap(t=>[[t*FAN,-5,true],[t*FAN,5,true],[-5,t*FAN,false],[5,t*FAN,false]]);
+const canvasTex=(c,srgb=true)=>{const t=new THREE.CanvasTexture(c);if(srgb)t.encoding=THREE.sRGBEncoding;t.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());return t;};
+const phone=Math.min(innerWidth,innerHeight)<600;
+
+function packageTop(){ // solder mask, copper traces fanning out from every finger to its own via, and the printed marks
+  const N=phone?1024:2048,c=document.createElement('canvas');c.width=c.height=N;const x=c.getContext('2d'),k=N/P;
+  x.fillStyle='#0f2420';x.fillRect(0,0,N,N);
+  x.setTransform(k,0,0,k,N/2,N/2);
+  const g=x.createRadialGradient(0,0,3.4,0,0,5.4);g.addColorStop(0,'rgba(0,0,0,.75)');g.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=g;x.fillRect(-P/2,-P/2,P,P);
+  x.lineCap='round';x.lineJoin='round';
+  for(let s=0;s<4;s++){x.save();x.rotate(s*Math.PI/2);
+    PADS.forEach((t,i)=>{const a=t*FAN,out=a*1.16,row=i%3,end=5.32+row*.2;
+      x.strokeStyle='#1f4a3f';x.lineWidth=.07;x.beginPath();x.moveTo(a,4.9);x.lineTo(a,5.12);x.lineTo(out,5.12+Math.min(.18,Math.abs(out-a)*.6));x.lineTo(out,end);x.stroke();
+      x.beginPath();x.moveTo(a,4.9);x.lineTo(a*.93,4.35);x.stroke();
+      x.fillStyle='#b48d3e';x.beginPath();x.arc(out,end,.062,0,7);x.fill();x.fillStyle='#0a1412';x.beginPath();x.arc(out,end,.028,0,7);x.fill();});
+    x.restore();}
+  x.strokeStyle='#8d7237';x.lineWidth=.035;x.strokeRect(-4.42,-4.42,8.84,8.84); // ground ring
+  x.fillStyle='#cfd8d4';x.beginPath();x.moveTo(-5.85,-5.85);x.lineTo(-5.5,-5.85);x.lineTo(-5.85,-5.5);x.fill(); // corner 1
+  return canvasTex(c);
+}
+function lidTop(){
+  const c=document.createElement('canvas');c.width=c.height=1024;const x=c.getContext('2d');
+  x.fillStyle='#8f979f';x.fillRect(0,0,1024,1024);for(let i=0;i<5000;i++){x.fillStyle=(rand()<.5?'rgba(255,255,255,':'rgba(0,0,0,')+(rand()*.05)+')';x.fillRect(rand()*1024-60,rand()*1024,40+rand()*160,1);}
+  x.fillStyle='#4b535b';x.textAlign='center';x.font='600 150px Figtree, Helvetica, sans-serif';x.fillText('HZN-1',512,470);
+  x.font='500 46px ui-monospace, Menlo, monospace';x.fillText('FUEL HORIZON · SKY130',512,570);x.fillText('ADS-B EDGE PROCESSOR',512,630);
+  x.beginPath();x.arc(120,120,34,0,7);x.fill();
+  return canvasTex(c);
+}
+const LOOP=.42;                      // how high the gold wires arch above the die
+const wireOf={};                     // the boxes of each layer, kept so the vias can land on real crossings
 const layerObjs=[];
 LAYERS.forEach(L=>{
-  const g=new THREE.Group();const h=L.h;
-  if(L.id==='balls'){const n=12,sp=.9;const mesh=new THREE.InstancedMesh(new THREE.SphereGeometry(.17,18,12),metal(L.color,.22,1),n*n);let i=0;
+  const g=new THREE.Group();const h=L.h;const add=(list,mat)=>{const m=boxes(list,mat);g.add(m);return list;};
+  if(L.id==='balls'){const n=8,sp=1.36;const mesh=new THREE.InstancedMesh(new THREE.SphereGeometry(.27,20,14),metal(L.color),n*n);let i=0;
     for(let a=0;a<n;a++)for(let b=0;b<n;b++){m4.makeTranslation((a-(n-1)/2)*sp,h/2,(b-(n-1)/2)*sp);mesh.setMatrixAt(i++,m4);}g.add(mesh);}
-  if(L.id==='pkg'){g.add(atY(new THREE.Mesh(new THREE.BoxGeometry(P,h,P),new THREE.MeshStandardMaterial({color:L.color,roughness:.75,metalness:.1})),h/2));
-    const pads=[],gold=metal('#d4a94c',.25,1);
-    for(let i=0;i<14;i++){const t=-4.2+i*.65;pads.push([t,h+.01,-5,.28,.02,.16],[t,h+.01,5,.28,.02,.16],[-5,h+.01,t,.16,.02,.28],[5,h+.01,t,.16,.02,.28]);}
-    g.add(boxes(pads,gold));}
-  if(L.id==='sub'){g.add(atY(new THREE.Mesh(new THREE.BoxGeometry(D,h,D),new THREE.MeshStandardMaterial({color:L.color,roughness:.4,metalness:.4})),h/2));}
-  if(L.id==='fe'){g.add(atY(new THREE.Mesh(new THREE.BoxGeometry(D-.1,.012,D-.1),new THREE.MeshStandardMaterial({color:'#1b2028',roughness:.6})),.006));
-    const diff=[],poly=[],rowH=.16;
-    for(let z=-IN+rowH/2;z<IN;z+=rowH){
-      let x=-IN;while(x<IN){const w=lerp(.25,.9,rand());diff.push([x+w/2,.02,z-.035,w,.02,.03],[x+w/2,.02,z+.035,w,.02,.03]);
-        for(let px=x+.04;px<x+w-.02;px+=lerp(.06,.11,rand()))poly.push([px,.045,z,.018,.025,.12]);x+=w+.04;}}
-    g.add(boxes(diff,new THREE.MeshStandardMaterial({color:'#3f9c66',roughness:.5,metalness:.2})));g.add(boxes(poly,metal(L.color,.4,.3)));}
-  if(L.id==='li1'){const list=[];for(let i=0;i<900;i++){const along=rand()<.5,l=lerp(.05,.16,rand());const x=lerp(-IN,IN,rand()),z=lerp(-IN,IN,rand());
-    list.push(along?[x,h/2,z,l,h,.025]:[x,h/2,z,.025,h,l]);}g.add(boxes(list,metal(L.color,.35,.6)));}
-  if(L.id==='met1')g.add(boxes(segs('x',1100,.2,1.1,.03,h,.055),metal(L.color)));
-  if(L.id==='met2')g.add(boxes(segs('z',900,.3,1.8,.03,h,.07),metal(L.color)));
-  if(L.id==='met3')g.add(boxes(segs('x',260,.8,3.6,.06,h,.2),metal(L.color)));
-  if(L.id==='met4'){const l=segs('z',140,1.4,6,.07,h,.32);for(let x=-IN+.5;x<IN;x+=1)l.push([x,h/2,0,.16,h,2*IN]);g.add(boxes(l,metal(L.color)));}
-  if(L.id==='met5'){const l=[];for(let z=-IN+.45;z<IN;z+=.9)l.push([0,h/2,z,2*IN,h,.3]);
-    for(let i=0;i<12;i++){const t=-3.5+i*(7/11);l.push([t,h/2,-3.88,.3,h,.22],[t,h/2,3.88,.3,h,.22],[-3.88,h/2,t,.22,h,.3],[3.88,h/2,t,.22,h,.3]);}
-    g.add(boxes(l,metal(L.color,.28,.9)));}
-  if(L.id==='lid'){const c=document.createElement('canvas');c.width=c.height=1024;const x=c.getContext('2d');
-    x.fillStyle='#9aa3ad';x.fillRect(0,0,1024,1024);for(let i=0;i<4000;i++){x.fillStyle='rgba(255,255,255,'+(rand()*.05)+')';x.fillRect(rand()*1024,rand()*1024,rand()*80,1);}
-    x.fillStyle='#5d6670';x.textAlign='center';x.font='600 150px Figtree, Helvetica, sans-serif';x.fillText('HZN-1',512,470);
-    x.font='500 46px ui-monospace, Menlo, monospace';x.fillText('FUEL HORIZON · SKY130',512,570);x.fillText('ADS-B EDGE PROCESSOR',512,630);
-    x.beginPath();x.arc(120,120,34,0,7);x.fill();
-    const tex=new THREE.CanvasTexture(c);tex.encoding=THREE.sRGBEncoding;tex.anisotropy=8;
-    const side=new THREE.MeshStandardMaterial({color:L.color,metalness:.45,roughness:.42});
-    const top=new THREE.MeshStandardMaterial({map:tex,metalness:.4,roughness:.5});
-    const mesh=new THREE.Mesh(new THREE.BoxGeometry(L.foot,h,L.foot),[side,side,top,side,side,side]);mesh.position.y=h/2;g.add(mesh);
-    L.mats=[side,top];}
+  if(L.id==='pkg'){const side=chipMat('#16322c',.7,.1),top=chipMat('#ffffff',.55,.12,{map:packageTop()});
+    g.add(atY(new THREE.Mesh(new THREE.BoxGeometry(P,h,P),[side,side,top,side,side,side]),h/2));
+    add([-.12,.12].map(y=>[0,h/2+y,0,P+.012,.025,P+.012]),chipMat('#6d5a2e',.5,.4)); // the copper sheets inside, seen at the edge
+    add(FINGERS.map(([x,z,ax])=>[x,h+.008,z,ax?.24:.42,.02,ax?.42:.24]),metal('#d9a93f'));
+    const caps=[[-5.1,-5.1],[5.1,-5.1],[5.1,5.1],[-5.1,5.1]];
+    add(caps.map(([x,z])=>[x,h+.08,z,.26,.16,.2]),chipMat('#7a6248',.7,.05));
+    add(caps.flatMap(([x,z])=>[[x-.16,h+.08,z,.08,.17,.21],[x+.16,h+.08,z,.08,.17,.21]]),metal('#c9ced6'));}
+  if(L.id==='sub'){g.add(atY(new THREE.Mesh(new THREE.BoxGeometry(D,h,D),chipMat(L.color,.5,.4)),h/2));
+    const r=D/2-.07,ring=[];[-1,1].forEach(k=>ring.push([0,h+.006,k*r,2*r,.012,.035],[k*r,h+.006,0,.035,.012,2*r])); // seal ring that stops cracks from the saw
+    add(ring,metal('#9fb0c4'));}
+  if(L.id==='fe'){g.add(atY(new THREE.Mesh(new THREE.BoxGeometry(2*IN+.06,.012,2*IN+.06),chipMat('#141a22',.5,.2)),.006));
+    const diff=[],poly=[],con=[],rail=[],rowH=.16;
+    for(let z=-IN+rowH/2;z<IN;z+=rowH){rail.push([0,.018,z+rowH/2,2*IN,.012,.014]);
+      let x=-IN;while(x<IN-.2){const w=Math.min(lerp(.25,.9,rand()),IN-x);diff.push([x+w/2,.02,z-.035,w,.02,.042],[x+w/2,.02,z+.035,w,.02,.03]);
+        for(let px=x+.04;px<x+w-.02;){poly.push([px,.045,z,.018,.025,.12]);const st=lerp(.06,.11,rand());if(px+st<x+w)con.push([px+st/2,.05,z+(rand()<.5?-.035:.035),.018,.045,.018]);px+=st;}x+=w+.04;}}
+    add(diff,chipMat('#3f9c66',.5,.2));wireOf.fe=add(poly,chipMat(L.color,.4,.3,{}));add(con,metal('#c3cad3'));add(rail,metal('#5b6b80'));}
+  if(L.id==='li1'){const list=[];for(let i=0;i<1500;i++){const along=rand()<.5,l=lerp(.06,.18,rand());const x=lerp(-IN+.1,IN-.1,rand()),z=-IN+.055*(Math.floor(lerp(2,133,rand()))+.5);
+    list.push(along?[x,h/2,z,l,h,.025]:[x,h/2,z,.025,h,l]);}wireOf.li1=add(list,metal(L.color));}
+  if(L.id==='met1')wireOf.met1=add(segs('x',1100,.2,1.1,.03,h,.055),metal(L.color,.7));
+  if(L.id==='met2')wireOf.met2=add(segs('z',900,.3,1.8,.03,h,.07),metal(L.color,.7));
+  if(L.id==='met3')wireOf.met3=add(segs('x',260,.8,3.6,.06,h,.2),metal(L.color,.7));
+  if(L.id==='met4'){const l=segs('z',140,1.4,6,.07,h,.32);for(let x=-IN+.5;x<IN;x+=1)l.push([x,h/2,0,.16,h,2*IN]);wireOf.met4=add(l,metal(L.color,.6));}
+  if(L.id==='met5'){const l=[],pad=[],open=[];for(let z=-IN+.45;z<IN;z+=.9)l.push([0,h/2,z-.13,2*IN-.1,h,.2],[0,h/2,z+.13,2*IN-.1,h,.2]); // power and ground side by side
+    PADS.forEach(t=>[[t,-3.86],[t,3.86],[-3.86,t],[3.86,t]].forEach(([x,z])=>{pad.push([x,h/2,z,.3,h,.3]);open.push([x,h+.004,z,.21,.012,.21]);}));
+    wireOf.met5=add(l,metal(L.color,.45));add(pad,metal('#8f7a3c'));add(open,metal('#f2dc93'));}
+  if(L.id==='lid'){ // a cap: the plate clears the gold wires, and its walls reach down to the package when the chip is closed
+    const side=chipMat(L.color,.42,.45),top=chipMat('#ffffff',.42,.45,{map:lidTop()}),f=L.foot,deep=LAYERS.slice(2,10).reduce((a,x)=>a+x.h,0)+LOOP;
+    const mesh=new THREE.Mesh(new THREE.BoxGeometry(f,h,f),[side,side,top,side,side,side]);mesh.position.y=h/2;g.add(mesh);
+    add([-1,1].flatMap(k=>[[0,-deep/2,k*(f/2-.09),f,deep,.18],[k*(f/2-.09),-deep/2,0,.18,deep,f-.36]]),side);
+    L.lift=LOOP;L.extra=deep-.15;}
   // invisible slab for hovering/clicking; shows a tint when highlighted
   const sheet=new THREE.Mesh(new THREE.BoxGeometry(L.foot+.06,h+.04,L.foot+.06),new THREE.MeshBasicMaterial({color:'#7cc4ff',transparent:true,opacity:0,depthWrite:false}));
   sheet.position.y=h/2;sheet.userData.layer=L;g.add(sheet);
-  scene.add(g);layerObjs.push({L,g,sheet});
+  const edge=new THREE.LineSegments(new THREE.EdgesGeometry(sheet.geometry),new THREE.LineBasicMaterial({color:'#ffffff',transparent:true,opacity:0}));edge.position.y=h/2;g.add(edge);
+  const mats=new Set();g.traverse(o=>{if(o.material&&o!==sheet&&o!==edge)[].concat(o.material).forEach(m=>mats.add(m));});
+  scene.add(g);layerObjs.push({L,g,sheet,edge,mats:[...mats],dim:1,y:0});
 });
 // collapsed heights
 let acc=0;LAYERS.forEach(L=>{L.base=acc;acc+=L.h;});
 const idx=id=>LAYERS.findIndex(L=>L.id===id);
 
-// vias between routing layers: they stretch into pillars when the stack is pulled apart
+// vias between routing layers: each one stands where a wire really crosses a wire on the floor above,
+// and they stretch into pillars when the stack is pulled apart
 const viaGaps=[];
-['fe','li1','met1','met2','met3','met4'].forEach(id=>{
-  const n=110,mesh=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1).translate(0,.5,0),metal('#b7bec8',.3,1),n);
-  for(let i=0;i<n;i++){m4.compose(v3.set(lerp(-IN,IN,rand()),0,lerp(-IN,IN,rand())),q0,s3.set(.03,1,.03));mesh.setMatrixAt(i,m4);}
-  scene.add(mesh);viaGaps.push({lower:idx(id),mesh});});
+function crossings(a,b,n){ // up to n places where a box in list a lies under a box in list b
+  const out=[];for(let i=0;i<90000&&out.length<n;i++){const p=a[Math.floor(rand()*a.length)],q=b[Math.floor(rand()*b.length)];
+    const x0=Math.max(p[0]-p[3]/2,q[0]-q[3]/2),x1=Math.min(p[0]+p[3]/2,q[0]+q[3]/2),z0=Math.max(p[2]-p[5]/2,q[2]-q[5]/2),z1=Math.min(p[2]+p[5]/2,q[2]+q[5]/2);
+    if(x1-x0>.01&&z1-z0>.01)out.push([(x0+x1)/2,(z0+z1)/2]);}
+  return out;
+}
+[['fe','li1',.02],['li1','met1',.022],['met1','met2',.026],['met2','met3',.028],['met3','met4',.045],['met4','met5',.07]].forEach(([lo,hi,w])=>{
+  const at=crossings(wireOf[lo],wireOf[hi],lo==='met4'?70:190),mat=metal('#b7bec8');
+  const mesh=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1).translate(0,.5,0),mat,at.length);
+  at.forEach(([x,z],i)=>{m4.compose(v3.set(x,0,z),q0,s3.set(w,1,w));mesh.setMatrixAt(i,m4);});
+  mesh.frustumCulled=false;scene.add(mesh);viaGaps.push({lower:idx(lo),mesh,mat});});
 
-// bond wires (only when the package is assembled)
-const wires=new THREE.Group();scene.add(wires);
-{const gold=metal('#e0b65a',.25,1);
-  // wires run from the die's top pads down to the package pads, measured in the assembled stack
-  const drop=(LAYERS[idx('pkg')].base+LAYERS[idx('pkg')].h)-(LAYERS[idx('met5')].base+LAYERS[idx('met5')].h);
-  for(let i=0;i<12;i++){const t=-3.5+i*(7/11);
-    [[t,-3.88,t*1.18,-5],[t,3.88,t*1.18,5],[-3.88,t,-5,t*1.18],[3.88,t,5,t*1.18]].forEach(([x0,z0,x1,z1])=>{
-      const c=new THREE.CubicBezierCurve3(new THREE.Vector3(x0,0,z0),new THREE.Vector3(x0+(x1-x0)*.2,.9,z0+(z1-z0)*.2),new THREE.Vector3(x1-(x1-x0)*.2,.6,z1-(z1-z0)*.2),new THREE.Vector3(x1,drop+.02,z1));
-      wires.add(new THREE.Mesh(new THREE.TubeGeometry(c,24,.012,5,false),gold));});}}
+// bond wires (only when the package is assembled and open): ball on the die's pad, arch, flat stitch on the package's finger
+const wires=new THREE.Group();scene.add(wires);const wireMat=metal('#e0b65a');
+const wireDrop=(LAYERS[idx('pkg')].base+LAYERS[idx('pkg')].h)-(LAYERS[idx('met5')].base+LAYERS[idx('met5')].h);
+function bondCurve(x0,z0,x1,z1){return new THREE.CubicBezierCurve3(new THREE.Vector3(x0,.03,z0),new THREE.Vector3(x0+(x1-x0)*.12,LOOP*1.25,z0+(z1-z0)*.12),
+  new THREE.Vector3(x0+(x1-x0)*.72,LOOP*.95,z0+(z1-z0)*.72),new THREE.Vector3(x1,wireDrop+.03,z1));}
+{const balls=[];
+  PADS.forEach(t=>[[t,-3.86,t*FAN,-5],[t,3.86,t*FAN,5],[-3.86,t,-5,t*FAN],[3.86,t,5,t*FAN]].forEach(p=>{
+    wires.add(new THREE.Mesh(new THREE.TubeGeometry(bondCurve(...p),20,.018,6,false),wireMat));balls.push(p);}));
+  const ball=new THREE.InstancedMesh(new THREE.SphereGeometry(.06,12,8),wireMat,balls.length);
+  balls.forEach((p,i)=>{m4.compose(v3.set(p[0],.02,p[1]),q0,s3.set(1,.6,1));ball.setMatrixAt(i,m4);});wires.add(ball);}
+
+// ------------------------------------------------------------ the die's circuits, drawn once into a texture
+// Each area gets the kind of layout its job would have: rows of logic cells, memory arrays, multiplier grids, coils and
+// capacitors for the radio side. Red = structure, green = wires left-right, blue = wires front-back (see chipMat).
+function drawDie(){
+  const N=Math.min(phone?2048:3072,renderer.capabilities.maxTextureSize),c=document.createElement('canvas');c.width=c.height=N;
+  const x=c.getContext('2d',{alpha:false}),H=DIE_HALF,k=N/(2*H),r=rng(77);
+  x.setTransform(k,0,0,k,N/2,N/2);
+  const R=(v,a,b,w,h)=>{x.fillStyle='rgb('+Math.round(v*255)+',0,0)';x.fillRect(a,b,w,h);};
+  const HW=(v,a,b,w,h)=>{x.fillStyle='rgb(0,'+Math.round(v*255)+',0)';x.fillRect(a,b,w,h);};
+  const VW=(v,a,b,w,h)=>{x.fillStyle='rgb(0,0,'+Math.round(v*255)+')';x.fillRect(a,b,w,h);};
+  const wiresOn=f=>{x.globalCompositeOperation='lighter';f();x.globalCompositeOperation='source-over';};
+  // rows of logic cells between power rails, then two directions of wiring over them
+  function logic(a,b,w,h,dense=.5){const row=.058;R(.16,a,b,w,h);
+    for(let z=b;z<b+h-row*.6;z+=row){const rh=Math.min(row,b+h-z);R(.62,a,z,w,.007);let p=a;while(p<a+w){const cw=Math.min(.018+r()*r()*.12,a+w-p),v=.22+r()*.42;R(v,p,z+.011,cw-.006,rh-.016);
+      if(cw>.04)R(v*.45,p+.008,z+.026,cw-.022,.008);p+=cw;}}
+    wiresOn(()=>{for(let z=b+.02;z<b+h-.01;z+=.029){let p=a+r()*.2;while(p<a+w){const l=Math.min(.06+r()*r()*1.1,a+w-p);if(r()<dense)HW(.35+r()*.5,p,z,l,.0085);p+=l+.03+r()*.2;}}
+      for(let q=a+.02;q<a+w-.01;q+=.029){let p=b+r()*.2;while(p<b+h){const l=Math.min(.06+r()*r()*.9,b+h-p);if(r()<dense*.8)VW(.35+r()*.5,q,p,.0085,l);p+=l+.03+r()*.2;}}});}
+  function frameBox(a,b,w,h,v=.75){R(v,a,b,w,.012);R(v,a,b+h-.012,w,.012);R(v,a,b,.012,h);R(v,a+w-.012,b,.012,h);}
+  function sram(a,b,w,h){R(.1,a,b,w,h);const dec=.09,amp=.13,half=(w-dec)/2; // word-line drivers down the middle, sense amplifiers along the bottom
+    [a,a+half+dec].forEach(s=>{for(let z=b+.015;z<b+h-amp-.012;z+=.0204)for(let q=s+.01;q<s+half-.012;q+=.0204)R(.42+((Math.round(q*49)+Math.round(z*49))%2)*.2,q,z,.0135,.0135);
+      for(let q=s+.01;q<s+half-.02;q+=.041){R(.72,q,b+h-amp+.012,.028,.05);R(.4,q,b+h-amp+.07,.028,.04);}});
+    for(let z=b+.015;z<b+h-amp;z+=.0408)R(.75,a+half+.015,z,dec-.03,.025);
+    wiresOn(()=>{for(let q=a+.02;q<a+w;q+=.164)VW(.35,q,b,.01,h-amp);});frameBox(a,b,w,h);}
+  function mult(a,b,w,h){R(.12,a,b,w,h);const nx=Math.round(w/.062),ny=Math.round(h/.05),sx=w/nx,sy=h/ny; // a multiplier: a lattice of identical adders, carries running diagonally
+    for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){R(.35+.2*((i+j)%2),a+i*sx+.006,b+j*sy+.006,sx-.014,sy-.016);R(.75,a+i*sx+.012,b+j*sy+.012,.014,.012);}
+    wiresOn(()=>{for(let j=0;j<ny;j+=2)HW(.55,a,b+j*sy,w,.007);for(let i=0;i<nx;i+=2)VW(.55,a+i*sx,b,.007,h);});frameBox(a,b,w,h);}
+  function coil(cx,cz,s){R(.07,cx-s,cz-s,2*s,2*s);x.strokeStyle='rgb(235,0,0)';x.lineWidth=.026;x.beginPath(); // a flat spiral of wire
+    for(let i=0;i<4*8+1;i++){const q=s*.94-i*.0115*(s/.4),an=-Math.PI*.75+i*Math.PI/4;const X=cx+q*Math.cos(an),Z=cz+q*Math.sin(an);i?x.lineTo(X,Z):x.moveTo(X,Z);}x.stroke();}
+  function caps(a,b,w,h,p){R(.08,a,b,w,h);for(let z=b+.02;z<b+h-p*.6;z+=p)for(let q=a+.02;q<a+w-p*.6;q+=p){R(.55,q,z,p*.76,p*.76);R(.3,q+p*.18,z+p*.18,p*.4,p*.4);}
+    wiresOn(()=>{for(let q=a+.02+p*.38;q<a+w;q+=p)VW(.4,q,b,.008,h);});frameBox(a,b,w,h,.5);}
+  function combs(a,b,w,h){R(.1,a,b,w,h);for(let z=b+.012;z<b+h-.01;z+=.03)R(.7,a+.02,z,w-.04,.014);R(.85,a,b,.03,h);R(.85,a+w-.03,b,.03,h);} // wide output transistors
+
+  R(.05,-H,-H,2*H,2*H);
+  // the channels between areas: bundles of parallel wires
+  wiresOn(()=>{for(let i=0;i<5;i++){const o=(i-2)*.026;VW(.7,-2.475+o,-3.62,.012,7.24);VW(.7,.475+o,-3.62,.012,7.24);HW(.7,-3.62,-.325+o,4.1,.012);HW(.7,.4,-1.525+o,3.2,.012);HW(.7,.4,1.075+o,3.2,.012);HW(.6,-3.62,.675+o,1.15,.012);VW(.6,2.375+o,1.1,.012,2.5);}
+    for(let i=0;i<4;i++){const o=.02*i;HW(.45,-3.7,-3.62-o,7.4,.01);HW(.45,-3.7,3.6+o,7.4,.01);VW(.45,-3.62-o,-3.7,.01,7.4);VW(.45,3.6+o,-3.7,.01,7.4);}});
+  const by={};BLOCKS.forEach(B=>by[B.id]=[B.x[0]+.03,B.z[0]+.03,B.x[1]-B.x[0]-.06,B.z[1]-B.z[0]-.06]);
+  {const [a,b,w,h]=by.radio;R(.07,a,b,w,h);coil(a+w/2,b+.47,.4);coil(a+w/2,b+1.34,.36);caps(a+.05,b+1.82,w-.1,.95,.088);combs(a+.05,b+2.86,w*.42,.42);combs(a+w*.53,b+2.86,w*.42,.42);logic(a+.05,b+3.36,w-.1,h-3.41,.4);}
+  {const [a,b,w,h]=by.dec;logic(a,b,w,h,.55);for(let i=0;i<4;i++){R(.12,a+.12,b+.14+i*.17,w-.24,.13);for(let j=0;j<28;j++)R(.5+.25*(j%2),a+.14+j*(w-.29)/28,b+.155+i*.17,.07,.1);}frameBox(a+.1,b+.12,w-.2,.68); // 112 one-bit cells: a whole message
+    mult(a+w-.95,b+h-.75,.85,.65);}
+  {const [a,b,w,h]=by.pos;logic(a,b,w,h,.5);mult(a+.12,b+.14,1.05,.8);mult(a+1.32,b+.14,1.05,.8);sram(a+w-.46,b+.14,.36,.8);}
+  {const [a,b,w,h]=by.track;R(.1,a,b,w,h);const mw=(w-.25)/4,mh=(h-.15)/2;for(let j=0;j<2;j++)for(let i=0;i<4;i++)sram(a+.05+i*(mw+.05),b+.05+j*(mh+.05),mw,mh);}
+  {const [a,b,w,h]=by.fuel;logic(a,b,w,h,.5);mult(a+.12,b+.14,1.2,.95);mult(a+w-1.32,b+.14,1.2,.95);mult(a+.12,b+1.25,1.2,.95);sram(a+w-1.32,b+1.25,1.2,.95); // three multipliers and the table of fuel figures
+    for(let i=0;i<16;i++){R(.13,a+.12+i*(w-.24)/16,b+h-1.02,.15,.86);for(let j=0;j<14;j++)R(.4+.3*((i+j)%2),a+.135+i*(w-.24)/16,b+h-1+j*.06,.12,.042);}}
+  {const [a,b,w,h]=by.area;logic(a,b,w,h,.35);for(let j=0;j<4;j++)for(let i=0;i<2;i++){const q=a+.08+i*(w/2-.02),z=b+.08+j*(h-.1)/4;mult(q,z,w/2-.16,.3);logic(q,z+.32,w/2-.16,.17,.7);frameBox(q-.02,z-.02,w/2-.12,.53,.6);}} // eight identical checkers side by side
+  {const [a,b,w,h]=by.out;logic(a,b,w-.36,h,.5);sram(a+.08,b+.12,w-.52,.6);for(let i=0;i<6;i++)combs(a+w-.32,b+.06+i*(h-.08)/6,.28,(h-.08)/6-.06);}
+  {const [a,b,w,h]=by.clk;caps(a+.05,b+.05,w-.1,.62,.15);R(.08,a+.05,b+.72,w-.1,.6);x.strokeStyle='rgb(220,0,0)';for(let i=0;i<9;i++){const an=i/9*2*Math.PI;R(.8,a+w/2+.2*Math.cos(an)-.035,b+1.02+.2*Math.sin(an)-.035,.07,.07);} // the oscillator, a ring of nine stages
+    x.lineWidth=.014;x.beginPath();x.arc(a+w/2,b+1.02,.2,0,7);x.stroke();logic(a+.05,b+1.38,w-.1,h-1.43,.5);}
+  const t=canvasTex(c,false);t.flipY=false;return t;
+}
+dieTex.value=drawDie();
 
 // ------------------------------------------------------------ floorplan blocks
-const blockObjs=[];const blockGroup=new THREE.Group();scene.add(blockGroup);const DARK=new THREE.Color('#070b11');
+const blockObjs=[];const blockGroup=new THREE.Group();scene.add(blockGroup);
+const TILE=.06;
+const fabric=new THREE.Mesh(new THREE.BoxGeometry(2*DIE_HALF,.03,2*DIE_HALF),chipMat('#ffffff',.4,.3,{die:true,tint:'#8a94a3',flow:.8}));fabric.position.y=.015;blockGroup.add(fabric);
 BLOCKS.forEach(B=>{
   const w=B.x[1]-B.x[0],d=B.z[1]-B.z[0],cx=(B.x[0]+B.x[1])/2,cz=(B.z[0]+B.z[1])/2;
-  // unlit, nearly solid tiles: overhead light would wash flat colors out, and the power grid shouldn't show through
-  const mat=new THREE.MeshBasicMaterial({color:B.color,transparent:true,opacity:.92});
-  const mesh=new THREE.Mesh(new THREE.BoxGeometry(w,.14,d),mat);mesh.position.set(cx,.07,cz);mesh.userData.block=B;
-  const edge=new THREE.LineSegments(new THREE.EdgesGeometry(mesh.geometry),new THREE.LineBasicMaterial({color:B.color,transparent:true,opacity:.95}));edge.position.copy(mesh.position);
-  blockGroup.add(mesh,edge);
-  if(B.id==='track'){const cells=[];for(let a=0;a<20;a++)for(let b=0;b<16;b++)cells.push([B.x[0]+.12+a*(w-.24)/19,.15,B.z[0]+.12+b*(d-.24)/15,.09,.02,.09]);
-    blockGroup.add(boxes(cells,new THREE.MeshStandardMaterial({color:'#dfe6ee',roughness:.4,metalness:.4})));}
-  blockObjs.push({B,mesh,mat,edge,base:new THREE.Color(B.color),center:new THREE.Vector3(cx,0,cz)});
+  const mat=chipMat('#ffffff',.36,.35,{die:true,tint:B.id==='track'?'#b4c6de':B.color,flow:.8,kind:B.id==='track'?1:0});
+  const g=new THREE.Group();blockGroup.add(g);
+  const mesh=new THREE.Mesh(new THREE.BoxGeometry(w,TILE,d),mat);mesh.position.set(cx,TILE/2,cz);mesh.userData.block=B;
+  const edge=new THREE.LineSegments(new THREE.EdgesGeometry(mesh.geometry),new THREE.LineBasicMaterial({color:lin(B.color),transparent:true,opacity:.95}));edge.position.copy(mesh.position);
+  g.add(mesh,edge);
+  blockObjs.push({B,g,mesh,mat,edge,lift:0,lum:1,live:0,w,d,center:new THREE.Vector3(cx,0,cz)});
 });
 
 // ------------------------------------------------------------ signal path
-const WP={padIn:[-4.35,-1.5],radio:[-3.05,-1.5],dec:[-1,-2],track:[2.05,-.2],fuel:[-1,1.6],area:[1.42,2.35],out:[3,2.35],padOut:[4.35,2.35]};
-const PATH_ORDER=['padIn','radio','dec','track','fuel','area','out','padOut'];
-function manhattan(a,b){return a[0]===b[0]||a[1]===b[1]?[a,b]:[a,[b[0],a[1]],b];}
+// The message itself: 112 digits (tall = 1, flat = 0) in the same colors as the panel, plus the four bursts that announce it.
+// It comes in through one gold wire and leaves through another. Coordinates are measured from the top of the die.
+const inPad=PADS[3],outPad=PADS[9];
+const WP={radio:[-3.05,inPad],dec:[-1,-2],track:[2.05,-.2],fuel:[-1,1.6],area:[1.42,2.35],out:[3,outPad]};
+const wireIn=bondCurve(-3.86,inPad,-5,inPad*FAN).getPoints(14).reverse(),wireOut=bondCurve(3.86,outPad,5,outPad*FAN).getPoints(14);
+const LANE=.13;
+const V=(x,y,z)=>new THREE.Vector3(x,y,z);
+function lanePts(a,b){ // the route between two stops: over the gold wire at either end, square corners in between
+  if(a==='padIn')return [V(-5.6,wireDrop+.1,inPad*FAN),...wireIn.map(p=>p.clone().add(V(0,.06,0))),V(...[WP.radio[0],LANE,WP.radio[1]])];
+  if(b==='padOut')return [V(WP[a][0],LANE,WP[a][1]),V(WP.out[0],LANE,WP[a][1]),V(WP.out[0],LANE,outPad),...wireOut.map(p=>p.clone().add(V(0,.06,0))),V(5.6,wireDrop+.1,outPad*FAN)];
+  const p=WP[a],q=WP[b];return p[0]===q[0]||p[1]===q[1]?[V(p[0],LANE,p[1]),V(q[0],LANE,q[1])]:[V(p[0],LANE,p[1]),V(q[0],LANE,p[1]),V(q[0],LANE,q[1])];
+}
+function measured(pts){const at=[0];for(let i=1;i<pts.length;i++)at.push(at[i-1]+pts[i].distanceTo(pts[i-1]));return {pts,at,len:at[at.length-1]};}
+function along(m,d,out){d=clamp(d,0,m.len);let i=1;while(i<m.at.length-1&&m.at[i]<d)i++;return out.lerpVectors(m.pts[i-1],m.pts[i],(d-m.at[i-1])/Math.max(1e-6,m.at[i]-m.at[i-1]));}
 const routeGroup=new THREE.Group();scene.add(routeGroup);
-const routeMat=new THREE.LineBasicMaterial({color:'#7cc4ff',transparent:true,opacity:.35});
-for(let i=0;i<PATH_ORDER.length-1;i++){const pts=manhattan(WP[PATH_ORDER[i]],WP[PATH_ORDER[i+1]]).map(p=>new THREE.Vector3(p[0],.32,p[1]));
-  routeGroup.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),routeMat));}
-const glowTex=(()=>{const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d');const g=x.createRadialGradient(64,64,0,64,64,64);
-  g.addColorStop(0,'rgba(255,255,255,1)');g.addColorStop(.25,'rgba(236,238,241,.9)');g.addColorStop(1,'rgba(236,238,241,0)');x.fillStyle=g;x.fillRect(0,0,128,128);return new THREE.CanvasTexture(c);})();
-const pulse=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));pulse.scale.set(.9,.9,.9);routeGroup.add(pulse);
-const TRAIL=36;const trailPos=new Float32Array(TRAIL*3),trailCol=new Float32Array(TRAIL*3);
-const trailGeo=new THREE.BufferGeometry();trailGeo.setAttribute('position',new THREE.BufferAttribute(trailPos,3));trailGeo.setAttribute('color',new THREE.BufferAttribute(trailCol,3));
-const trail=new THREE.Line(trailGeo,new THREE.LineBasicMaterial({vertexColors:true,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false}));routeGroup.add(trail);
-for(let i=0;i<TRAIL;i++){const k=1-i/TRAIL;trailCol.set([.49*k,.77*k,k],i*3);}
+const routeMat=new THREE.LineBasicMaterial({color:lin('#dfe9f5'),transparent:true,opacity:.4});
+const HOPS=[['padIn','radio'],['radio','dec'],['dec','track'],['track','fuel'],['fuel','area'],['area','padOut']].map(([a,b])=>({a,b,m:measured(lanePts(a,b))}));
+HOPS.forEach(h=>routeGroup.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(h.m.pts.filter(p=>p.y===LANE)),routeMat)));
+
+const NB=112+4;
+const bitMat=chipMat('#ffffff',.45,.1,{glow:.22});
+const bitMesh=new THREE.InstancedMesh(unitBox,bitMat,NB);bitMesh.frustumCulled=false;
+bitMesh.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(NB*3).fill(1),3);routeGroup.add(bitMesh);
+const bitNow=Array.from({length:NB},()=>({p:V(-5.6,wireDrop,inPad*FAN),s:V(0,0,0),c:new THREE.Color(1,1,1)}));
+const fieldCol=Array.from({length:112},(_,i)=>lin(fieldOf(i).c)),WHITE=lin('#f4f7fb'),PRE=lin('#3b98ff'),RED=lin('#ff5a4d'),GREEN=lin('#6fe3a5');
+// where digit i rests when the message is parked at a stop
+const grid=(cx,cz,cols,dx,dz,rows)=>i=>V(cx+(i%cols-(cols-1)/2)*dx,TILE+.012,cz+(Math.floor(i/cols)-(rows-1)/2)*dz);
+const REST={radio:grid(-3.05,inPad,8,.1,.13,14),dec:grid(-1,-2.35,28,.094,.17,4),
+  track:i=>V(2.05+((i-8)-39.5)*.0345,TILE+.012,-.2),       // one row of the memory, 80 digits wide
+  fuel:grid(-1,1.6,20,.1,.16,6),area:grid(1.42,2.35,14,.1,.15,8),out:grid(3,outPad,9,.09,.13,13)};
+const readRest=i=>{const j=i-40;return V(-1+(Math.floor(j/6)-3.5)*.33+(j%2-.5)*.11,TILE+.012,-2.1+(Math.floor(j%6/2)-1)*.13);}; // six digits to a letter
+// the letters those digits spell, standing over their groups
+const letters=[...'KLM1023 '].map((ch,i)=>{const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d');x.fillStyle='#fff';x.font='600 104px Figtree, Helvetica, sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(ch,64,68);
+  const m=new THREE.Mesh(new THREE.PlaneGeometry(.42,.42),new THREE.MeshBasicMaterial({map:canvasTex(c),transparent:true,opacity:0,depthWrite:false,toneMapped:false}));m.rotation.x=-Math.PI/2+.35;m.position.set(-1+(i-3.5)*.33,.3,-2.6);routeGroup.add(m);return m;});
+// radio waves reaching the antenna input: arcs that travel in from the left and end at the first gold finger
+const waves=Array.from({length:4},()=>{const pts=[];for(let i=0;i<=40;i++){const a=lerp(-.42,.42,i/40);pts.push(V(Math.cos(a),0,Math.sin(a)));}
+  const l=new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),new THREE.LineBasicMaterial({color:lin('#c9bcff'),transparent:true,opacity:0,depthWrite:false}));l.position.set(-10,wireDrop+.12,inPad*FAN);routeGroup.add(l);return l;});
+
+const tmpC=new THREE.Color(),tmpV=new THREE.Vector3(),tmpW=new THREE.Vector3();
+// position, size and color of digit i at time t (0 to 1) of a step; i >= 112 are the four announcing bursts
+function placeBit(i,step,t,now){
+  const b=bitNow[i],pre=i>=112,one=pre||BITS[i],hop=HOPS.find(h=>h.a===STEPS[step].from&&(h.b===STEPS[step].to));
+  const kept=i>=8&&i<88;                                   // after the check, only the plane's ID and the content travel on
+  let size=one?1:.8,show=1;b.c.copy(WHITE);
+  const tall=one?.17:.045,S=(w,h,d)=>b.s.set(w*size,h,d);
+  if(hop){
+    const serial=step<2,order=pre?i-112:serial?i+7:i-i%4,n=122,lag=serial?2.2:.9, // one at a time off the antenna, four side by side on the chip's own wires
+      q=clamp(t*(1+lag)-lag*order/n,0,1);
+    const outward=hop.b==='padOut',inward=hop.a==='padIn';
+    if(pre){if(step>1)show=0;b.c.copy(PRE);}else if(step>=5){b.c.copy(fieldCol[i]);if(!kept)show=0;}
+    const from=inward||pre?hop.m.pts[0]:step===5&&i>=40&&i<88?readRest(i):REST[hop.a](i),to=outward?hop.m.pts[hop.m.pts.length-1]:pre?hop.m.pts[hop.m.pts.length-1]:REST[hop.b](i);
+    // leave the resting place, run down the lane, spread into the next resting place
+    if(q<.16){tmpV.copy(from).lerp(hop.m.pts[0],ease(q/.16));b.p.copy(tmpV);}
+    else if(q<.84)along(hop.m,(q-.16)/.68*hop.m.len,b.p);
+    else b.p.copy(hop.m.pts[hop.m.pts.length-1]).lerp(to,ease((q-.84)/.16));
+    if(q>0&&q<1)b.p.y+=.02;
+    if(!serial){const o=(i%4-1.5)*.055*Math.min(1,q*8,(1-q)*8);b.p.x+=o;b.p.z+=o;}
+    if(inward&&q<=0)show=0;if(outward&&q>=1)show=0;if(pre&&step===1&&q>=1)show=0;
+    const moving=q>0&&q<1;S(moving?.036:step>=5&&hop.b==='track'?.026:.066,tall,moving?(serial?.08:.036):hop.b==='track'?.2:.09);
+    if(hop.b==='track'&&q>=1)b.s.z=.16;
+  }else{ // the three steps that happen inside the decoder
+    if(pre){b.s.set(0,0,0);return;}
+    const rest=REST.dec(i),kind=STEPS[step].viz;b.p.copy(rest);S(.074,tall,.12);
+    if(kind==='bits'){const q=clamp(t*1.25-i/112,0,.12)/.12;b.c.lerp(fieldCol[i],q);b.p.y+=Math.sin(q*Math.PI)*.22;}
+    if(kind==='crc'){b.c.copy(fieldCol[i]);const head=t*1.15*112,near=Math.max(0,1-Math.abs(head-i)/7);b.p.y+=near*.12;b.c.lerp(WHITE,near*.8);
+      if(i>=88&&t>.9)b.c.lerp(state.flip>=0?RED:GREEN,clamp((t-.9)*10,0,1));
+      if(i===state.flip){b.c.copy(RED);b.p.y+=.14+.04*Math.sin(now/160);b.s.y=.17;b.s.x=.074;}}
+    if(kind==='decode'){const q=ease(clamp(t*1.6-(i>=40&&i<88?(i-40)/80:0),0,1));b.c.copy(fieldCol[i]);
+      if(i>=40&&i<88)b.p.lerp(readRest(i),q);else b.s.multiplyScalar(1-q);}
+  }
+  if(!show)b.s.set(0,0,0);
+}
+function drawBits(now){
+  const t=reduce&&state.step===STEPS.length-1?.55:state.stepT; // without motion, show the last step halfway, while the digits are still on their way out
+  for(let i=0;i<NB;i++){placeBit(i,state.step,t,now);const b=bitNow[i];m4.compose(tmpW.set(b.p.x,b.p.y+b.s.y/2,b.p.z),q0,b.s);bitMesh.setMatrixAt(i,m4);bitMesh.instanceColor.setXYZ(i,b.c.r,b.c.g,b.c.b);}
+  bitMesh.instanceMatrix.needsUpdate=true;bitMesh.instanceColor.needsUpdate=true;
+  const reading=STEPS[state.step].viz==='decode';letters.forEach((m,i)=>{m.material.opacity=reading?clamp(t*3-1.4-i*.12,0,1):0;m.visible=m.material.opacity>0;});
+  const hearing=state.step===0;waves.forEach((l,i)=>{const k=(now/2600+i/4)%1;l.visible=hearing&&!reduce;l.scale.setScalar(1.6+k*3.4);l.material.opacity=Math.sin(k*Math.PI)*.75;});
+}
 
 const STEPS=[
   {from:'padIn',to:'radio',block:'radio',title:'A plane broadcasts',viz:'wave',
@@ -467,8 +711,8 @@ const STEPS=[
 ];
 
 // ------------------------------------------------------------ state
-const state={mode:'layers',explode:.62,e:.62,eTarget:.62,lidAlpha:1,blocksAlpha:0,routeAlpha:0,sel:null,selBlock:null,hover:null,
-  step:0,playing:false,stepT:1,stepFrom:null,stepTo:null,flip:-1};
+const state={mode:'layers',explode:.62,e:.62,eTarget:.62,lidAlpha:1,sel:null,selBlock:null,hover:null,
+  step:0,playing:false,stepT:1,doneAt:0,flip:-1,build:1,buildAt:0,power:0,roomAt:0};
 
 // ------------------------------------------------------------ panels
 const panel=$('panel');
@@ -478,11 +722,13 @@ function layersPanel(){
   let h='<div><span class="eyebrow">The physical stack</span><h2>What a chip is made of</h2></div>'+
     '<p>A chip is like a tiny building. The ground floor is silicon covered in microscopic switches; the floors above are wiring that connects them. Drag the slider to pull the floors apart.</p>'+
     '<label class="slider" for="explode">Pull apart<input id="explode" type="range" min="0" max="100" value="'+Math.round(state.explode*100)+'"></label>'+
+    (reduce?'':'<button class="btn" id="build">Watch it being made</button>')+
     '<ul class="list">'+LAYERS.slice().reverse().map(x=>'<li><button data-layer="'+x.id+'" aria-pressed="'+(L===x)+'">'+sw(x.color)+x.name+'<span class="r">'+x.real+'</span></button></li>').join('')+'</ul>';
   if(L)h+='<div class="detail"><h3>'+L.name+'</h3><p>'+L.what+'</p><dl class="dl"><dt>Thickness</dt><dd><span class="num">'+L.real+'</span>, '+L.scale+'</dd><dt>Made of</dt><dd>'+L.material+'</dd><dt>In HZN-1</dt><dd>'+L.hzn+'</dd></dl></div>';
   else h+='<p class="note">Click a layer to learn what it does. The colors only tell layers apart; the real wires are silver.</p>';
   h+='<p class="note">Thicknesses come from SKY130, a free chipmaking process. The thinnest layers are stretched so you can see them. A human hair is about 70 µm (micrometers) across.</p>';
   panel.innerHTML=h;
+  if(!reduce)$('build').addEventListener('click',startBuild);
   $('explode').addEventListener('input',e=>{state.explode=e.target.value/100;state.eTarget=state.explode;});
   panel.querySelectorAll('[data-layer]').forEach(b=>b.addEventListener('click',()=>selectLayer(LAYERS.find(x=>x.id===b.dataset.layer))));
 }
@@ -549,22 +795,39 @@ function signalPanel(){
   $('sPlay').addEventListener('click',()=>{state.playing=!state.playing;state.playAt=performance.now();if(state.playing&&state.step===STEPS.length-1)goStep(0);else signalPanel();});
   panel.querySelectorAll('[data-step]').forEach(b=>b.addEventListener('click',()=>goStep(+b.dataset.step,true)));
   const f=$('flip'),u=$('unflip');
-  if(f)f.addEventListener('click',()=>{state.flip=Math.floor(Math.random()*112);signalPanel();});
-  if(u)u.addEventListener('click',()=>{state.flip=-1;signalPanel();});
+  if(f)f.addEventListener('click',()=>{state.flip=Math.floor(Math.random()*112);if(!reduce)state.stepT=0;signalPanel();});
+  if(u)u.addEventListener('click',()=>{state.flip=-1;if(!reduce)state.stepT=0;signalPanel();});
 }
 function renderPanel(){const st=panel.scrollTop;if(state.mode==='layers')layersPanel();else if(state.mode==='floor')floorPanel();else signalPanel();panel.scrollTop=st;}
 
 // ------------------------------------------------------------ interactions
-function selectLayer(L){state.sel=state.sel===L?null:L;renderPanel();}
-function selectBlock(B){state.selBlock=state.selBlock===B?null:B;renderPanel();}
-function goStep(i,manual){
+function selectLayer(L){state.sel=state.sel===L?null:L;renderPanel();
+  if(state.sel)flyTo(new THREE.Vector3(0,layerY(LAYERS.indexOf(L),state.eTarget),0),.74);else flyHome();}
+function selectBlock(B){state.selBlock=state.selBlock===B?null:B;renderPanel();
+  if(state.selBlock){const o=blockObjs.find(o=>o.B===B);flyTo(o.center.clone().setY(1.8),.36+.09*Math.max(o.w,o.d));}else flyHome();}
+// move closer to one part, keeping the direction the visitor is already looking from
+function flyTo(tgt,zoom,straight){const v=VIEWS[state.mode],home=viewPos(v),dist=home.distanceTo(viewTgt(v))*zoom;
+  const dir=(straight?home.clone().sub(viewTgt(v)):camera.position.clone().sub(controls.target)).normalize();controls.autoRotate=false;
+  camTween={from:camera.position.clone(),to:tgt.clone().addScaledVector(dir,dist),tf:controls.target.clone(),tt:tgt,t0:performance.now(),dur:reduce?1:1100};}
+function flyHome(){const v=VIEWS[state.mode];camTween={from:camera.position.clone(),to:viewPos(v),tf:controls.target.clone(),tt:viewTgt(v),t0:performance.now(),dur:reduce?1:1100};}
+// the making of a chip, in the real order: switches first, wiring floor by floor, then the package, the solder and the lid
+const MADE=['sub','fe','li1','met1','met2','met3','met4','met5','pkg','balls','lid'],BUILD_S=9;
+function startBuild(){if(reduce)return;state.build=0;state.buildAt=performance.now();if(state.sel){state.sel=null;renderPanel();flyHome();}}
+const built=i=>state.build>=1?1:clamp((state.build*(MADE.length+1.2)-MADE.indexOf(LAYERS[i].id))/2.2,0,1);
+// height of layer i when the stack is pulled apart by e; a selected layer gets extra room above it
+let room=0;
+const layerY=(i,e)=>{const L=LAYERS[i];return L.base+e*GAP*i+(L.lift||0)+Math.min(1,e*1.6)*(L.extra||0);};
+// where the camera looks at each step of the message, and how close it comes
+const SHOTS=[[-4,-1.7,.5],[-2,-1.8,.46],[-1,-2.1,.34],[-1,-2.1,.34],[-1,-2.1,.34],[.7,-1.1,.6],[.5,.8,.6],[.3,1.9,.56],[3.5,2.3,.5]];
+function goStep(i,manual,straight){
   i=clamp(i,0,STEPS.length-1);const S=STEPS[i];
-  state.stepFrom=S.at||S.from;state.stepTo=S.at||S.to;state.stepT=reduce?1:0;state.step=i;state.flip=-1;
+  state.stepT=reduce?1:0;state.doneAt=0;state.step=i;state.flip=-1;
   if(manual)state.playing=false;state.playAt=performance.now();
   state.selBlock=BLOCKS.find(b=>b.id===S.block);
+  const [x,z,near]=SHOTS[i];flyTo(new THREE.Vector3(x,1.75,z),near,straight);
   signalPanel();
 }
-const VIEWS={layers:{pos:[15.5,10.5,16.5],tgt:[0,3.2,0]},floor:{pos:[.01,17.5,9.5],tgt:[0,0,.5]},signal:{pos:[.01,17,10],tgt:[0,0,.5]}};
+const VIEWS={layers:{pos:[17.5,12.5,18.5],tgt:[0,4,0]},floor:{pos:[.01,19.2,11.2],tgt:[0,1.2,-.1]},signal:{pos:[.01,16.5,12.6],tgt:[0,1.2,-.1]}};
 // on a phone the chip gets the band between the title (under the site header) and the panel at the bottom; the panel's
 // largest size counts, so the chip doesn't jump as the panel's text changes
 const titleEl=document.querySelector('.title');
@@ -574,19 +837,21 @@ function band(){const cs=getComputedStyle(panel),h=innerHeight;
 const fitScale=()=>{const w=innerWidth,narrow=w<=760,fw=narrow?w:w-panel.getBoundingClientRect().width-16,a=fw/innerHeight;  // only the width the panel leaves free counts
   if(narrow){const [t,b]=band();return Math.min(3.6,Math.max(1.3/a,.64*innerHeight/Math.max(120,b-t)));}  // fit the band's width and its height
   return a<1.1?Math.min(3.6,1.2/a):1;};
-function viewPos(v){const t=new THREE.Vector3(...v.tgt);return new THREE.Vector3(...v.pos).sub(t).multiplyScalar(fitScale()).add(t);}
+const viewTgt=v=>new THREE.Vector3(...v.tgt).add(new THREE.Vector3(0,0,innerWidth<=760&&v!==VIEWS.layers?.7:0)); // on a phone, clear of the panel below
+function viewPos(v){return new THREE.Vector3(...v.pos).sub(new THREE.Vector3(...v.tgt)).multiplyScalar(fitScale()).add(viewTgt(v));}
 function setMode(m){
-  state.mode=m;['tLayers','tFloor','tSignal'].forEach((id,i)=>$(id).setAttribute('aria-selected',String(['layers','floor','signal'][i]===m)));
+  if(m!==state.mode&&m!=='layers'&&state.mode==='layers')state.power=0;
+  state.mode=m;state.sel=null;['tLayers','tFloor','tSignal'].forEach((id,i)=>$(id).setAttribute('aria-selected',String(['layers','floor','signal'][i]===m)));
   state.eTarget=m==='layers'?state.explode:0;
-  const v=VIEWS[m];camTween={from:camera.position.clone(),to:viewPos(v),tf:controls.target.clone(),tt:new THREE.Vector3(...v.tgt),t0:performance.now(),dur:reduce?1:1300};
+  const v=VIEWS[m];camTween={from:camera.position.clone(),to:viewPos(v),tf:controls.target.clone(),tt:viewTgt(v),t0:performance.now(),dur:reduce?1:1300};
   controls.autoRotate=m==='layers'&&!reduce&&!state.userMoved;
-  if(m==='signal'){state.playing=false;goStep(state.step);}else{if(m==='floor')state.selBlock=null;renderPanel();}
+  if(m==='signal'){state.playing=false;goStep(state.step,false,true);}else{if(m==='floor')state.selBlock=null;renderPanel();}
   try{localStorage.setItem('hzn-mode',m);}catch(e){}
 }
 $('tLayers').addEventListener('click',()=>setMode('layers'));
 $('tFloor').addEventListener('click',()=>setMode('floor'));
 $('tSignal').addEventListener('click',()=>setMode('signal'));
-controls.addEventListener('start',()=>{state.userMoved=true;});
+controls.addEventListener('start',()=>{state.userMoved=true;setTimeout(()=>document.querySelector('.hint').classList.add('done'),2500);});
 
 const ray=new THREE.Raycaster(),ndc=new THREE.Vector2(),tip=$('tip');
 let ptr=null,downAt=null;
@@ -606,7 +871,7 @@ addEventListener('keydown',e=>{if(state.mode!=='signal'||e.target.tagName==='INP
   if(e.key==='ArrowRight')goStep(state.step+1,true);if(e.key==='ArrowLeft')goStep(state.step-1,true);});
 
 // ------------------------------------------------------------ labels (HTML, so text stays crisp)
-const labelsEl=$('labels');
+const labelsEl=$('labels'),tabsEl=document.querySelector('.tabs');
 const layerLabels=LAYERS.map(L=>{const el=document.createElement('div');el.className='lbl';el.innerHTML=L.name+'<small>'+L.real+'</small>';
   el.addEventListener('click',()=>selectLayer(L));labelsEl.appendChild(el);return el;});
 const blockLabels=BLOCKS.map(B=>{const el=document.createElement('div');el.className='blbl';el.textContent=B.name;labelsEl.appendChild(el);return el;});
@@ -622,39 +887,55 @@ function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);c
   camera.updateProjectionMatrix();}
 addEventListener('resize',resize);
 let last=performance.now();
-function pointOn(name){const p=WP[name];return new THREE.Vector3(p[0],0,p[1]);}
-function pathPts(a,b){return a===b?[pointOn(a)]:manhattan(WP[a],WP[b]).map(p=>new THREE.Vector3(p[0],0,p[1]));}
-function along(pts,t){if(pts.length===1)return pts[0].clone();let L=0;const seg=[];for(let i=0;i<pts.length-1;i++){const l=pts[i].distanceTo(pts[i+1]);seg.push(l);L+=l;}
-  let d=t*L;for(let i=0;i<seg.length;i++){if(d<=seg[i])return pts[i].clone().lerp(pts[i+1],seg[i]?d/seg[i]:0);d-=seg[i];}return pts[pts.length-1].clone();}
+const smooth=(rate,dt)=>1-Math.pow(rate,dt);
+const sweepAt=k=>k>=1?SHOWN:lerp(-P/2-.3,P/2+.3,k);
 function frame(now){
   if(window.__hznCovered)return; // the narrated tour is showing the next page on top of this one
   const dt=Math.min(.05,(now-last)/1000);last=now;
   // camera tween
   if(camTween){const k=clamp((now-camTween.t0)/camTween.dur,0,1),e=ease(k);camera.position.lerpVectors(camTween.from,camTween.to,e);controls.target.lerpVectors(camTween.tf,camTween.tt,e);if(k>=1)camTween=null;}
+  if(!reduce)clock.value=now/1000%3600;
   // stack
-  state.e=lerp(state.e,state.eTarget,1-Math.pow(.001,dt));
-  const wantLid=state.mode==='layers'?1:0,wantBlocks=state.mode==='layers'?0:1;
-  state.lidAlpha=lerp(state.lidAlpha,wantLid,1-Math.pow(.002,dt));state.blocksAlpha=lerp(state.blocksAlpha,wantBlocks,1-Math.pow(.002,dt));
-  layerObjs.forEach(({L,g,sheet},i)=>{g.position.y=L.base+state.e*GAP*i;
-    const on=state.sel===L&&state.mode==='layers',hov=state.hover===L;sheet.material.opacity=on?.16:hov?.08:0;});
-  const lid=LAYERS[LAYERS.length-1];lid.mats.forEach(m=>{m.transparent=state.lidAlpha<.99;m.opacity=state.lidAlpha;});layerObjs[layerObjs.length-1].g.visible=state.lidAlpha>.02;
-  viaGaps.forEach(({lower,mesh})=>{const lo=layerObjs[lower].g.position.y+LAYERS[lower].h,hi=layerObjs[lower+1].g.position.y;mesh.position.y=lo;mesh.scale.y=Math.max(.0001,hi-lo);mesh.visible=hi-lo>.03;});
-  const met5=LAYERS[idx('met5')],dieTop=layerObjs[idx('met5')].g.position.y+met5.h;
-  wires.position.y=dieTop;wires.visible=state.e<.03;
-  blockGroup.position.y=dieTop+.01;blockGroup.visible=state.blocksAlpha>.02;
-  routeGroup.position.y=dieTop+.01;routeGroup.visible=state.mode==='signal'&&state.blocksAlpha>.3;
-  blockObjs.forEach(o=>{const sel=state.selBlock===o.B,hov=state.hover===o.B,act=state.mode==='signal'?sel:true;
-    o.mat.opacity=state.blocksAlpha*.94;
-    const k=sel?.12-(state.mode==='signal'?.1*Math.sin(now/220):0):hov?.38:state.mode==='signal'?.78:.55; // how far toward the background color
-    o.mat.color.copy(o.base).lerp(DARK,clamp(k,0,1));
-    o.edge.material.opacity=state.blocksAlpha*(act?.95:.35);});
-  // signal pulse
-  if(state.mode==='signal'){
-    if(state.playing&&now-state.playAt>5600){if(state.step<STEPS.length-1){goStep(state.step+1);state.playing=true;}else{state.playing=false;signalPanel();}}
-    state.stepT=Math.min(1,state.stepT+dt/1.4);
-    const pts=pathPts(state.stepFrom||'padIn',state.stepTo||'radio');const p=along(pts,ease(state.stepT));p.y=.32;pulse.position.copy(p);
-    const s=state.stepT>=1?.75+.18*Math.sin(now/180):.9;pulse.scale.set(s,s,s);
-    trailPos.copyWithin(3,0,(TRAIL-1)*3);trailPos[0]=p.x;trailPos[1]=p.y;trailPos[2]=p.z;trailGeo.attributes.position.needsUpdate=true;
+  state.e=lerp(state.e,state.eTarget,smooth(.001,dt));
+  const layered=state.mode==='layers';
+  state.lidAlpha=lerp(state.lidAlpha,layered?1:0,smooth(.002,dt));
+  if(state.waiting){if($('intro').hidden){state.waiting=false;startBuild();}else state.buildAt=now;}
+  if(state.build<1)state.build=layered?Math.min(1,(now-state.buildAt)/1000/BUILD_S):1;
+  const si=state.sel?LAYERS.indexOf(state.sel):-1;room=lerp(room,si>=0?1:0,smooth(.002,dt));
+  if(si>=0)state.roomAt=si;
+  layerObjs.forEach((o,i)=>{const {L,g,sheet,edge,mats}=o,k=built(i),late=1-ease(k);
+    let y=layerY(i,state.e);
+    if(i>state.roomAt)y+=room*.9*Math.min(1,state.e*2);
+    if(L.id==='lid')y+=(1-state.lidAlpha)*3+late*3;else if(L.id==='pkg'||L.id==='balls')y-=late*1.6;else y+=late*.35;
+    g.position.y=o.y=y;g.visible=k>0&&(L.id!=='lid'||state.lidAlpha>.06);
+    const on=state.sel===L&&layered,hov=state.hover===L;sheet.material.opacity=hov&&!on?.05:0;edge.material.opacity=on?.7:hov?.35:0;
+    o.dim=lerp(o.dim,si<0||on?1:hov?.6:.22,smooth(.002,dt));
+    mats.forEach(m=>{m.u.uDim.value=o.dim;m.u.uSweep.value=sweepAt(k);});
+    if(L.id==='lid')mats.forEach(m=>{m.transparent=state.lidAlpha<.99;m.opacity=state.lidAlpha;});});
+  viaGaps.forEach(({lower,mesh,mat})=>{const lo=layerObjs[lower].y+LAYERS[lower].h,hi=layerObjs[lower+1].y;mesh.position.y=lo;mesh.scale.y=Math.max(.0001,hi-lo);
+    mesh.visible=hi-lo>.03&&built(lower+1)>0;mat.u.uSweep.value=sweepAt(built(lower+1));mat.u.uDim.value=Math.max(.22,Math.min(layerObjs[lower].dim,1),Math.min(layerObjs[lower+1].dim,1))*.8;});
+  const met5=LAYERS[idx('met5')],dieTop=layerObjs[idx('met5')].y+met5.h;
+  wires.position.y=dieTop;wires.visible=state.e<.03&&state.lidAlpha<.9;
+  // the floorplan is drawn in by the same sweep, once the stack has closed
+  if(layered)state.power=0;else if(state.e<.12||reduce)state.power=reduce?1:Math.min(1,state.power+dt/1.5);
+  const sweep=state.power>=1?SHOWN:lerp(-DIE_HALF-.1,DIE_HALF+.1,ease(state.power));
+  blockGroup.position.y=dieTop+.01;blockGroup.visible=state.power>0;
+  // a heartbeat leaves the clock every few seconds and crosses the whole chip
+  const beat=reduce?-9:(clock.value%4.5)*5-1;
+  fabric.material.u.uSweep.value=sweep;fabric.material.u.uBeat.value=beat;
+  routeGroup.position.y=dieTop+.01;routeGroup.visible=state.mode==='signal'&&state.power>=1;
+  const some=!!state.selBlock,signal=state.mode==='signal';
+  fabric.material.u.uDim.value=lerp(fabric.material.u.uDim.value,some?.45:.8,smooth(.004,dt));
+  blockObjs.forEach(o=>{const sel=state.selBlock===o.B,hov=state.hover===o.B,ease1=smooth(.004,dt);
+    o.lift=lerp(o.lift,sel&&!signal?.32:hov&&!signal?.07:0,ease1);o.lum=lerp(o.lum,sel?(signal?.55:1.15):hov?1.1:some?(signal?.42:.34):1,ease1);o.live=lerp(o.live,sel?(signal?.5:1):0,ease1);
+    o.g.position.y=o.lift;const u=o.mat.u;u.uSweep.value=sweep;u.uDim.value=o.lum;u.uLive.value=o.live;u.uBeat.value=beat;
+    o.edge.visible=state.power>=1;o.edge.material.opacity=sel||hov?1:some?.25:.6;});
+  if(signal){
+    if(state.playing&&now-state.playAt>5600){if(state.step<STEPS.length-1){goStep(state.step+1);state.playing=true;signalPanel();}else{state.playing=false;signalPanel();}}
+    if(state.power>=1&&state.stepT<1){const S=STEPS[state.step];state.stepT=Math.min(1,state.stepT+dt/(S.at?2.6:3.2));if(state.stepT>=1)state.doneAt=now;}
+    // the message keeps leaving until the visitor moves on, so the last step is never an empty picture
+    if(state.step===STEPS.length-1&&state.stepT>=1&&!reduce&&now-state.doneAt>900)state.stepT=0;
+    if(routeGroup.visible)drawBits(now);
   }
   // hover
   if(ptr){const h=pickAt(ptr[0],ptr[1]);state.hover=h?(h.layer||h.block):null;
@@ -663,13 +944,15 @@ function frame(now){
   controls.update();
   camera.updateMatrixWorld(); // place labels with this frame's camera so they don't trail the model
   // labels
-  const showL=state.mode==='layers'&&state.e>.28;
+  const showL=state.mode==='layers'&&state.e>.28,tabsTop=tabsEl.offsetTop-14;
   const narrow=innerWidth<=760||innerWidth-panel.offsetWidth<560; // tags would pile up on a phone or beside the panel on a tablet; the panel's list names every layer
   layerObjs.forEach(({L,g},i)=>{const el=layerLabels[i];if(!showL||(narrow&&state.sel!==L)){el.hidden=true;return;}
-    const s=toScreen(new THREE.Vector3(L.foot/2,g.position.y+L.h/2,L.foot/2));el.hidden=s[2]>1;el.style.left=s[0]+'px';el.style.top=s[1]+'px';el.classList.toggle('on',state.sel===L);});
-  blockObjs.forEach((o,i)=>{const el=blockLabels[i];if(state.blocksAlpha<.5){el.hidden=true;return;}
-    const s=toScreen(new THREE.Vector3(o.center.x,dieTop+.2,o.center.z));el.hidden=false;el.style.left=s[0]+'px';el.style.top=s[1]+'px';
-    el.classList.toggle('dim',state.mode==='signal'&&state.selBlock!==o.B);});
+    const s=toScreen(new THREE.Vector3(L.foot/2,g.position.y+L.h/2,L.foot/2));el.hidden=s[2]>1||built(i)<.6||s[1]>tabsTop;el.style.left=s[0]+'px';el.style.top=s[1]+'px';el.classList.toggle('on',state.sel===L);});
+  blockObjs.forEach((o,i)=>{const el=blockLabels[i];if(state.power<1||(state.mode==='signal'&&(narrow||state.selBlock===o.B))){el.hidden=true;return;}
+    const s=toScreen(new THREE.Vector3(o.center.x,dieTop+.1+o.lift,o.center.z)),e=toScreen(new THREE.Vector3(o.center.x+o.w/2,dieTop+.1+o.lift,o.center.z));const wide=2*Math.hypot(e[0]-s[0],e[1]-s[1])-6;
+    el.hidden=wide<34&&state.selBlock!==o.B;el.style.maxWidth=Math.max(44,wide)+'px'; // names wrap to stay inside narrow areas; on a phone the narrowest go without
+    el.style.left=s[0]+'px';el.style.top=s[1]+'px';
+    el.classList.toggle('dim',!!state.selBlock&&state.selBlock!==o.B);});
   renderer.render(scene,camera);
   requestAnimationFrame(frame);
 }
@@ -678,9 +961,10 @@ function frame(now){
 resize();
 let start='layers';try{const m=localStorage.getItem('hzn-mode');if(m==='floor'||m==='signal')start=m;}catch(e){}
 const hashMode={'#layers':'layers','#floorplan':'floor','#signal':'signal'}[location.hash];if(hashMode)start=hashMode;
-if(start!=='layers'){state.e=0;state.eTarget=0;state.lidAlpha=0;state.blocksAlpha=1;}
-camera.position.copy(viewPos(VIEWS[start]));controls.target.set(...VIEWS[start].tgt);
-state.mode=start;setMode(start);camTween=null;
+if(start!=='layers'){state.e=0;state.eTarget=0;state.lidAlpha=0;}
+else if($('intro').hidden)startBuild();else if(!reduce){state.build=0;state.waiting=true;} // starts when the drawn intro is closed
+camera.position.copy(viewPos(VIEWS[start]));controls.target.copy(viewTgt(VIEWS[start]));
+state.mode=start;setMode(start);if(camTween&&start==='signal'){camera.position.copy(camTween.to);controls.target.copy(camTween.tt);}camTween=null;
 requestAnimationFrame(frame);
 })();
 </script>
