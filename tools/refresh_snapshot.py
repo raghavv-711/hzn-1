@@ -129,6 +129,57 @@ def write_replay(now):
           f"{out.stat().st_size / 1e6:.1f} MB" if frames else "replay: no frames yet", flush=True)
 
 
+def write_airports(rows, ap, t):
+    """docs/globe/airports.json for the Globe's airport view: per airport, the flights that landed and took off in the
+    last 24 hours and the fuel they burned.
+
+    A ledger of every routed flight is kept between runs (next to the replay frames, so it shares their cache). Each
+    snapshot updates a flight's take-off and landing times from its distance and speed; a flight that stops being heard
+    counts as landed once it was due. Landed flights count their whole trip, flights still in the air what they have
+    burned so far."""
+    path = REPLAY_DIR / "airports.ledger"
+    try:
+        led = json.loads(gzip.decompress(path.read_bytes()))
+    except (OSError, ValueError):
+        led = {"since": t, "fl": {}}
+    fl = led["fl"]   # hex -> [[from, to, took off, lands, trip kg, burned kg when last heard, last heard, km flown], ...]
+    for r in rows:
+        f, o, d = (r[16] if len(r) > 16 else 0), r[11], r[12]
+        if o not in ap or d not in ap or o == d:
+            continue
+        D = build_site.hav(ap[o][2], ap[o][3], ap[d][2], ap[d][3])
+        rem = build_site.hav(r[3], r[4], ap[d][2], ap[d][3])
+        flown, seen, kmh = max(0, D - rem), (r[14] or t * 1000) / 1000, max(r[6] or 0, 150) * 1.852
+        dep, arr = seen - flown / max(kmh, 460) * 3600, seen + rem / kmh * 3600
+        trip = used = 0
+        if f and f[0]:
+            trip = f[0] - f[2]                                # taxi and trip, without reserves
+            used = min(trip, f[0] * (1 - max(0, build_site.fuel_frac(r, ap))))
+        legs = fl.setdefault(r[0], [])
+        old = legs[-1] if legs else None
+        if old and old[:2] == [ap[o][0], ap[d][0]] and flown >= old[7] - 50 and seen < old[3] + 3600:
+            old[3:] = [round(arr), round(trip) or old[4], round(used) or old[5], round(seen), round(flown)]
+            continue
+        if old and old[3] > seen:                             # still due to be flying: its route has been corrected
+            legs.pop()
+        legs.append([ap[o][0], ap[d][0], round(dep), round(arr), round(trip), round(used), round(seen), round(flown)])
+    start, out = max(led["since"], t - 86400), {}
+    for h in list(fl):
+        fl[h] = [x for x in fl[h] if x[3] > t - 90000]
+        if not fl[h]:
+            del fl[h]; continue
+        for a, b, dep, arr, trip, used, seen, _ in fl[h]:
+            if start < arr <= t:
+                s = out.setdefault(b, [0, 0, 0, 0]); s[0] += 1; s[2] += trip
+            if start < dep <= t:
+                so_far = trip if arr <= t else used + (trip - used) * min(1, max(0, t - seen) / max(1, arr - seen))
+                s = out.setdefault(a, [0, 0, 0, 0]); s[1] += 1; s[3] += round(so_far)
+    REPLAY_DIR.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(gzip.compress(json.dumps(led, separators=(",", ":")).encode()))
+    (ROOT / "docs" / "globe" / "airports.json").write_text(json.dumps({"t": t, "since": start, "ap": out}, separators=(",", ":")))
+    print(f"airports: {len(out)} with flights since {(t - start) / 3600:.1f} h ago, {len(fl):,} aircraft in the ledger", flush=True)
+
+
 def seats_for(icao):
     """Typical seats for an aircraft type, from the published figures the fuel model is tuned on (None if unknown)."""
     import fuel_model as M
@@ -252,6 +303,7 @@ def main():
         f.write(js)
     save_frame(rows, payload["ap"], t)
     write_replay(t)
+    write_airports(rows, payload["ap"], t)
     write_stats(rows, payload["ap"], airlines, t)
     build_site.build(f.name)
     modelled = sum(1 for r in rows if len(r) > 16 and r[16])
