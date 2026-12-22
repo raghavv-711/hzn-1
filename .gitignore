@@ -13,3 +13,6 @@ fuel-model-check.html
 inside-hzn-1.html
 # photos downloaded by tools/make_backdrops.py
 tools/.backdrops/
+
+# made fresh by every deploy (tools/make_weather.py)
+docs/globe/weather.*
