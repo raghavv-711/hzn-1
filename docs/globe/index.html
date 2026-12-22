@@ -24,7 +24,8 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&display=swap">
 <style>
 /* Layout: the globe fills the screen. Search is the main control, top centre. A flight card opens on the left when a plane
-   is picked, a small colour key sits bottom left, and one strip of controls runs along the bottom. */
+   is picked, a small colour key sits bottom left, and one toolbar runs along the bottom. One sentence under the search
+   says what is in the air now. */
 :root{
   --bg:#0b0d10; --surface:#111419; --raise:#161a20; --panel:#0e1115;
   --line:#262c33; --line-2:#3a434d; --line-strong:#3a434d;
@@ -35,11 +36,10 @@
   --f-sans:Figtree,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
   --f-mono:ui-monospace,"SF Mono",SFMono-Regular,Menlo,Consolas,monospace;
   color-scheme:dark;
-  --find-top:66px; --side-top:124px; --key-b:76px;
+  --find-top:66px; --side-top:124px; --dock:68px; --key-b:calc(var(--dock) + 10px);  /* --dock: from the bottom of the screen to the top of the toolbar, kept up to date by placeReplay() */
 }
 @media (min-width:1440px){:root{--find-top:10px;--side-top:66px}}  /* room for the search between the data age and the tabs */
 @media (min-width:1440px){:root{--key-b:16px}}
-@media (max-width:1010px){:root{--key-b:124px}}
 *{box-sizing:border-box}
 html,body{height:100%}
 body{background:var(--bg);color:var(--text);font:14px/1.45 var(--f-sans);overflow:hidden;-webkit-font-smoothing:antialiased}
@@ -72,6 +72,15 @@ button{font:inherit;color:inherit}
 .area-radius select{background:rgba(255,255,255,.06);color:var(--text);border:1px solid var(--line-2);border-radius:6px;font:12.5px var(--f-mono);padding:3px 4px}
 .search{position:relative;width:100%}
 .search input{width:100%;height:46px;border-radius:8px;border:1px solid var(--line-2);background:var(--panel);color:var(--text);padding:0 42px 0 44px;font:16px var(--f-sans);outline:none}
+/* the one live sentence: what is in the air and what it burns, with the fuel used since you arrived ticking up */
+.now{margin:0;width:max-content;max-width:min(760px,calc(100vw - 32px));padding:5px 14px;border-radius:8px;text-align:center;text-wrap:balance;font:400 17px/1.4 var(--f-sans);color:#d3d8de;background:rgba(11,13,16,.62);pointer-events:none!important}
+.now:empty{display:none}
+.now b{color:var(--text);font-weight:600;font-variant-numeric:tabular-nums}
+@media (max-width:1240px){body.card-open .now{display:none}}
+.search .slash{position:absolute;right:12px;top:50%;transform:translateY(-50%);pointer-events:none}
+.search input:focus~.slash,.search .q-x:not([hidden])~.slash{display:none}
+kbd{font:500 11px/1 var(--f-mono);color:var(--muted);border:1px solid var(--line-2);border-radius:4px;padding:3px 6px}
+@media (hover:none),(max-width:760px){.search .slash,.results kbd{display:none}}
 .search input::placeholder{color:var(--faint)}
 .search input:focus{border-color:var(--text)}
 .search .q-x{all:unset;cursor:pointer;position:absolute;right:9px;top:50%;transform:translateY(-50%);width:28px;height:28px;border-radius:6px;display:grid;place-items:center;color:var(--muted)}
@@ -115,7 +124,7 @@ button{font:inherit;color:inherit}
 @media (max-width:760px){.about{padding:22px 18px}.about h2{font-size:24px}}
 
 /* the flight card: what the flight is, where it is on its route and how much fuel is left; everything else is under More details */
-.card{--fade-pad:16px;position:fixed;left:16px;top:calc(var(--side-top) + env(safe-area-inset-top,0px));width:320px;max-height:calc(100vh - var(--side-top) - var(--key-b) - 140px);overflow-y:auto;overscroll-behavior:contain;padding:16px 18px;display:flex;flex-direction:column;gap:14px}
+.card{--fade-pad:16px;position:fixed;left:16px;top:calc(var(--side-top) + env(safe-area-inset-top,0px));width:320px;max-height:calc(100vh - var(--side-top) - var(--key-b) - 72px);overflow-y:auto;overscroll-behavior:contain;padding:16px 18px;display:flex;flex-direction:column;gap:14px}
 .more-btn{all:unset;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:8px;border-top:1px solid var(--line);margin-bottom:-6px;padding:10px 0 4px;font-size:13px;color:var(--text)}
 .more-btn svg{width:14px;height:14px;color:var(--muted);transition:transform .2s}
 .more-btn[aria-expanded="true"] svg{transform:rotate(180deg)}
@@ -132,6 +141,8 @@ button{font:inherit;color:inherit}
 .results button.askq .pl b{white-space:normal}
 .results button.askq i{flex-shrink:0;width:18px;height:18px;color:var(--muted);margin-top:1px}
 .results button.ex{font-family:var(--f-sans);color:var(--text);justify-content:flex-start;gap:10px}
+.results button.ex>span:not(.kind){color:var(--text)}
+.results button.ex .kind{margin-left:auto}
 .results button.ex svg{width:15px;height:15px;color:var(--muted);flex-shrink:0}
 .card-head .cs{font-size:20px;font-weight:600;letter-spacing:-.01em;line-height:1.1}
 .card .airline{font-size:13px;margin-top:4px}
@@ -172,15 +183,20 @@ button{font:inherit;color:inherit}
 .track .dead{position:absolute;top:-3px;bottom:-3px;width:2px;margin-left:-1px;background:var(--bad);border-radius:1px}
 .eta{font-size:12.5px;color:var(--muted)}
 .eta strong{color:var(--text);font-weight:500}
-.metric{display:flex;flex-direction:column;gap:8px;border-top:1px solid var(--line);padding-top:14px}
+.metric{display:flex;flex-direction:column;gap:4px}
 .metric .label{font-size:12px;color:var(--muted)}
-.metric .big{font:500 28px/1 var(--f-mono);letter-spacing:-.02em}
-.metric .big small{font-size:14px;color:var(--muted);margin-left:3px}
 .metric .note{font-size:12.5px;color:var(--muted)}
 .metric .note strong{color:var(--text);font-weight:500}
-.meter{position:relative;height:6px;border-radius:3px;background:rgba(255,255,255,.08);overflow:hidden}
-.meter .fill{position:absolute;inset:0 auto 0 0;border-radius:3px}
-.meter .tick{position:absolute;top:0;bottom:0;width:2px;background:var(--text);opacity:.6}
+/* the fuel gauge: how full the tank is, coloured like the plane on the globe, with a mark at the safety reserve */
+.gauge{display:flex;flex-direction:column;align-items:center;gap:2px;text-align:center}
+.gauge svg{display:block;width:210px;max-width:100%;overflow:visible}
+.gauge path{fill:none;stroke-width:13;stroke:rgba(255,255,255,.09)}
+.gauge .res{stroke:var(--text);stroke-width:2.5;opacity:.75}
+.gauge text{fill:var(--muted);font:500 11px var(--f-sans);text-anchor:middle}
+.gauge .pct{fill:var(--text);font:500 44px var(--f-sans);letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.gauge .pct tspan{font-size:22px;fill:var(--muted)}
+.gauge .word{font-size:14px;font-weight:500}
+.gauge .word small{font-size:12.5px;font-weight:400;color:var(--muted)}
 .sect{border-top:1px solid var(--line);padding-top:12px;display:flex;flex-direction:column;gap:8px}
 .sect h3{margin:0;font-size:11.5px;font-weight:500;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
 .dl{display:grid;grid-template-columns:auto 1fr;gap:5px 14px;margin:0;font-size:12.5px}
@@ -192,7 +208,7 @@ button{font:inherit;color:inherit}
 .foot{font-size:12px;color:var(--muted)}
 
 /* the key: one small box, bottom left, that says what the colours mean in the current mode */
-.key{position:fixed;left:16px;bottom:calc(var(--key-b) + env(safe-area-inset-bottom,0px));padding:8px 12px;font-size:12.5px}
+.key{position:fixed;left:16px;bottom:var(--key-b);padding:8px 12px;font-size:12.5px}
 .key:empty{visibility:hidden}
 :root{--plane:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'%3E%3Cpath d='M64 4C69 4 72 10 72 18V44L122 74V86L72 72V98L96 114V124L64 116L32 124V114L56 98V72L6 86V74L56 44V18C56 10 59 4 64 4Z'/%3E%3C/svg%3E")}
 .key-list{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:4px 14px}
@@ -207,17 +223,28 @@ button{font:inherit;color:inherit}
 .brow .share i{display:block;height:100%;border-radius:2px;background:#ffc46b}
 .wedge{width:64px;height:9px;background:linear-gradient(90deg,#a8713a,#ffe2b0);clip-path:polygon(0 40%,100% 0,100% 100%,0 60%)}
 body.routes-on .city:not(.end){display:none}
-.bar{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);display:flex;align-items:center;gap:14px;padding:8px 10px 8px 8px;width:max-content;max-width:calc(100vw - 32px);flex-wrap:wrap;justify-content:center}
+/* the toolbar: what the globe shows, then three groups of tools whose names appear on hover (always, on phones) */
+.bar{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:6px;padding:6px;width:max-content;max-width:calc(100vw - 32px);z-index:5}
+.tools{display:flex;align-items:center;gap:4px}
+.tools .grp{display:flex;gap:2px;margin-left:4px;padding-left:8px;border-left:1px solid var(--line)}
+.tool{all:unset;box-sizing:border-box;position:relative;cursor:pointer;width:38px;height:38px;display:grid;place-items:center;border-radius:6px;color:var(--text)}
+.tool:hover{background:rgba(255,255,255,.08)}
+.tool[aria-pressed="true"]{background:rgba(255,255,255,.16)}
+.tool:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.tool svg{width:18px;height:18px}
+.tool .tl{position:absolute;left:50%;bottom:calc(100% + 14px);transform:translateX(-50%);display:flex;align-items:center;gap:8px;padding:6px 10px;border-radius:6px;border:1px solid var(--line-2);background:var(--panel);font-size:12.5px;line-height:1.3;white-space:nowrap;pointer-events:none;opacity:0;visibility:hidden;transition:opacity .12s}
+.tool .ts{display:none}
+.tool:focus-visible .tl{opacity:1;visibility:visible}
+@media (hover:hover){.tool:hover .tl{opacity:1;visibility:visible}}
 .seg{display:flex;background:rgba(255,255,255,.05);border-radius:8px;padding:3px}
 .seg button{all:unset;cursor:pointer;padding:6px 12px;border-radius:6px;font-size:13px;color:var(--muted);white-space:nowrap}
 .seg button[aria-pressed="true"]{background:rgba(255,255,255,.1);color:var(--text)}
-.slider{display:flex;align-items:center;gap:10px;font-size:12.5px;color:var(--muted)}
+.slider{display:flex;align-items:center;gap:10px;padding:4px 8px 2px;font-size:12.5px;color:var(--muted)}
 .slider output{font:500 13px var(--f-mono);color:var(--text);min-width:8.5ch}
 input[type=range]{-webkit-appearance:none;appearance:none;width:150px;height:4px;border-radius:2px;background:rgba(255,255,255,.14);outline:none}
 input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;border-radius:50%;background:var(--text);cursor:pointer}
 input[type=range]::-moz-range-thumb{width:16px;height:16px;border:0;border-radius:50%;background:var(--text);cursor:pointer}
-.summary{font-size:12.5px;color:var(--muted);padding-right:6px;white-space:nowrap}
-.replay{position:fixed;left:50%;bottom:calc(76px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);width:min(640px,calc(100vw - 32px));display:flex;align-items:center;gap:12px;padding:10px 10px 10px 12px;z-index:6}
+.replay{position:fixed;left:50%;bottom:calc(var(--dock) + 10px);transform:translateX(-50%);width:min(640px,calc(100vw - 32px));display:flex;align-items:center;gap:12px;padding:10px 10px 10px 12px;z-index:6}
 .rp-play{all:unset;cursor:pointer;flex-shrink:0;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:var(--text);color:#0b0d10}
 .rp-play svg{width:16px;height:16px}
 .rp-play:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
@@ -229,15 +256,7 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border:0;border-radiu
 .rp-ticks{position:relative;height:12px;font-size:10.5px;color:var(--muted);font-variant-numeric:tabular-nums}
 .rp-ticks span{position:absolute;top:0;transform:translateX(-50%);white-space:nowrap}
 body.replaying #card,body.replaying #tip{display:none!important}
-.summary b{color:var(--text);font-weight:500}
 
-/* one stack on the right edge: planes over me, zoom in and out, and how to read the globe */
-.zoom{position:fixed;right:16px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:2px;padding:4px}
-.zoom button{all:unset;cursor:pointer;width:36px;height:36px;display:grid;place-items:center;border-radius:6px;color:var(--text)}
-.zoom button[aria-pressed="true"]{background:rgba(255,255,255,.14)}
-.zoom button:hover{background:rgba(255,255,255,.08)}
-.zoom svg{width:17px;height:17px}
-.zoom .sep{height:1px;margin:2px 6px;background:var(--line)}
 #attrib{position:fixed;right:16px;bottom:calc(18px + env(safe-area-inset-bottom,0px));z-index:4}
 #attrib .cred-btn{all:unset;cursor:pointer;font-size:12px;color:var(--muted);padding:5px 10px;border-radius:6px;border:1px solid var(--line);background:var(--panel)}
 #attrib .cred-btn:hover,#attrib .cred-btn[aria-expanded="true"]{color:var(--text)}
@@ -247,14 +266,14 @@ body.replaying #card,body.replaying #tip{display:none!important}
 #attrib .cred-pop p{margin:0}
 
 /* the tour: the controls step aside for one caption at the bottom; any click, scroll or key brings them back */
-.finder,.key,.bar,.zoom{transition:opacity .5s}
-body.touring :is(.finder,.key,.bar,.zoom){opacity:0!important;visibility:hidden;transition:opacity .5s,visibility .5s}
+.finder,.key,.bar{transition:opacity .5s}
+body.touring :is(.finder,.key,.bar){opacity:0!important;visibility:hidden;transition:opacity .5s,visibility .5s}
 .wtour{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);width:max-content;max-width:min(760px,calc(100vw - 32px));display:flex;align-items:center;gap:8px;padding:8px 8px 8px 18px;z-index:7}
 .wtour p{margin:0;font-size:15px;line-height:1.45;color:var(--muted);text-wrap:balance;transition:opacity .5s}
 .wtour p.out{opacity:0}
 .wtour b{color:var(--text);font-weight:500}
 @media (max-width:760px){.wtour{left:16px;right:16px;width:auto;max-width:none;transform:none;justify-content:space-between;min-height:62px}body.touring #attrib{bottom:calc(112px + env(safe-area-inset-bottom,0px))}}
-@media (prefers-reduced-motion:reduce){.finder,.key,.bar,.zoom,.wtour p,body.touring :is(.finder,.key,.bar,.zoom){transition:none}}
+@media (prefers-reduced-motion:reduce){.finder,.key,.bar,.wtour p,body.touring :is(.finder,.key,.bar){transition:none}}
 
 #labels{position:fixed;inset:0;pointer-events:none;overflow:hidden}
 .city{position:absolute;left:0;top:0;display:flex;align-items:center;gap:5px;font-size:12.5px;font-weight:500;color:#fff;white-space:nowrap;text-shadow:0 0 2px #000,0 1px 2px rgba(0,0,0,.85)}
@@ -267,7 +286,7 @@ body.touring :is(.finder,.key,.bar,.zoom){opacity:0!important;visibility:hidden;
 .city.big{font-weight:600}
 .lbl{position:absolute;left:0;top:0;font:500 11px var(--f-mono);color:var(--text);background:rgba(13,19,27,.8);border:1px solid var(--line);padding:2px 6px;border-radius:6px;white-space:nowrap}
 .lbl.dead{color:var(--bad)}
-/* follow mode: the camera rides behind one plane, everything but this strip and the zoom buttons steps aside */
+/* follow mode: the camera rides behind one plane, everything but this strip steps aside */
 .ride-btn{all:unset;cursor:pointer;box-sizing:border-box;display:flex;align-items:center;justify-content:center;gap:8px;min-height:40px;border-radius:8px;background:var(--text);color:#0b0d10;font-size:13.5px;font-weight:500}
 .ride-btn:hover{background:#fff}
 .ride-btn svg{width:15px;height:15px}
@@ -278,6 +297,7 @@ body.touring :is(.finder,.key,.bar,.zoom){opacity:0!important;visibility:hidden;
 .ride-id b{display:block;font-size:16px;font-weight:600;line-height:1.2}
 .ride-id span{display:block;font-size:12.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ride-stop{all:unset;cursor:pointer;flex-shrink:0;padding:8px 14px;border-radius:8px;border:1px solid var(--line-2);font-size:13px}
+.ride-zoom{display:flex;gap:2px}
 .ride-stop:hover{background:rgba(255,255,255,.08)}
 .ride-stop:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .ride-mid{display:flex;align-items:flex-end;justify-content:space-between;gap:16px}
@@ -297,13 +317,12 @@ body.riding #card,body.riding #board,body.riding .bar,body.riding .key,body.ridi
 #tip span{color:var(--muted)}
 
 #attrib a{color:inherit;text-decoration:underline;text-decoration-color:rgba(255,255,255,.3)}
-@media (max-width:1320px){#attrib{bottom:calc(76px + env(safe-area-inset-bottom,0px))}}
+@media (max-width:900px){#attrib{bottom:var(--key-b)}}
 @media (max-width:760px){
   /* phones: wordmark, data age (short form) and the Menu button in the top row, search across the full width below,
      the card as a sheet above the bottom strip */
   .pill{min-width:0;flex-shrink:1;overflow:hidden;padding:0 10px}
   .pill .pl{display:none}
-  .key{bottom:calc(132px + env(safe-area-inset-bottom,0px))}
   /* the flight card and airport board are bottom sheets: a short view first (drag up or tap the handle for all of
      it, drag down to close), and the globe shifts up so the picked plane stays in view above them */
   .card{left:0;right:0;width:auto;top:auto;bottom:0;border-radius:16px 16px 0 0;border-width:1px 0 0;max-height:min(48vh,440px);overflow:hidden;
@@ -313,40 +332,44 @@ body.riding #card,body.riding #board,body.riding .bar,body.riding .key,body.ridi
   .board .blist{max-height:calc(48vh - 130px)}.board.full .blist{max-height:none}
   .card-head .icon-btn{width:44px;height:44px;margin:-10px -12px 0 auto}
   body.card-open .bar{display:none}
-  .card .metric{padding-top:10px;gap:6px}
-  .card .metric .big{font-size:24px}
-  .bar{left:16px;right:16px;transform:none;width:auto;max-width:none;gap:10px 8px}
-  .summary{white-space:normal;text-align:center}
-  .zoom{top:calc(208px + env(safe-area-inset-top,0px));transform:none}
-  .zoom button{width:44px;height:44px}
+  .gauge svg{width:172px}
+  .bar{left:16px;right:16px;transform:none;width:auto;max-width:none;align-items:stretch}
+  /* phones have no hover, so every tool carries its short name under its icon; pinching zooms */
+  .tools{flex-wrap:wrap;gap:4px 0}
+  .tools .seg{flex:1 0 100%}.bar .seg button{flex:1;text-align:center}
+  .tools .grp{display:contents}
+  .tool{flex:1 0 14%;min-width:0;width:auto;height:50px;align-content:center;gap:4px}
+  .tool .tl{display:none}
+  .tool .ts{display:block;font-size:11px;line-height:1.2;color:var(--muted)}
+  .tool[aria-pressed="true"] .ts{color:var(--text)}
+  .slider{justify-content:center}
+  .now{font-size:15px}
   .seg button{padding:10px 8px}
-  .bar{column-gap:8px}
   .icon-btn{width:44px;height:44px}
   #attrib .cred-btn{padding:9px 12px}
   .results button{padding:12px 10px}
   .brow{padding:11px 8px}
-  #zIn,#zOut,.zoom .sep{display:none}
-  #attrib{bottom:calc(132px + env(safe-area-inset-bottom,0px))}
-  body.card-open #attrib,body.card-open .key,body.card-open .zoom{display:none}
+  #zIn,#zOut,.ride-zoom{display:none}
+  body.card-open #attrib,body.card-open .key{display:none}
   .ride{left:0;right:0;bottom:0;transform:none;width:auto;border-radius:16px 16px 0 0;border-width:1px 0 0;padding-bottom:calc(16px + env(safe-area-inset-bottom,0px))}
   .ride-stop{padding:12px 14px}
   .ride-btn{min-height:44px}
   .ride-fuel .big{font-size:26px}
   .ride-facts{gap:12px}
-  .replay{left:16px;right:16px;transform:none;width:auto;bottom:calc(132px + env(safe-area-inset-bottom,0px))}
+  .replay{left:16px;right:16px;transform:none;width:auto}
   body.replaying #attrib,body.replaying .key{display:none}
 }
-@media (max-width:385px){.seg button{padding:10px 5px;font-size:12.5px}.bar{column-gap:6px;padding:8px 6px}}
+@media (max-width:385px){.now{font-size:14px;padding:5px 6px}.key{padding:8px 9px;font-size:12px}.key-list{column-gap:9px}#attrib .cred-btn{padding:9px}.seg button{padding:10px 5px;font-size:12.5px}}
 @media (prefers-reduced-motion:reduce){.more-btn svg{transition:none}}
 @media (prefers-reduced-motion:no-preference){
-  .sh,.finder,.key,.bar,.zoom{animation:enter .9s var(--ease-out) .15s both}
-  .finder{animation-delay:.25s}.bar,.key,.zoom{animation-delay:.4s}
+  .sh,.finder,.key,.bar{animation:enter .9s var(--ease-out) .15s both}
+  .finder{animation-delay:.25s}.bar,.key{animation-delay:.4s}
 }
 [hidden]{display:none!important}
 html.still-mode body>:not(#globe){display:none!important}
 </style>
 
-<canvas id="globe" tabindex="0" aria-label="Globe of aircraft in flight. Arrow keys turn it, plus and minus zoom, L lists the flights on screen, F follows the picked flight."></canvas>
+<canvas id="globe" tabindex="0" aria-label="Globe of aircraft in flight. Arrow keys turn it, plus and minus zoom, L lists the flights on screen, F follows the picked flight, slash opens the search."></canvas>
 <div id="labels"></div>
 
 <!-- site header: written by site-src/build_site.py from SECTIONS -->
@@ -366,8 +389,9 @@ html.still-mode body>:not(#globe){display:none!important}
 <div class="finder">
   <div class="search" role="search">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-    <input id="q" type="text" enterkeyhint="search" placeholder="Search a flight, city or airport" autocomplete="off" autocapitalize="off" spellcheck="false" role="combobox" aria-expanded="false" aria-controls="results" aria-autocomplete="list" aria-label="Search for a flight, city or airport, or ask a question like longest flight or A380s over Europe">
+    <input id="q" type="text" enterkeyhint="search" placeholder="Search a flight, city or airport" autocomplete="off" autocapitalize="off" spellcheck="false" role="combobox" aria-expanded="false" aria-controls="results" aria-autocomplete="list" aria-label="Search for a flight, city, airport, view or tool, or ask a question like longest flight or A380s over Europe">
     <button class="q-x" id="qx" type="button" aria-label="Clear search" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    <kbd class="slash" aria-hidden="true">/</kbd>
     <div class="results glass" id="results" role="listbox" aria-label="Suggestions" hidden></div>
   </div>
   <div class="area glass" id="askChip" hidden>
@@ -382,6 +406,7 @@ html.still-mode body>:not(#globe){display:none!important}
       <select id="areaRadius" aria-label="Which planes to show"><option value="25">within 25 km</option><option value="50">within 50 km</option><option value="100">within 100 km</option><option value="200">within 200 km</option><option value="400">within 400 km</option></select></label>
     <button class="icon-btn" id="areaClear" aria-label="Show all traffic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
   </div>
+  <p class="now" id="summary"></p>
 </div>
 
 <div class="info" id="info" hidden>
@@ -390,16 +415,16 @@ html.still-mode body>:not(#globe){display:none!important}
   <h2 id="aboutTitle">How to read the globe</h2>
   <p class="lede">Each plane is a real flight, recorded at <b id="snapWhen"></b>. White ones have plenty of fuel left, amber ones are running low and red ones are close to their reserve.</p>
   <ul>
-    <li><b>Click a plane</b> for its route, its fuel estimate and the path it has flown. The short tail behind each plane shows which way it's heading. Grey planes have no known route, so no estimate.</li>
+    <li><b>Click a plane</b> for its fuel gauge, its route and the path it has flown. The white mark on the gauge is its safety reserve. The short tail behind each plane shows which way it's heading. Grey planes have no known route, so no estimate.</li>
     <li><b>Follow this flight</b>, on a flight's card, puts the camera behind the plane and counts its fuel down as it flies. Drag to look around it, and tap another plane to switch.</li>
-    <li><b>Search</b> a flight number (UA123 or “Delta 123”), a route (JFK to LHR), city or airport, or ask “longest flight” or “A380s over Europe”.</li>
+    <li><b>Search</b> a flight number (UA123 or “Delta 123”), a route (JFK to LHR), city or airport, or ask “longest flight” or “A380s over Europe”. Press <b>/</b> to start typing from anywhere. Views and tools are there too: try “weather” or “replay”.</li>
     <li><b>Tap an airport</b> (a small ring with its code, or a city when you're zoomed out) to see its arrivals and departures streaming in and out, and the fuel they burned.</li>
     <li><b>The glow between day and night</b> is where the sun is rising or setting. It moves with the real sun. Ask “flying through sunset” to see which planes are in it, or pick a plane to see when it meets the next one.</li>
     <li><b>If electric</b> asks whether each flight could be flown on batteries as heavy as its full fuel load: white makes it, red runs out. Drag the slider to try better batteries (today's best are about 300 Wh/kg).</li>
     <li><b>Top routes</b> draws the 20 routes burning the most fuel right now. The thicker and brighter the arc, the more fuel an hour. Pick one to see it on its own.</li>
-    <li><b>Weather</b> (the cloud button) lays the latest satellite picture of the clouds over the globe, about an hour old. Violet marks the coldest, tallest cloud tops, where thunderstorms usually are. Watch how flights bend around them.</li>
+    <li><b>Weather</b> (the cloud in the toolbar) lays the latest satellite picture of the clouds over the globe, about an hour old. Violet marks the coldest, tallest cloud tops, where thunderstorms usually are. Watch how flights bend around them.</li>
     <li><b>Replay 24h</b> plays back the last day of air traffic.</li>
-    <li><b>Tour</b> (the play button on the right) flies slowly from region to region. It also starts by itself when the page is left alone for a minute. Click or scroll to take over.</li>
+    <li><b>Tour</b> (the play button in the toolbar) flies slowly from region to region. It also starts by itself when the page is left alone for a minute. Click or scroll to take over.</li>
     <li><b>On a keyboard</b>, the arrow keys turn the globe, + and − zoom, T starts the tour, L lists the flights on screen so you can pick one without a mouse, and F follows the one you picked.</li>
     <li><b>To share</b> a view, copy the address bar. It links to the flight, place or replay on screen.</li>
   </ul>
@@ -422,21 +447,35 @@ html.still-mode body>:not(#globe){display:none!important}
 <aside class="key glass" id="key" aria-label="Color key"></aside>
 
 <footer class="bar glass">
-  <div class="seg" role="group" aria-label="What the globe shows">
-    <button id="mFuel" aria-pressed="true">Fuel left</button>
-    <button id="mElec" aria-pressed="false">If electric</button>
-    <button id="mRoutes" aria-pressed="false">Top routes</button>
-  </div>
-  <div class="seg"><button id="replayBtn" aria-pressed="false" aria-controls="replay">Replay 24h</button></div>
   <div class="slider" id="sliderWrap" hidden>
     <label for="dens">Battery</label>
     <input id="dens" type="range" min="0" max="1000" value="318">
     <output id="densOut" for="dens">300 Wh/kg</output>
   </div>
-  <div class="summary" id="summary"></div>
+  <div class="tools">
+    <div class="seg" role="group" aria-label="What the globe shows">
+      <button id="mFuel" type="button" aria-pressed="true">Fuel left</button>
+      <button id="mElec" type="button" aria-pressed="false">If electric</button>
+      <button id="mRoutes" type="button" aria-pressed="false">Top routes</button>
+    </div>
+    <div class="grp" role="group" aria-label="Find planes">
+      <button class="tool" id="meBtn" type="button" aria-label="Planes over me"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="7.5"/></svg><span class="tl" aria-hidden="true">Planes over me</span><span class="ts" aria-hidden="true">Over me</span></button>
+      <button class="tool" id="listBtn" type="button" aria-label="List the flights on screen" aria-pressed="false" aria-controls="board"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1" fill="currentColor"/><circle cx="4.5" cy="12" r="1" fill="currentColor"/><circle cx="4.5" cy="18" r="1" fill="currentColor"/></svg><span class="tl" aria-hidden="true">List the flights on screen<kbd>L</kbd></span><span class="ts" aria-hidden="true">List</span></button>
+      <button class="tool" id="wxBtn" type="button" aria-label="Clouds and storms" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 18.5a4.5 4.5 0 0 1-.6-8.96 6 6 0 0 1 11.5 1.5A3.8 3.8 0 0 1 17.5 18.5z"/></svg><span class="tl" aria-hidden="true">Clouds and storms</span><span class="ts" aria-hidden="true">Weather</span></button>
+    </div>
+    <div class="grp" role="group" aria-label="Play">
+      <button class="tool" id="replayBtn" type="button" aria-label="Replay the last 24 hours" aria-pressed="false" aria-controls="replay"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1L3.5 8.4"/><path d="M3.5 3.8v4.6h4.6M12 7.5V12l3 2"/></svg><span class="tl" aria-hidden="true">Replay the last 24 hours</span><span class="ts" aria-hidden="true">Replay</span></button>
+      <button class="tool" id="tourBtn" type="button" aria-label="Tour the world"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M10 8.5l5.5 3.5-5.5 3.5z" fill="currentColor"/></svg><span class="tl" aria-hidden="true">Tour the world<kbd>T</kbd></span><span class="ts" aria-hidden="true">Tour</span></button>
+    </div>
+    <div class="grp" role="group" aria-label="Zoom and help">
+      <button class="tool" id="zOut" type="button" aria-label="Zoom out"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12h14"/></svg><span class="tl" aria-hidden="true">Zoom out<kbd>−</kbd></span><span class="ts" aria-hidden="true"></span></button>
+      <button class="tool" id="zIn" type="button" aria-label="Zoom in"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span class="tl" aria-hidden="true">Zoom in<kbd>+</kbd></span><span class="ts" aria-hidden="true"></span></button>
+      <button class="tool" id="infoBtn" type="button" aria-label="How to read the globe" aria-expanded="false" aria-controls="info"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 1 1 3.6 2.3c-.8.4-1.2 1-1.2 1.9M12 16.8v.01"/></svg><span class="tl" aria-hidden="true">How to read the globe</span><span class="ts" aria-hidden="true">Help</span></button>
+    </div>
+  </div>
 </footer>
 <section class="ride glass" id="ride" hidden aria-label="Following a flight">
-  <div class="ride-top"><div class="ride-id"><b id="rideCs"></b><span id="rideSub"></span></div><button class="ride-stop" id="rideStop" type="button">Stop following</button></div>
+  <div class="ride-top"><div class="ride-id"><b id="rideCs"></b><span id="rideSub"></span></div><div class="ride-zoom"><button class="icon-btn" id="rideOut" type="button" aria-label="Move the camera away"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12h14"/></svg></button><button class="icon-btn" id="rideIn" type="button" aria-label="Move the camera closer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></div><button class="ride-stop" id="rideStop" type="button">Stop following</button></div>
   <div class="ride-mid">
     <div class="ride-fuel"><span class="label" id="rideLabel"></span><div class="big"><span id="rideBig"></span><small id="rideUnit"></small></div></div>
     <dl class="ride-facts"><div><dt>Height</dt><dd id="rideAlt"></dd></div><div><dt>Speed</dt><dd id="rideGs"></dd></div><div id="rideEtaBox"><dt>Lands in</dt><dd id="rideEta"></dd></div></dl>
@@ -456,17 +495,6 @@ html.still-mode body>:not(#globe){display:none!important}
 <div class="wtour glass" id="tour" role="group" aria-label="Tour" hidden>
   <p id="tourText" class="out"></p>
   <button class="icon-btn" id="tourStop" type="button" aria-label="Stop the tour"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
-</div>
-<div class="zoom glass" role="group" aria-label="Map controls">
-  <button id="meBtn" type="button" title="Planes over me" aria-label="Show the planes over where you are"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="7.5"/></svg></button>
-  <button id="listBtn" type="button" title="List the flights on screen (L)" aria-label="List the flights on screen" aria-pressed="false" aria-controls="board"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1" fill="currentColor"/><circle cx="4.5" cy="12" r="1" fill="currentColor"/><circle cx="4.5" cy="18" r="1" fill="currentColor"/></svg></button>
-  <button id="wxBtn" type="button" title="Weather: clouds and storms" aria-label="Weather: show clouds and storms" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 18.5a4.5 4.5 0 0 1-.6-8.96 6 6 0 0 1 11.5 1.5A3.8 3.8 0 0 1 17.5 18.5z"/></svg></button>
-  <button id="tourBtn" type="button" title="Tour the world (T)" aria-label="Tour the world, region by region"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M10 8.5l5.5 3.5-5.5 3.5z" fill="currentColor"/></svg></button>
-  <div class="sep"></div>
-  <button id="zIn" title="Zoom in" aria-label="Zoom in"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
-  <button id="zOut" title="Zoom out" aria-label="Zoom out"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12h14"/></svg></button>
-  <div class="sep"></div>
-  <button id="infoBtn" type="button" title="How to read the globe" aria-label="How to read the globe" aria-expanded="false" aria-controls="info"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 1 1 3.6 2.3c-.8.4-1.2 1-1.2 1.9M12 16.8v.01"/></svg></button>
 </div>
 <div id="attrib">
   <div class="cred-pop glass" id="credPop" role="dialog" aria-label="Credits" hidden>
@@ -1263,11 +1291,20 @@ function pickAny(x,y,touch){const h=pickAirport(x,y,touch),p=pick(x,y,touch);if(
 function openAirport(code){if(state.q)clearAsk();if(state.sel)select(null);setArea('airport:'+code);}
 
 // ---------- summary ----------
+// The headline is one sentence. Its last figure, the fuel used since you started watching, ticks up between the
+// once-a-second rebuilds; it starts again when the sentence turns to other planes (a place, a question).
+const live={el:$('summary'),html:'',tick:null,about:null,kg:0,rate:0,at:0,shown:0};
+const tally=kg=>kg<1000?fmt(kg)+'\u00a0kg':fmt(kg/1000,kg<1e5?1:0)+'\u00a0t';
+const rough=t=>fmt(t>=100?+t.toPrecision(3):t,t<10?1:0)+'\u00a0t';  // 23,114 → 23,100: the estimate is no finer than that
+function setNow(html){if(html===live.html)return;live.html=html;live.el.innerHTML=html;live.tick=$('nowTick');if(live.tick)live.tick.textContent=tally(live.kg);}
+function tickNow(){const t=Date.now();if(live.rate)live.kg+=live.rate*(t-live.at)/3.6e6;live.at=t;
+  if(live.tick&&t-live.shown>=(reduce?1000:100)){live.shown=t;live.tick.textContent=tally(live.kg);}}
 function summary(){
   if(typeof RP!=='undefined'&&RP.on&&RP.frames&&RP.frames.length){const F=RP.frames;let i=0;while(i<F.length-2&&F[i+1].t<=RP.t)i++;const A=F[i],B=F[i+1]||A,f=B===A?0:clamp((RP.t-A.t)/(B.t-A.t),0,1);
     $('snapTxt').innerHTML='Replay · <b class="num">'+esc(rWhen(RP.t))+'</b>';
-    $('summary').innerHTML='<b class="num">'+fmt(Math.round(lerp(A.n,B.n,f)))+'</b> planes in the air · about <b class="num">'+fmt(lerp(A.burn,B.burn,f)/1000,0)+' t</b> of fuel an hour (modelled flights)';return;}
-  if(routes.on)$('summary').innerHTML='These <b class="num">'+routes.list.length+'</b> routes burn about <b class="num">'+fmt(routes.burn/1000)+' t</b> of fuel an hour, <b class="num">'+fmt(routes.share*100)+'%</b> of the total';
+    live.rate=0;live.about=null;
+    setNow('<b>'+fmt(Math.round(lerp(A.n,B.n,f)))+' planes</b> were burning about <b>'+rough(lerp(A.burn,B.burn,f)/1000)+'</b> of fuel an hour');return;}
+  if(routes.on){live.rate=0;live.about=null;setNow('These <b>'+routes.list.length+' routes</b> burn about <b>'+rough(routes.burn/1000)+'</b> of fuel an hour, <b>'+fmt(routes.share*100)+'%</b> of the total');}
   let all=0,air=0,burn=0,rt=0,feas=0;
   for(const p of planes){if(p.landed)continue;all++;if(area.on&&!p.inA)continue;if(state.q&&!state.q.set.has(p))continue;air++;burn+=p.burnEff;if(p.B&&state.mode==='elec'){rt++;if(elecState(p,state.dens).feasible)feas++;}}
   const mins=Math.round((Date.now()-LOADED)/60000);
@@ -1278,9 +1315,9 @@ function summary(){
   const asked=state.q?' matching “'+esc(state.q.label)+'”':'';
   const where=asked+(!area.on||(state.q&&/(^| · )over /.test(state.q.label))?'':area.air?' to and from '+esc(area.name):area.circle?' within '+fmt(area.circle.km)+' km of '+esc(area.name):' over '+esc(area.name));
   if(routes.on)return;
-  const el=$('summary');
-  if(state.mode==='fuel')el.innerHTML='<b class="num">'+fmt(air)+'</b> planes'+where+' · about <b class="num">'+fmt(burn/1000,burn<1e4?1:0)+' t</b> of fuel burned per hour';
-  else el.innerHTML='<b class="num">'+fmt(feas)+'</b> of '+fmt(rt)+' flights'+where+' ('+fmt(rt?feas/rt*100:0,1)+'%) could finish on batteries';
+  if(state.mode==='fuel'){if(live.about!==where){live.about=where;live.kg=0;live.at=Date.now();}live.rate=burn;
+    setNow(air?'<b>'+fmt(air)+' plane'+(air===1?'':'s')+'</b>'+where+(air===1?' is':' are')+' burning about <b>'+rough(burn/1000)+'</b> of fuel an hour: <b id="nowTick"></b> since you started watching':'No planes'+where+' in this snapshot');}
+  else{live.rate=0;live.about=null;setNow('<b>'+fmt(feas)+'</b> of '+fmt(rt)+' flights'+where+' could finish on batteries, <b>'+fmt(rt?feas/rt*100:0,1)+'%</b>');}
 }
 
 // ---------- flight card ----------
@@ -1288,6 +1325,12 @@ const card=$('card');
 const dur=h=>{const m=Math.max(0,Math.round(h*60));return m<60?m+' min':Math.floor(m/60)+' h '+String(m%60).padStart(2,'0')+' min';};
 const EMERGENCY={'7500':'Hijack code 7500','7600':'Radio failure 7600','7700':'Emergency 7700'};
 const row=(k,v)=>v===''||v==null?'':'<dt>'+esc(k)+'</dt><dd>'+v+'</dd>';
+// the big gauge: how full (0 to 1), the colour, the safety reserve's place on it and the words around it
+function gaugeHTML(full,col,reserve,unit,word,note){const pct=Math.round(clamp(full,0,1)*100),A='M22 108A78 78 0 0 1 178 108',w=Math.PI*(1-clamp(reserve||0,0,1)),c=Math.cos(w),n=Math.sin(w);
+  const at=r=>(100+r*c).toFixed(1)+' '+(108-r*n).toFixed(1);
+  return '<div class="gauge"><svg viewBox="0 20 200 106" role="img" aria-label="'+esc(pct+'% '+unit+'. '+word)+'"><path d="'+A+'"/>'+(pct?'<path d="'+A+'" pathLength="100" stroke-dasharray="'+pct+' 200" style="stroke:'+col+'"/>':'')+
+    (reserve?'<path class="res" d="M'+at(69)+'L'+at(89)+'"/>':'')+'<text class="pct" x="100" y="92">'+pct+'<tspan>%</tspan></text><text x="100" y="110">'+unit+'</text><text x="22" y="124">Empty</text><text x="178" y="124">Full</text></svg>'+
+    '<div class="word"><span style="color:'+col+'">'+esc(word)+'</span>'+(note?' <small>· '+note+'</small>':'')+'</div></div>';}
 function cardHTML(){
   const p=state.sel;const ac=p.info?{reg:p.info[0],model:p.info[1],operator:p.info[2],year:p.info[3],mil:p.info[4]==='1'}:{};
   const al=/^[A-Z]{3}\d/.test(p.cs)?DATA.airlines[p.cs.slice(0,3)]:null;
@@ -1303,37 +1346,33 @@ function cardHTML(){
     '<div class="sub">'+esc([ac.model||p.type,CLS[p.cls]].filter(Boolean).join(' · '))+'</div></div>'+
     '<button class="icon-btn" id="closeCard" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>';
   if(chips.length)h+='<div class="chips">'+chips.join('')+'</div>';
-  if(p.B){const fs=fuelState(p);const prog=clamp(fs.flown/p.Dk,0,1);const e=elecState(p,state.dens);const etaH=p.rem/(Math.max(p.gs,150)*1.852);
+  const fs=p.B?fuelState(p):null,e=p.B&&state.mode==='elec'?elecState(p,state.dens):null;
+  if(!p.B)h+='<div class="metric"><div class="note">There\'s no route on file for this flight number, so there\'s nothing to estimate from. '+
+      (state.mode==='fuel'?(p.fm?'It was burning about <strong class="num">'+fmt(p.burnEff)+' kg an hour</strong>.':'Planes this size typically burn <strong class="num">'+fmt(p.burn)+' kg an hour</strong>.'):'With '+fmt(state.dens)+' Wh/kg batteries it could fly about <strong class="num">'+fmt(elecState(p,state.dens).endH*60)+' min</strong>.')+'</div></div>';
+  else{const prog=(clamp(fs.flown/p.Dk,0,1)*100).toFixed(1);
+    h+=e?gaugeHTML(e.batt,e.batt>0?rgb(ramp(e.batt,[0,0,0])):'var(--bad)',0,'battery left',e.feasible?'It would make it':e.xdead>0?'It would run out after '+fmt(e.xdead)+' km':'It would run out while climbing')
+      :gaugeHTML(fs.tank,rgb(ramp(fs.frac,[0,0,0])),fs.reserve/p.cap,'of a full tank',p.landed?'Landed':fuelWord(p)[1],'estimate');
     h+='<div class="route"><div class="route-ends"><div><b>'+esc(AP[p.o][0])+'</b><span>'+esc(AP[p.o][1])+'</span></div><div><b>'+esc(AP[p.d][0])+'</b><span>'+esc(AP[p.d][1])+'</span></div></div>'+
-      '<div class="track"><div class="done" style="width:'+prog*100+'%"></div>'+(state.mode==='elec'&&!e.feasible?'<div class="dead" style="left:'+clamp(e.xdead/p.Dk,0,1)*100+'%"></div>':'')+
-      '<div class="me" style="left:'+prog*100+'%"></div></div>'+
-      '<div class="eta">'+(p.landed?'Arrived':'Due in about <strong>'+dur(etaH)+'</strong> from this moment')+'</div>'+
-      (p.est?'<div class="eta">Last heard at '+ct(p.t0)+'. Since then it has been out of range of the receivers, so it\'s shown where its route and speed put it.</div>':'')+'</div>';}
-  h+='<div class="metric">';
-  if(!p.B)h+='<span class="label">'+(state.mode==='fuel'?'Fuel on board':'Electric version')+'</span><div class="note">There\'s no route on file for this flight number, so there\'s nothing to estimate from. '+
-      (state.mode==='fuel'?(p.fm?'It was burning about <strong class="num">'+fmt(p.burnEff)+' kg an hour</strong>.':'Planes this size typically burn <strong class="num">'+fmt(p.burn)+' kg an hour</strong>.'):'With '+fmt(state.dens)+' Wh/kg batteries it could fly about <strong class="num">'+fmt(elecState(p,state.dens).endH*60)+' min</strong>.')+'</div>';
-  else if(state.mode==='fuel'){const fs=fuelState(p);
-    h+='<span class="label">Estimated fuel on board</span><div class="big">'+fmt(fs.rem)+'<small>kg</small></div>'+
-      '<div class="meter"><div class="fill" style="width:'+clamp(fs.tank,0,1)*100+'%;background:'+rgb(ramp(fs.frac,[0,0,0]))+'"></div><div class="tick" style="left:'+clamp(fs.reserve/p.cap,0,1)*100+'%"></div></div>'+
-      '<div class="note"><strong>'+fmt(fs.tank*100)+'%</strong> of a full tank, '+(fs.hi!==undefined?'likely between <strong class="num">'+fmt(Math.round(fs.lo/100)*100)+' and '+fmt(Math.round(fs.hi/100)*100)+' kg</strong>':'a rough estimate for a plane of this size')+'</div>';}
-  else{const e=elecState(p,state.dens);const col=e.batt>0?rgb(ramp(e.batt,[0,0,0])):'var(--bad)';
-    h+='<span class="label">Battery left with '+fmt(state.dens)+' Wh/kg cells</span><div class="big" style="color:'+col+'">'+(e.batt>0?fmt(e.batt*100):'0')+'<small>%</small></div>'+
-      '<div class="meter"><div class="fill" style="width:'+clamp(e.batt,0,1)*100+'%;background:'+col+'"></div></div>'+
-      '<div class="note">'+(e.feasible?'<strong>It would make it.</strong> ':'<strong>It would run out '+(e.xdead>0?'after '+fmt(e.xdead)+' km':'before reaching cruising height')+'.</strong> ')+'This trip needs batteries of at least <strong class="num">'+fmt(p.needDens)+' Wh/kg</strong>.</div>';}
-  h+='</div>';
+      '<div class="track"><div class="done" style="width:'+prog+'%"></div>'+(e&&!e.feasible?'<div class="dead" style="left:'+clamp(e.xdead/p.Dk,0,1)*100+'%"></div>':'')+
+      '<div class="me" style="left:'+prog+'%"></div></div>'+
+      '<div class="eta">'+(p.landed?'Arrived':'Lands in about <strong>'+dur(p.rem/(Math.max(p.gs,150)*1.852))+'</strong>')+'</div></div>';}
   if(!p.landed)h+='<button class="ride-btn" id="rideBtn" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 5 14l7-3 7 3z"/><path d="M12 16v5"/></svg>Follow this flight</button>';
-  // everything past the route and the fuel figure stays folded away until it's asked for
+  // everything past the gauge and the route stays folded away until it's asked for
   h+='<button class="more-btn" id="moreBtn" type="button" aria-expanded="'+state.more+'"><span>'+(state.more?'Fewer details':'More details')+'</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>';
   if(!state.more)return h;
   const ll=toLatLon(p.pos);const vr=p.vr>300?'▲ '+fmt(p.vr)+' ft/min':p.vr<-300?'▼ '+fmt(-p.vr)+' ft/min':'Level';
-  h+='<div class="more"><div class="sect" style="border-top:0;padding-top:0"><h3>At this moment</h3><dl class="dl">'+row('Height',fmt(p.alt)+' ft')+row('Speed',fmt(p.gs)+' kt · '+fmt(p.gs*1.852)+' km/h')+
+  h+='<div class="more">';
+  if(p.est)h+='<div class="eta">Last heard at '+ct(p.t0)+'. Since then it has been out of range of the receivers, so it\'s shown where its route and speed put it.</div>';
+  if(p.B){const toRes=(fs.rem-fs.reserve)/p.burnEff;
+    if(state.mode==='elec'){const b=elecState(p,state.dens);h+='<div class="sect"><h3>If it were electric</h3><dl class="dl">'+row('Batteries tried',fmt(state.dens)+' Wh/kg')+row('This trip needs at least',fmt(p.needDens)+' Wh/kg')+(b.feasible?'':row('Would run out after',fmt(b.xdead)+' of '+fmt(p.Dk)+' km'))+'</dl></div>';}
+    h+='<div class="sect"><h3>Fuel <span style="text-transform:none;letter-spacing:0">(estimated)</span></h3><dl class="dl">'+
+      row('On board now',fmt(fs.rem)+' kg')+(fs.hi!==undefined?row('Likely between',fmt(Math.round(fs.lo/100)*100)+' and '+fmt(Math.round(fs.hi/100)*100)+' kg'):'')+
+      row('At takeoff',fmt(p.planned)+' kg')+row('Burned so far',fmt(fs.used)+' kg')+row('Burning now',fmt(p.burnEff)+' kg an hour')+
+      row('Safety reserve',fmt(fs.reserve)+' kg')+row('Until it reaches its reserve',toRes>0?fmt(toRes,1)+' h':'On reserve now')+row('CO₂ released so far',fmt(fs.used*3.16/1000,1)+' t')+
+      row('Fuel model',p.fm?esc(p.fm[8])+' · ±'+fmt(p.fm[9]*100)+'%':'Rough, from its size')+'</dl></div>';}
+  h+='<div class="sect"><h3>At this moment</h3><dl class="dl">'+(p.B?row('Distance flown',fmt(fs.flown)+' of '+fmt(p.Dk)+' km'):'')+row('Height',fmt(p.alt)+' ft')+row('Speed',fmt(p.gs)+' kt · '+fmt(p.gs*1.852)+' km/h')+
     row('Climbing / descending',vr)+row('Heading',fmt(p.trk)+'°')+row('Outside',light?LIGHT_WORD[light]+(l=>l?', '+l:'')(nextLight(p)):'')+row('Squawk code',p.sq?esc(p.sq):'')+
     row('Position',fmt(Math.abs(ll[0]),2)+'°'+(ll[0]>=0?'N':'S')+' '+fmt(Math.abs(ll[1]),2)+'°'+(ll[1]>=0?'E':'W'))+row('Reported at',ct(p.t0))+'</dl></div>';
-  if(p.B){const fs=fuelState(p),toRes=(fs.rem-fs.reserve)/p.burnEff;
-    h+='<div class="sect"><h3>Trip <span style="text-transform:none;letter-spacing:0">(estimated)</span></h3><dl class="dl">'+
-      row('Distance',fmt(fs.flown)+' of '+fmt(p.Dk)+' km')+row('Fuel burned so far',fmt(fs.used)+' kg')+row('CO₂ released so far',fmt(fs.used*3.16/1000,1)+' t')+
-      row('Fuel at takeoff',fmt(p.planned)+' kg')+row('Until it reaches its safety reserve',toRes>0?fmt(toRes,1)+' h':'On reserve now')+
-      row('Fuel model',p.fm?esc(p.fm[8])+' · ±'+fmt(p.fm[9]*100)+'%':'Size-class average')+'</dl></div>';}
   h+='<div class="sect"><h3>The plane</h3><dl class="dl">'+row('Model',esc(ac.model||p.type||'Unknown'))+row('Registration',esc(ac.reg||''))+row('Operator',esc(ac.operator||''))+
     row('Built',esc(ac.year||''))+row('Registered in',esc(p.country||''))+row('Plane ID',p.hex.toUpperCase())+(al&&al[1]?row('Airline country',esc(al[1])):'')+'</dl></div>';
   h+='<div class="links"><a href="https://adsb.lol/?icao='+p.hex+'" target="_blank" rel="noopener">Where is it now? (adsb.lol) ↗</a>'+
@@ -1539,10 +1578,12 @@ canvas.addEventListener('wheel',e=>{if(!e.ctrlKey)return;e.preventDefault();e.st
   const d=camera.position.length(),nd=clamp(1+(d-1)*Math.exp(e.deltaY*.012),controls.minDistance,controls.maxDistance);camera.position.multiplyScalar(nd/d);},{passive:false,capture:true});
 function zoomBy(f){if(ride.p)return rideZoom(f<1?.6:1/.6);const d=camera.position.length();flyTo(camera.position,clamp(1+(d-1)*f,controls.minDistance,controls.maxDistance));}
 $('zIn').addEventListener('click',()=>zoomBy(.45));$('zOut').addEventListener('click',()=>zoomBy(2.2));
+$('rideIn').addEventListener('click',()=>rideZoom(.6));$('rideOut').addEventListener('click',()=>rideZoom(1/.6));
 // keyboard: + and - zoom, the arrow keys turn the globe, L lists the flights on screen
 const spin=new THREE.Quaternion(),spinAx=new THREE.Vector3();
 addEventListener('keydown',e=>{if(/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)||e.metaKey||e.ctrlKey||e.altKey||!$('info').hidden)return;
-  if(e.key==='+'||e.key==='=')zoomBy(.45);else if(e.key==='-'||e.key==='_')zoomBy(2.2);
+  if(e.key==='/'){e.preventDefault();endTour();if(ride.p)stopRide();slashed=true;$('q').focus();}
+  else if(e.key==='+'||e.key==='=')zoomBy(.45);else if(e.key==='-'||e.key==='_')zoomBy(2.2);
   else if(e.key==='l'||e.key==='L')setList(!board.list);
   else if(e.key==='f'||e.key==='F'){if(ride.p)stopRide();else if(state.sel&&!state.sel.landed)startRide(state.sel);}
   else if(ride.p&&/^Arrow/.test(e.key)){e.preventDefault();rideTurn(e.key==='ArrowLeft'?-.12:e.key==='ArrowRight'?.12:0,e.key==='ArrowUp'?.08:e.key==='ArrowDown'?-.08:0);}
@@ -1720,10 +1761,36 @@ const sec=t=>{const d=document.createElement('div');d.className='sec';d.textCont
 const opt=(html,cls,act)=>{const b=document.createElement('button');b.type='button';b.tabIndex=-1;b.setAttribute('role','option');b.className=cls;b.innerHTML=html;
   b.addEventListener('click',()=>{closeSearch();act();});res.appendChild(b);};
 const say=html=>{const d=document.createElement('p');d.className='none';d.innerHTML=html;res.appendChild(d);};
+// the same box jumps to any view or tool: “weather”, “replay”, “top routes”. Pressing / opens it with these listed first,
+// and typing / before a word looks through these alone. on: is it showing now (picking it again turns it off)?
+const press=id=>()=>$(id).click(),lit=id=>()=>$(id).getAttribute('aria-pressed')==='true',iconOf=id=>$(id).querySelector('svg').outerHTML;
+const I=d=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+d+'</svg>';
+const COMMANDS=[ // {label, other words for it, icon, act, on, key}
+  {n:'Follow this flight',w:['follow','ride along'],i:I('<path d="M12 3 5 14l7-3 7 3z"/><path d="M12 16v5"/>'),act:()=>startRide(state.sel),when:()=>state.sel&&!state.sel.landed,key:'F'},
+  {n:'Planes over me',w:['over me','near me','my location','overhead'],i:I_NEAR,act:()=>locateMe()},
+  {n:'Fuel left',w:['fuel','fuel view'],i:I('<path d="M4 17a8 8 0 1 1 16 0M12 17l4-6"/>'),act:press('mFuel'),on:lit('mFuel'),stay:1},
+  {n:'If electric',w:['electric','battery','batteries'],i:I('<path d="M13 3 5 14h6l-1 7 8-11h-6z"/>'),act:press('mElec'),on:lit('mElec'),stay:1},
+  {n:'Top routes',w:['routes','busiest routes','arcs'],i:I('<circle cx="5" cy="17" r="2"/><circle cx="19" cy="17" r="2"/><path d="M5 13a7.5 7.5 0 0 1 14 0"/>'),act:press('mRoutes'),on:lit('mRoutes')},
+  {n:'Clouds and storms',w:['weather','clouds','storms','satellite'],i:iconOf('wxBtn'),act:press('wxBtn'),on:lit('wxBtn')},
+  {n:'Replay the last 24 hours',w:['replay','history','yesterday','playback','24h'],i:iconOf('replayBtn'),act:press('replayBtn'),on:lit('replayBtn')},
+  {n:'Tour the world',w:['tour','world tour'],i:iconOf('tourBtn'),act:press('tourBtn'),key:'T'},
+  {n:'List the flights on screen',w:['list','flights on screen'],i:iconOf('listBtn'),act:press('listBtn'),on:lit('listBtn'),key:'L'},
+  {n:'Whole globe',w:['zoom out','earth','world','reset','home'],i:I('<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c4.5 5 4.5 13 0 18M12 3c-4.5 5-4.5 13 0 18"/>'),act:()=>{closeRoutes();if(state.sel)select(null);if(state.q)clearAsk();if(area.on)clearArea();if(board.list)setList(false);flyTo(camera.position,1+2.2*Math.min(fitScale(),1.6));}},
+  {n:'How to read the globe',w:['help','how to','keyboard','shortcuts','lighter mode'],i:iconOf('infoBtn'),act:()=>setAbout(true)}];
+const findCommands=text=>{const t=fold(text).trim();return COMMANDS.filter(c=>(!c.when||c.when())&&(!t||[c.n,...c.w].some(x=>{x=x.toLowerCase();return x.startsWith(t)||t.length>2&&x.split(' ').some(w=>w.startsWith(t));})));};
+const sureCommand=(c,text)=>{const t=fold(text).trim();return [c.n,...c.w].some(x=>{x=x.toLowerCase();return x===t||t.length>=5&&x.startsWith(t);});};  // meant the tool, not a place that starts the same
+const listCommands=list=>list.forEach(c=>{const on=c.on&&c.on();
+  opt(c.i+'<span>'+esc(c.n)+'</span>'+(on?'<span class="kind">'+(c.stay?'Showing':'Turn off')+'</span>':c.key?'<span class="kind"><kbd>'+c.key+'</kbd></span>':''),'ex',c.act);});
+let slashed=false;  // opened with the / key
+q.addEventListener('blur',()=>{slashed=false;});
 function suggest(){
-  const raw=q.value.trim();res.textContent='';
+  let raw=q.value.trim();res.textContent='';
+  if(raw[0]==='/'){const list=findCommands(raw.slice(1));if(list.length){sec('Views and tools');listCommands(list);res.querySelector('button').classList.add('on');}else say('No view or tool called <b>“'+esc(raw.slice(1))+'”</b>.');res.hidden=false;return;}
+  if(!raw&&slashed){sec('Jump to');listCommands(findCommands(''));sec('Or ask');ASK_EXAMPLES.slice(0,4).forEach(x=>opt(I_FIND+esc(x),'ex',()=>runAsk(x)));res.hidden=false;return;}
   if(!raw){opt(I_NEAR+'Planes over me','ex',locateMe);sec('Or ask');ASK_EXAMPLES.forEach(x=>opt(I_FIND+esc(x),'ex',()=>runAsk(x)));res.hidden=false;return;}
   if(raw.length<2){say('Keep typing: a flight number like UA123, a city or an airport.');res.hidden=false;return;}
+  const cmds=findCommands(raw),sure=cmds.filter(c=>sureCommand(c,raw)),maybe=cmds.filter(c=>!sure.includes(c));
+  if(sure.length){sec('Views and tools');listCommands(sure);}
   const A=raw.length>=3?parseAsk(raw):null;
   if(A){const list=askMatches(A);sec('Ask the globe');
     const what=A.areaId&&(!area.on||area.id!==A.areaId)?'Shows the planes there':list.length?(A.record?'Top: '+(list[0].cs||list[0].hex.toUpperCase())+(list[0].B?' · '+AP[list[0].o][0]+' → '+AP[list[0].d][0]:''):list.length+' plane'+(list.length===1?'':'s')+' right now'):'No planes match right now';
@@ -1731,19 +1798,20 @@ function suggest(){
   const places=searchPlaces(raw),flights=findFlights(raw,6,!!(A&&A.isType)); // “A380” is a plane type, not Aegean flight A3 80…
   const listPlaces=()=>{if(places.length){sec('Places');places.forEach(h=>opt('<span class="pl"><b>'+esc(h[6])+'</b>'+(h[7]?'<small>'+esc(h[7])+'</small>':'')+'</span><span class="kind">'+esc(h[5])+'</span>','',()=>setArea(h[4])));}};
   const listFlights=()=>{if(flights.length){sec('Flights');flights.forEach(p=>{const reg=p.info&&p.info[0];
-    opt('<em class="fl">'+esc(p.cs||p.hex.toUpperCase())+(reg?' <small>'+esc(reg)+'</small>':'')+'</em><span>'+esc(p.B?AP[p.o][0]+' → '+AP[p.d][0]:(p.type||CLS[p.cls]))+(p.est?' <small>estimated</small>':'')+'</span>','',()=>select(p,true));});}};
+    opt('<em class="fl">'+esc(p.cs||p.hex.toUpperCase())+(reg?' <small>'+esc(reg)+'</small>':'')+'</em><span>'+esc(p.B?AP[p.o][0]+' → '+AP[p.d][0]:(p.type||CLS[p.cls]))+(p.est?' <small>estimated</small>':'')+'</span>','',()=>{if(RP.on)closeReplay();select(p,true);});});}};
   if(/\d/.test(raw)){listFlights();listPlaces();}else{listPlaces();listFlights();}  // a digit means a flight number, so flights go first
+  if(maybe.length){sec('Views and tools');listCommands(maybe);}
   const first=res.querySelector('button');
   if(first)first.classList.add('on');  // Enter takes the top match unless the arrow keys move the highlight
-  else say('Nothing in this snapshot matches <b>“'+esc(raw)+'”</b>. Try a flight number like UA123, a city or an airport code.');
+  else say('Nothing in this snapshot matches <b>“'+esc(raw)+'”</b>. Try a flight number like UA123, a city, an airport code or a view like “weather”.');
   res.hidden=false;
 }
 q.addEventListener('focus',suggest);
 q.addEventListener('input',suggest);
 // Enter picks the highlighted row. With an empty box nothing is highlighted, so Enter does nothing; when nothing matches, the list says so.
 q.addEventListener('keydown',e=>{
-  if(e.isComposing)return;
-  if(e.key==='Enter'){e.preventDefault();if(res.hidden)suggest();const b=res.querySelector('button.on');if(b)b.click();return;}
+  if(e.isComposing)return;  // (Enter stops here: the same press must not end a tour it has just started)
+  if(e.key==='Enter'){e.preventDefault();e.stopPropagation();if(res.hidden)suggest();const b=res.querySelector('button.on');if(b)b.click();return;}
   if(e.key!=='ArrowDown'&&e.key!=='ArrowUp')return;
   e.preventDefault();if(res.hidden){suggest();return;}
   const rows=[...res.querySelectorAll('button')];if(!rows.length)return;
@@ -1757,7 +1825,7 @@ q.addEventListener('keydown',e=>{
   qx.addEventListener('click',closeSearch);
   document.addEventListener('pointerdown',e=>{if(!res.hidden&&!box.contains(e.target))res.hidden=true;},true);
   box.addEventListener('focusout',e=>{if(!box.contains(e.relatedTarget)&&e.relatedTarget)res.hidden=true;});}
-addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(!res.hidden)res.hidden=true;else if(!info.hidden){info.hidden=true;infoBtn.setAttribute('aria-expanded','false');}else if(ride.p)stopRide();else if(state.sel){const back=board.list&&card.contains(document.activeElement);select(null);if(back){const r=$('board').querySelector('.brow');if(r)r.focus({preventScroll:true});}}else if(board.list&&!$('board').hidden){setList(false);$('listBtn').focus({preventScroll:true});}else if(state.q)clearAsk();else if(area.on)clearArea();});
+addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(!res.hidden){res.hidden=true;if(!q.value)q.blur();}else if(!info.hidden){info.hidden=true;infoBtn.setAttribute('aria-expanded','false');}else if(ride.p)stopRide();else if(state.sel){const back=board.list&&card.contains(document.activeElement);select(null);if(back){const r=$('board').querySelector('.brow');if(r)r.focus({preventScroll:true});}}else if(board.list&&!$('board').hidden){setList(false);$('listBtn').focus({preventScroll:true});}else if(state.q)clearAsk();else if(area.on)clearArea();});
 
 // ---------- 24-hour replay: one frame per hour, recorded by the site's refresh job ----------
 // Planes seen in two neighbouring frames glide between them along a great circle; planes that take off or land in
@@ -1830,7 +1898,7 @@ function setPlaying(on){RP.playing=on&&RP.frames&&RP.frames.length>1;$('rpPlay')
   $('rpIcon').setAttribute('d',RP.playing?'M7 5h4v14H7zM13 5h4v14h-4z':'M7 5l12 7-12 7z');RP.last=performance.now();}
 async function openReplay(){
   closeRoutes();
-  RP.on=true;document.body.classList.add('replaying');$('replay').hidden=false;placeReplay();$('replayBtn').setAttribute('aria-pressed','true');renderKey();
+  RP.on=true;document.body.classList.add('replaying');$('replay').hidden=false;$('replayBtn').setAttribute('aria-pressed','true');renderKey();
   clearAsk();select(null);renderCard();setHash('replay');ptsObj.visible=false;trails.visible=tails.visible=false;rObj.visible=true;drawArea();
   if(!RP.frames&&!RP.loading){RP.loading=true;
     try{const d=await (await fetch(REPLAY_URL)).json();RP.frames=(d.frames||[]).sort((a,b)=>a.t-b.t);RP.frames.forEach(rPrep);}catch(e){RP.frames=[];}
@@ -1844,9 +1912,9 @@ async function openReplay(){
 }
 function closeReplay(){RP.on=false;setPlaying(false);if(location.hash==='#replay')setHash(area.on&&area.id?'area/'+area.id:'');document.body.classList.remove('replaying');$('replay').hidden=true;$('replayBtn').setAttribute('aria-pressed','false');
   rObj.visible=false;ptsObj.visible=true;drawArea();applyTrails();step();refreshArea();recolor();summary();renderCard();renderKey();}
-// keep the timeline just above the bottom bar, whose height changes as it wraps on narrow screens
+// the timeline, the key and the credits sit just above the toolbar, whose height changes on phones and with the battery slider
 const barEl=document.querySelector('.bar');
-const placeReplay=()=>{$('replay').style.bottom=Math.round(innerHeight-barEl.getBoundingClientRect().top+10)+'px';};
+const placeReplay=()=>{if(barEl.offsetHeight)document.documentElement.style.setProperty('--dock',Math.round(barEl.offsetHeight+parseFloat(getComputedStyle(barEl).bottom))+'px');};
 new ResizeObserver(placeReplay).observe(barEl);addEventListener('resize',placeReplay);
 $('replayBtn').addEventListener('click',()=>RP.on?closeReplay():openReplay());
 $('rpClose').addEventListener('click',closeReplay);
@@ -1861,7 +1929,7 @@ function replayTick(now){
 
 // ---------- top routes: glowing arcs for the 20 routes burning the most fuel ----------
 // A route is a pair of airports, both directions together, ranked by the fuel its planes in the air burn per hour (the
-// same modelled figure as the total in the bottom bar). It is worked out when the view opens and then holds still.
+// same modelled figure as the total in the sentence at the top). It is worked out when the view opens and then holds still.
 const ROUTES_N=20;
 const cityOf=icao=>String(AP[icao][1]||AP[icao][0]).split(' / ')[0];
 function rankRoutes(){
@@ -2374,7 +2442,7 @@ function frame(t){
   if(window.__hznCovered)return; // the narrated tour is showing the next page on top of this one
   if(FH_LITE&&t-lastDraw<30){requestAnimationFrame(frame);return;}  // lighter mode: about 30 frames a second
   const sinceDraw=t-lastDraw;lastDraw=t;
-  tickPlanes();
+  tickPlanes();tickNow();
   if(ride.p)rideFrame(t);
   if(leave.p)leaveFrame(t);
   if(fly){const k=clamp((t-fly.t0)/1300,0,1),e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;
@@ -2436,14 +2504,14 @@ if(!STILL_MODE)try{if(localStorage.getItem('fh-weather')==='1')whenStatic(()=>se
   if(k&&Date.now()-k.t<30000){if(k.mode==='elec')$('mElec').click();
     if(k.sel){const p=findFlights(k.sel,1)[0];if(p){select(p,false);if(k.ride&&!p.landed)startRide(p,true);}}
     if(k.area)whenStatic(()=>{if(DATA.areas.index.some(x=>x[0]===k.area))setArea(k.area);});
-    if(k.list)setList(true);if(k.routes)openRoutes(false);if(k.tour)tour.resume=k.tour;}}
+    if(k.list)setList(true);if(k.routes)openRoutes(false);if(k.tour)tour.resume=k.tour;if(k.burned&&live.about==='')live.kg=k.burned;}}
 // newer flights: every 5 minutes, ask whether data.js has changed. When it has, update by itself if nobody is using
 // the page (hidden tab, or two minutes without a touch and nothing open); otherwise offer an Update button. An update
 // reloads in place: the page shows its last frame while the new data comes in, on the same view, flight and mode.
 let lastUse=Date.now();['pointerdown','keydown','wheel','touchstart'].forEach(n=>addEventListener(n,()=>{lastUse=Date.now();},{passive:true,capture:true}));
 function updateNow(){const [la,lo]=toLatLon(camera.position),d=camera.position.length();
   try{renderer.render(scene,camera);sessionStorage.setItem('fh-arrive',JSON.stringify({t:Date.now(),w:innerWidth,h:innerHeight,img:canvas.toDataURL('image/jpeg',.82)}));}catch(e){}
-  try{sessionStorage.setItem('fh-keep',JSON.stringify({t:Date.now(),sel:state.sel&&(state.sel.cs||state.sel.hex),mode:state.mode,ride:!!ride.p,area:area.on&&!/^near/.test(area.id||'')?area.id:null,list:board.list,routes:routes.on,tour:tour.on?{i:tour.i,auto:tour.auto}:null}));}catch(e){}
+  try{sessionStorage.setItem('fh-keep',JSON.stringify({t:Date.now(),sel:state.sel&&(state.sel.cs||state.sel.hex),mode:state.mode,ride:!!ride.p,area:area.on&&!/^near/.test(area.id||'')?area.id:null,list:board.list,routes:routes.on,tour:tour.on?{i:tour.i,auto:tour.auto}:null,burned:live.about===''?live.kg:0}));}catch(e){}
   history.replaceState(null,'',location.pathname+location.search+'#at/'+la.toFixed(3)+','+lo.toFixed(3)+','+d.toFixed(4));location.reload();}
 $('newer').addEventListener('click',updateNow);
 if(!STILL_MODE){let seen=null;
