@@ -72,8 +72,8 @@ const SHOTS = {
   globe: () => globe(900, () => FH.fly(43, 9, 1.32), 22000),
   routes: () => globe(900, () => { document.getElementById('mRoutes').click(); FH.fly(38, -25, 2.9); }, 9000),
   scatter: async () => { const page = await open('model/', 1200, 900, 2, '.sh{display:none!important}'); await page.waitForTimeout(2500);
-    await page.evaluate(() => document.getElementById('scatter').scrollIntoView({ block: 'center' })); await page.waitForTimeout(1500);
-    return page.locator('#scatter').screenshot(); },
+    await page.evaluate(() => document.querySelector('#scatterWrap svg').scrollIntoView({ block: 'center' })); await page.waitForTimeout(1500);
+    return page.locator('#scatterWrap svg').screenshot(); },
   chip: async () => { const page = await open('chip/', 1100, 700, 1.5, 'body>:not(#stage){visibility:hidden!important}');
     await page.waitForTimeout(14000); return page.screenshot(); },
   layout: async () => fs.readFileSync(path.join(DOCS, 'silicon/layout-zoom.webp')),

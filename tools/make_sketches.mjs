@@ -315,6 +315,73 @@ sketch('key', 360, 110, ({ g, C, T }) => {
   T(60, 100, 'near reserve', 23, 'c-ink'); T(180, 100, 'low', 23, 'c-ink'); T(300, 100, 'plenty', 23, 'c-ink');
 });
 
+// for the Dashboard: a swimming pool, the four "what if" ideas, and four aircraft seen from above, drawn to one scale
+sketch('pool', 200, 140, ({ g, P, CV, L }) => {
+  g();
+  P('M44 36 L156 36 L188 116 L12 116 Z');
+  P('M52 46 L148 46 L172 106 L28 106 Z', { stroke: 'faint', strokeWidth: 1.6 });
+  L(76, 46, 64, 106, { stroke: 'faint', strokeWidth: 1.4 }); L(100, 46, 100, 106, { stroke: 'faint', strokeWidth: 1.4 }); L(124, 46, 136, 106, { stroke: 'faint', strokeWidth: 1.4 });
+  g('waves');
+  for (const [y, a, b] of [[60, 54, 146], [76, 48, 152], [93, 42, 158]]) CV([0, 1, 2, 3, 4, 5, 6].map(i => [a + (b - a) * i / 6, y + (i % 2 ? -4 : 2)]), { stroke: 'mid', strokeWidth: 2, roughness: .6 });
+});
+sketch('leaf', 200, 140, ({ g, P, L, CV }) => {
+  g();
+  P('M100 14 C100 14 62 62 62 90 C62 112 79 128 100 128 C121 128 138 112 138 90 C138 62 100 14 100 14 Z');
+  g();
+  P('M82 104 C80 82 94 72 120 72 C120 96 106 108 82 104 Z', { stroke: 'hi' });
+  CV([[78, 112], [92, 96], [110, 82]], { stroke: 'hi', strokeWidth: 1.8 });
+});
+sketch('battery', 200, 140, ({ g, R, P }) => {
+  g();
+  R(30, 42, 128, 60); R(158, 60, 12, 24);
+  g();
+  R(38, 50, 30, 44, hatch('hi')); R(74, 50, 30, 44, hatch('hi'));
+  g();
+  P('M128 48 L114 74 L126 74 L120 96 L140 68 L128 68 L136 48 Z', { stroke: 'mid', strokeWidth: 2 });
+});
+sketch('prop', 200, 140, ({ g, C, L, E, P }) => {
+  g();
+  C(100, 76, 44); L(8, 62, 79, 70); L(192, 62, 121, 70); L(8, 62, 78, 78); L(192, 62, 122, 78);
+  L(100, 54, 100, 24); L(82, 25, 118, 25);
+  P('M88 70 L96 66 M112 70 L104 66', { roughness: .5 });
+  L(88, 97, 84, 112); L(112, 97, 116, 112); C(84, 116, 8); C(116, 116, 8);
+  g('waves');
+  E(48, 69, 12, 58, { stroke: 'hi' }); E(152, 69, 12, 58, { stroke: 'hi' });
+  g();
+  C(48, 69, 9, dots('ink')); C(152, 69, 9, dots('ink'));
+});
+sketch('hydrogen', 200, 140, ({ g, R, L, A, T }) => {
+  g();
+  L(54, 32, 146, 32); L(54, 108, 146, 108);
+  A(54, 70, 60, 76, .5 * PI, 1.5 * PI); A(146, 70, 60, 76, 1.5 * PI, 2.5 * PI);
+  L(66, 109, 60, 126); L(134, 109, 140, 126); R(92, 20, 16, 12);
+  g();
+  T(100, 84, 'H₂', 40, 'c-hi');
+});
+// nose up, wings swept: fuselage length and wingspan in metres, engines on each side
+function fromAbove(name, len, span, engines, straight = false) {
+  sketch(name, 200, 200, ({ g, P, R }) => {
+    const k = 2.5, L = len * k, S = span * k / 2, w = Math.max(5, L * .042), top = 100 - L / 2, bot = 100 + L / 2, x = 100;
+    const root = top + L * .38, sweep = straight ? L * .02 : L * .24, chord = L * (straight ? .09 : .17), tip = L * .04;
+    g();
+    P(`M${x} ${top} C${x + w} ${top + 3} ${x + w} ${top + L * .1} ${x + w} ${top + L * .16} L${x + w} ${bot - L * .18} L${x} ${bot} L${x - w} ${bot - L * .18} L${x - w} ${top + L * .16} C${x - w} ${top + L * .1} ${x - w} ${top + 3} ${x} ${top}`, { roughness: .7 });
+    for (const s of [-1, 1]) {
+      P(`M${x + s * w} ${root} L${x + s * S} ${root + sweep} L${x + s * S} ${root + sweep + tip} L${x + s * w} ${root + chord}`, { roughness: .8 });
+      P(`M${x + s * w * .7} ${bot - L * .14} L${x + s * S * .36} ${bot - L * .05} L${x + s * S * .36} ${bot - L * .02} L${x + s * w * .3} ${bot - L * .05}`, { roughness: .7 });
+    }
+    g();
+    for (const s of [-1, 1]) for (let e = 0; e < engines; e++) {
+      const f = engines === 2 ? .36 + e * .28 : .34, ex = x + s * S * f, ey = root + sweep * f - L * .055;
+      R(ex - w * .42, ey, w * .84, L * .08, { stroke: 'mid', roughness: .6, strokeWidth: 1.8 });
+    }
+  });
+}
+fromAbove('from-above-heavy', 73, 65, 1);      // Boeing 777-300ER
+fromAbove('from-above-wide', 63, 60, 1);       // Boeing 787-9
+fromAbove('from-above-narrow', 39.5, 35.8, 1); // Boeing 737-800
+fromAbove('from-above-regional', 31.7, 26, 1); // Embraer 175
+fromAbove('from-above-turboprop', 27.2, 27, 1, true); // ATR 72
+
 // arrows between steps: across (left to right) and down (for narrow screens)
 sketch('arrow', 100, 50, ({ g, CV, PL }) => {
   g('arw');

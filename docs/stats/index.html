@@ -5,7 +5,7 @@
 <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="../assets/touch-icon.png">
 <link rel="stylesheet" href="../assets/site.css?v=574ae0f363">
-<link rel="stylesheet" href="../assets/pages.css?v=c3fc6055d4">
+<link rel="stylesheet" href="../assets/pages.css?v=0182dc042d">
 <script src="../assets/analytics.js?v=d8e57b82e5" defer></script>
 <script src="../assets/sitenav.js?v=43473671c5" defer></script>
 <script src="../assets/motion.js?v=fb35395351" defer></script>
@@ -17,6 +17,7 @@
 <meta name="theme-color" content="#0b0d10">
 <meta name="twitter:card" content="summary_large_image">
 <script src="../assets/glossary.js?v=1ec3cdfa1b" defer></script>
+<script src="../assets/pencil.js?v=bfac4330f6"></script>
 <meta property="og:image" content="https://hzn1.com/assets/og-stats.jpg?v=490be177ee">
 <meta property="og:image:alt" content="The globe with glowing arcs along the routes burning the most jet fuel.">
 <meta name="description" content="How much jet fuel airliners were burning at the latest snapshot, which airlines and aircraft burn it, and what cleaner fuels or batteries could save.">
@@ -29,16 +30,16 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@600&family=Figtree:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;1,6..72,400&display=swap">
 <style>
-/* Night: the headline numbers, recent snapshots, who burns the fuel, routes and aircraft, then what could change.
-   Paper: how it's measured and the sources. The shared look is in assets/pages.css. */
+/* room for the numbers while they load, so nothing below jumps when they arrive */
+#lede{min-height:3.1em}#tiles:empty{min-height:110px}@media (max-width:700px){#lede{min-height:4.7em}#tiles:empty{min-height:226px}}
+/* Night: the headline numbers, the last 24 hours, what that much fuel looks like, who burns it, then what could change.
+   Paper: how it's measured and the sources. Every chart is drawn in pencil (assets/pencil.js) and drawn again when a new
+   snapshot arrives while the page is open. The shared look is in assets/pages.css. */
 .late{color:var(--warn)}
 .plain{border-top:1px solid var(--line-strong);padding-top:18px;min-width:0}
 .plain h3,.panel h3{margin-bottom:14px}
 .chart{position:relative;min-width:0}
-svg{display:block;width:100%;height:auto;overflow:visible}
-svg text{font-family:var(--f-sans);font-size:13px;fill:var(--muted)}
-.gridline{stroke:var(--line);stroke-width:1}
-.axis{stroke:var(--line-strong);stroke-width:1}
+.pc text.hand{paint-order:stroke;stroke:var(--bg);stroke-width:7px;stroke-linejoin:round}  /* handwriting stays readable over the shading */
 .empty{font-size:16px;color:var(--muted);max-width:34em}
 .tip{position:absolute;pointer-events:none;background:var(--ground);border:1px solid var(--line-strong);border-radius:6px;padding:8px 11px;font-size:14px;line-height:1.4;z-index:2;white-space:nowrap}
 .tip b{font-weight:600}
@@ -47,30 +48,47 @@ svg text{font-family:var(--f-sans);font-size:13px;fill:var(--muted)}
 .brow{display:grid;grid-template-columns:minmax(0,220px) minmax(0,1fr) 150px;gap:14px;align-items:center;padding:7px 0;font-size:15px}
 .brow .l{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .brow .l small{color:var(--faint);font:13px var(--f-mono);margin-right:8px}
-.brow .track{height:8px;position:relative}
-.brow .fill{position:absolute;left:0;top:0;bottom:0;border-radius:1px;background:var(--text);min-width:2px;transform-origin:left center}
-body:not(.settled) .brow .fill{animation:grow .9s var(--ease-out) both}
-@keyframes grow{from{transform:scaleX(0)}}
-body:not(.settled) .chart path.ln{stroke-dasharray:var(--len);stroke-dashoffset:var(--len);animation:draw 1.3s cubic-bezier(.3,.6,.2,1) forwards}
-body:not(.settled) .chart path.ar{opacity:0;animation:fade .9s .5s ease forwards}
-@keyframes draw{to{stroke-dashoffset:0}}
-@keyframes fade{to{opacity:1}}
-@media (prefers-reduced-motion:reduce){body .brow .fill,body .chart path{animation:none!important;stroke-dasharray:none;opacity:1}}
-.spark{display:block;width:100%;height:26px}
-.spark.empty{display:none}
+.brow .track{height:14px;min-width:0}
 .brow .v{text-align:right;font-variant-numeric:tabular-nums;color:var(--text);white-space:nowrap}
 .brow .v small{color:var(--faint);font-size:14px}
 .grid2 .brow{grid-template-columns:minmax(0,200px) minmax(0,1fr) 110px}
-@media (max-width:560px){.brow,.grid2 .brow{grid-template-columns:minmax(0,140px) minmax(0,1fr) auto;gap:10px}.brow .v small{display:none}}
+@media (max-width:560px){.brow,.grid2 .brow{grid-template-columns:minmax(0,140px) minmax(0,1fr) auto;gap:10px}.brow .v small,.brow .l small{display:none}}
 .routes{display:flex;flex-direction:column}
 .rrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;padding:10px 0;border-bottom:1px solid var(--line);font-size:16px}
 .rrow:last-child{border-bottom:0}
 .rrow b{font-weight:600}
 .rrow small{grid-column:1;color:var(--muted);font-size:14px}
 .rrow .n{grid-row:1 / span 2;grid-column:2;align-self:center;color:var(--muted);font-size:15px}
+.more-btn{align-self:flex-start;margin-top:14px}
+/* the last 24 hours: one wide drawing, with a switch for what it shows */
+.day-top{display:flex;justify-content:space-between;align-items:center;gap:14px 28px;flex-wrap:wrap}
+.when{display:flex;align-items:center;gap:10px;font-size:15px;color:var(--muted)}
+.when b{color:var(--text);font-weight:600}
+.when i{width:9px;height:9px;border-radius:50%;background:var(--sk-hi);flex:none}
+.when.late i{background:var(--warn)}
+.when.new{color:var(--sk-hi)}
+#cDay svg{touch-action:pan-y}
+#cDay svg:focus-visible{outline-offset:8px}
+/* the same fuel in things you can picture */
+.like .big{display:block;font:400 clamp(30px,3vw,42px)/1.05 var(--f-display);letter-spacing:-.01em;margin-bottom:10px;color:var(--text);font-variant-numeric:tabular-nums}
+.like .sk{width:min(100%,150px)}
+@media (max-width:860px){.like>div{display:grid;grid-template-columns:120px minmax(0,1fr);column-gap:18px}.like .sk{grid-row:1/3;width:120px;align-self:center;margin:0}.like .big{align-self:end}}
+.like a{color:var(--text);text-decoration-color:var(--line-strong)}
+/* flights against fuel, by size of plane: each drawn from above, to one scale */
+.sizes{display:flex;flex-direction:column;border-top:1px solid var(--line-strong)}
+.size{display:grid;grid-template-columns:108px minmax(0,230px) minmax(0,1fr);gap:clamp(14px,2.4vw,36px);align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
+.size>.sk{width:108px}
+.size b{display:block;font-weight:600}
+.size small{font-size:14px;color:var(--muted)}
+.duo{display:grid;grid-template-columns:52px minmax(0,1fr) 46px;gap:8px 12px;align-items:center;font-size:14px;color:var(--muted)}
+.duo .v{text-align:right;color:var(--text);font-size:15px}
+.duo .track{height:14px;min-width:0}
+@media (max-width:760px){.size{grid-template-columns:84px minmax(0,1fr);gap:4px 14px;padding:12px 0}.size>.sk{width:84px;grid-row:1/3}.size>div:nth-child(2){align-self:end}.duo{grid-template-columns:40px minmax(0,1fr) 40px;gap:6px 8px}}
 /* what-if scenarios */
 .sc{display:flex;flex-direction:column;gap:16px}
 .sc h3{margin:0}
+.sc .top{display:flex;justify-content:space-between;align-items:flex-start;gap:16px}
+.sc .top .sk{width:96px;margin:-4px 0 -8px;flex:none}
 .sc .big{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
 .sc .big b{font:400 clamp(34px,3.3vw,46px)/1 var(--f-display);letter-spacing:-.01em;color:var(--teal)}
 .sc .big span{font-size:15px;color:var(--muted)}
@@ -80,7 +98,6 @@ body:not(.settled) .chart path.ar{opacity:0;animation:fade .9s .5s ease forwards
 .facts{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;margin:0;font-size:15px}
 .facts dt{color:var(--muted)}
 .facts dd{margin:0;text-align:right;font-variant-numeric:tabular-nums}
-.compare .brow .fill{background:var(--teal)}
 .sources{columns:2;column-gap:clamp(24px,3.5vw,56px);padding:0;margin:0;list-style:none;font-size:15px}
 .sources li{padding:5px 0;break-inside:avoid}
 .sources a{text-decoration-color:var(--line-strong)}
@@ -102,7 +119,7 @@ body:not(.settled) .chart path.ar{opacity:0;animation:fade .9s .5s ease forwards
 <main>
   <div class="hero night"><div class="wrap">
     <nav class="subnav" aria-label="How it works"><a href="../model/">Accuracy</a><a href="../stats/" aria-current="page">Dashboard</a><a href="../drivers/">For drivers</a></nav>
-    <p class="state">Running, from the latest snapshot</p>
+    <p class="state" data-no-gloss>Running, from the latest snapshot</p>
     <h1 class="display">Jet fuel burning in the sky, <em>at the last snapshot.</em></h1>
     <p class="lede">Every flight the network can see, run through a fuel model of its exact aircraft type.</p>
     <p class="lede" id="lede">Loading the latest numbers…</p>
@@ -111,23 +128,51 @@ body:not(.settled) .chart path.ar{opacity:0;animation:fade .9s .5s ease forwards
 
   <div class="band night"><div class="wrap stack">
     <section aria-labelledby="h-day">
-      <div class="sec-head"><h2 id="h-day">Recent snapshots</h2>
-        <p>Each point is one snapshot. Traffic rises and falls as the day moves around the world.</p></div>
-      <div class="grid2">
-        <div class="plain"><h3>Planes in the air</h3><div class="chart" id="cPlanes"></div></div>
-        <div class="plain"><h3>Fuel burned per hour <span class="muted" style="font-weight:400">(tonnes, modelled flights)</span></h3><div class="chart" id="cBurn"></div></div>
+      <div class="sec-head"><h2 id="h-day">The last 24 hours</h2>
+        <p>Each dot is one snapshot. Traffic rises and falls as the day moves around the world.</p></div>
+      <div class="day-top">
+        <div class="seg" id="metric" role="group" aria-label="What the chart shows">
+          <button type="button" data-m="planes" aria-pressed="true">Planes</button>
+          <button type="button" data-m="fuel" aria-pressed="false">Fuel an hour</button>
+          <button type="button" data-m="co2" aria-pressed="false">CO₂ an hour</button>
+        </div>
+        <p class="when" id="when" role="status"></p>
       </div>
+      <div class="chart" id="cDay"></div>
+    </section>
+
+    <section aria-labelledby="h-like">
+      <div class="sec-head"><h2 id="h-like">How much is that?</h2></div>
+      <div class="cols like">
+        <div><svg class="sk sk-pool" viewBox="0 0 200 140" stroke-width="2.2" aria-hidden="true" focusable="false"><g class="sk-g" style="--k:0"><path d="M42 36 C74 37,99 35,155 34" pathLength="1"/><path d="M43 35 C76 35,108 35,156 36" pathLength="1"/><path d="M157 38 C167 67,180 95,190 115" pathLength="1"/><path d="M156 35 C164 54,171 71,188 116" pathLength="1"/><path d="M187 116 C150 118,115 117,12 118" pathLength="1"/><path d="M187 116 C125 118,62 117,11 117" pathLength="1"/><path d="M12 116 C18 96,28 80,44 36" pathLength="1"/><path d="M13 117 C25 88,36 57,44 36" pathLength="1"/><path class="c-faint" d="M53 45 C75 44,101 44,149 47" stroke-width="1.6" pathLength="1"/><path class="c-faint" d="M52 47 C83 46,112 47,148 46" stroke-width="1.6" pathLength="1"/><path class="c-faint" d="M148 48 C156 70,167 92,173 106" stroke-width="1.6" pathLength="1"/><path class="c-faint" d="M148 45 C155 63,162 79,171 105" stroke-width="1.6" pathLength="1"/><path class="c-faint" d="M170 108 C142 105,108 104,28 105" stroke-width="1.6" pathLength="1"/><path class="c-faint" d="M171 107 C125 105,76 106,27 106" stroke-width="1.6" pathLength="1"/><path class="c-faint" d="M29 104 C38 86,42 66,50 47" stroke-width="1.6" pathLength="1"/><path class="c-faint" d="M28 107 C35 85,45 66,51 46" stroke-width="1.6" pathLength="1"/><path class="c-faint" d="M76 44 C74 59,72 75,66 105" stroke-width="1.4" pathLength="1"/><path class="c-faint" d="M76 46 C72 66,67 86,65 106" stroke-width="1.4" pathLength="1"/><path class="c-faint" d="M99 47 C99 63,100 75,99 108" stroke-width="1.4" pathLength="1"/><path class="c-faint" d="M100 45 C99 67,100 88,99 105" stroke-width="1.4" pathLength="1"/><path class="c-faint" d="M126 46 C128 62,131 75,136 106" stroke-width="1.4" pathLength="1"/><path class="c-faint" d="M125 46 C130 68,132 92,136 105" stroke-width="1.4" pathLength="1"/></g><g class="sk-g waves" style="--k:1"><path class="c-mid" d="M54 62 C56 61,64 55,69 55 C74 55,79 61,85 61 C90 62,95 56,100 56 C105 57,109 63,115 63 C120 63,126 56,131 56 C136 56,143 61,145 62" stroke-width="2" pathLength="1"/><path class="c-mid" d="M55 62 C57 60,65 56,70 56 C75 56,79 62,84 62 C89 62,95 55,100 55 C105 55,111 61,116 61 C121 61,125 55,130 55 C135 55,143 62,145 63" stroke-width="2" pathLength="1"/><path class="c-mid" d="M48 78 C51 77,60 72,66 72 C72 72,77 78,82 78 C88 78,94 72,100 72 C106 71,112 77,118 77 C123 77,129 71,134 71 C140 72,149 77,152 79" stroke-width="2" pathLength="1"/><path class="c-mid" d="M48 77 C51 76,60 72,66 73 C71 73,76 79,82 79 C87 78,94 72,100 72 C106 72,111 77,117 77 C123 78,129 72,135 72 C141 73,149 77,152 78" stroke-width="2" pathLength="1"/><path class="c-mid" d="M42 94 C45 94,55 89,62 89 C68 90,74 95,80 95 C86 95,94 89,100 89 C107 89,113 95,119 95 C125 95,132 89,139 89 C145 89,155 94,158 95" stroke-width="2" pathLength="1"/><path class="c-mid" d="M41 96 C44 95,55 89,61 89 C68 88,75 94,81 94 C88 94,94 89,100 90 C107 90,114 95,120 95 C126 95,131 89,138 89 C144 89,155 93,158 94" stroke-width="2" pathLength="1"/></g></svg><b class="big" id="poolOut">…</b><p>is how often those planes empty an Olympic pool of jet fuel (50 by 25 metres, 2 metres deep).</p></div>
+        <div><svg class="sk sk-pump" viewBox="0 0 200 140" stroke-width="2.2" aria-hidden="true" focusable="false"><g class="sk-g" style="--k:0"><path d="M45 28 C64 25,84 24,112 28" pathLength="1"/><path d="M47 26 C69 26,93 26,109 25" pathLength="1"/><path d="M110 26 C110 52,111 82,109 125" pathLength="1"/><path d="M109 25 C109 48,109 69,110 124" pathLength="1"/><path d="M111 126 C93 125,74 126,44 122" pathLength="1"/><path d="M110 123 C93 124,75 124,47 123" pathLength="1"/><path d="M44 126 C44 89,46 57,44 26" pathLength="1"/><path d="M47 125 C48 91,48 57,46 25" pathLength="1"/><path class="c-faint" d="M54 39 C66 37,80 37,99 38" pathLength="1"/><path class="c-faint" d="M55 39 C74 38,90 38,99 37" pathLength="1"/><path class="c-faint" d="M100 38 C99 43,100 54,98 60" pathLength="1"/><path class="c-faint" d="M101 37 C100 46,101 53,100 62" pathLength="1"/><path class="c-faint" d="M99 61 C87 65,73 60,54 62" pathLength="1"/><path class="c-faint" d="M100 62 C88 61,78 62,57 62" pathLength="1"/><path class="c-faint" d="M56 61 C54 56,58 49,57 39" pathLength="1"/><path class="c-faint" d="M56 63 C57 55,55 47,55 37" pathLength="1"/><path d="M37 126 C60 127,84 125,122 125" pathLength="1"/><path d="M36 126 C55 126,73 127,122 127" pathLength="1"/><path d="M110 52 C138 52,143 70,143 86" pathLength="1"/><path d="M111 50 C139 50,144 71,143 90" pathLength="1"/><path d="M144 87 C144 92,145 95,144 101" pathLength="1"/><path d="M144 88 C145 91,144 93,144 100" pathLength="1"/><path d="M137 101 C141 100,145 100,151 99" pathLength="1"/><path d="M138 101 C141 100,146 99,153 100" pathLength="1"/><path d="M151 101 C152 105,150 108,150 115" pathLength="1"/><path d="M153 100 C151 103,150 108,150 114" pathLength="1"/><path d="M150 114 C147 114,143 115,141 114" pathLength="1"/><path d="M150 114 C146 114,143 114,140 114" pathLength="1"/><path d="M140 115 C139 110,138 107,138 99" pathLength="1"/><path d="M140 114 C139 108,138 103,138 100" pathLength="1"/></g><g class="sk-g" style="--k:1"><path class="c-mid" d="M170 40 C170 40,170 40,170 40" stroke-width="1.6" pathLength="1"/><path class="c-mid" d="M162 53 C165 52,169 48,173 43" stroke-width="1.6" pathLength="1"/><path class="c-mid" d="M158 63 C162 60,168 56,173 48" stroke-width="1.6" pathLength="1"/><path class="c-mid" d="M158 71 C167 65,170 60,180 53" stroke-width="1.6" pathLength="1"/><path class="c-mid" d="M160 74 C161 73,169 66,181 56" stroke-width="1.6" pathLength="1"/><path class="c-mid" d="M164 79 C168 73,177 68,183 62" stroke-width="1.6" pathLength="1"/><path class="c-mid" d="M167 80 C172 80,175 75,183 66" stroke-width="1.6" pathLength="1"/><path class="c-mid" d="M175 81 C178 79,181 77,185 73" stroke-width="1.6" pathLength="1"/><path class="c-mid" d="M170 40 C171 42,157 59,155 67" pathLength="1"/><path class="c-mid" d="M169 41 C172 39,155 58,156 67" pathLength="1"/><path class="c-mid" d="M156 68 C158 75,161 84,171 82" pathLength="1"/><path class="c-mid" d="M154 68 C154 78,163 81,172 84" pathLength="1"/><path class="c-mid" d="M170 82 C177 82,182 77,183 67" pathLength="1"/><path class="c-mid" d="M170 83 C179 80,183 73,184 68" pathLength="1"/><path class="c-mid" d="M184 68 C185 59,171 40,168 38" pathLength="1"/><path class="c-mid" d="M182 67 C183 60,168 41,171 40" pathLength="1"/><path class="c-mid" d="M170 40 C170 40,170 40,170 40" pathLength="1"/><path class="c-mid" d="M170 40 C170 40,170 40,170 40" pathLength="1"/></g></svg><b class="big" id="sinceOut">…</b><p>burned since you opened this page, if every plane keeps its rate at the snapshot.</p></div>
+        <div><svg class="sk sk-car" viewBox="0 0 200 140" stroke-width="2.2" aria-hidden="true" focusable="false"><g class="sk-g" style="--k:0"><path d="M9 111 C51 112,91 111,191 113" pathLength="1"/><path d="M7 112 C73 113,137 112,192 113" pathLength="1"/><path d="M21 96 C24 90,23 85,26 73" pathLength="1"/><path d="M20 93 C22 87,24 78,26 74" pathLength="1"/><path d="M26 74 C32 66,40 61,52 64" pathLength="1"/><path d="M27 75 C32 64,39 63,50 60" pathLength="1"/><path d="M50 63 C56 63,65 63,71 62" pathLength="1"/><path d="M50 63 C59 61,68 61,72 62" pathLength="1"/><path d="M71 61 C78 56,85 49,95 43" pathLength="1"/><path d="M72 63 C79 55,87 48,95 42" pathLength="1"/><path d="M94 43 C106 44,120 42,140 43" pathLength="1"/><path d="M94 42 C109 41,128 41,140 43" pathLength="1"/><path d="M142 43 C148 49,157 58,163 62" pathLength="1"/><path d="M141 42 C148 49,156 57,165 61" pathLength="1"/><path d="M164 62 C167 63,171 64,177 67" pathLength="1"/><path d="M163 62 C168 63,171 64,177 66" pathLength="1"/><path d="M178 66 C185 70,187 74,188 82" pathLength="1"/><path d="M177 65 C185 66,188 74,188 80" pathLength="1"/><path d="M185 81 C186 86,185 91,187 95" pathLength="1"/><path d="M186 82 C186 86,186 89,186 94" pathLength="1"/><path d="M187 95 C149 94,112 92,22 95" pathLength="1"/><path d="M185 93 C150 91,112 92,21 93" pathLength="1"/><path d="M81 62 C86 59,91 57,101 51" pathLength="1"/><path d="M82 62 C88 57,96 52,100 49" pathLength="1"/><path d="M99 51 C101 49,107 50,118 47" pathLength="1"/><path d="M98 49 C105 49,110 50,116 49" pathLength="1"/><path d="M117 48 C117 55,117 60,117 61" pathLength="1"/><path d="M116 49 C116 52,116 54,116 62" pathLength="1"/><path d="M118 62 C105 63,94 64,80 63" pathLength="1"/><path d="M115 63 C109 62,101 62,82 62" pathLength="1"/><path d="M123 49 C128 48,129 50,137 49" pathLength="1"/><path d="M124 49 C128 49,130 49,139 49" pathLength="1"/><path d="M137 47 C143 51,145 56,153 61" pathLength="1"/><path d="M139 49 C143 54,147 58,151 62" pathLength="1"/><path d="M152 62 C141 61,132 60,126 62" pathLength="1"/><path d="M152 63 C142 62,130 62,124 63" pathLength="1"/><path d="M123 63 C123 58,124 52,125 50" pathLength="1"/><path d="M124 63 C124 58,124 52,124 49" pathLength="1"/></g><g class="sk-g" style="--k:1"><path d="M49 84 C52 82,56 80,59 81 C62 81,65 84,67 87 C69 90,70 94,70 98 C70 101,70 104,67 106 C65 109,61 111,58 111 C55 112,52 110,49 108 C47 106,43 103,42 100 C41 97,42 94,43 91 C45 88,49 83,51 81 C53 79,55 80,55 80" pathLength="1"/><path d="M58 81 C61 81,65 84,66 87 C68 89,69 93,69 96 C69 100,68 104,66 107 C65 109,63 112,60 112 C57 112,50 110,48 108 C45 106,44 104,43 101 C41 98,40 94,41 90 C42 87,46 83,49 82 C52 81,56 83,58 83 C60 83,59 83,59 83" pathLength="1"/><path d="M156 83 C159 84,162 87,163 89 C165 92,164 97,164 100 C163 103,162 105,160 107 C158 108,153 110,150 110 C146 111,142 109,140 107 C138 105,136 101,136 98 C135 95,135 91,137 88 C139 85,143 82,146 82 C150 81,155 82,157 83 C159 84,160 86,160 87" pathLength="1"/><path d="M149 81 C151 81,155 83,157 85 C160 87,164 91,165 94 C166 97,164 100,162 103 C160 105,158 109,155 110 C152 112,147 112,144 111 C141 110,139 105,138 102 C136 99,135 95,136 92 C136 89,137 85,139 84 C142 82,149 83,151 82 C152 82,149 82,149 82" pathLength="1"/><path d="M53 91 C53 91,53 91,53 91" stroke-width="1.6" pathLength="1"/><path d="M51 95 C52 94,53 94,55 92" stroke-width="1.6" pathLength="1"/><path d="M52 97 C54 95,57 93,58 92" stroke-width="1.6" pathLength="1"/><path d="M53 100 C55 98,57 96,60 93" stroke-width="1.6" pathLength="1"/><path d="M54 100 C55 100,55 98,61 95" stroke-width="1.6" pathLength="1"/><path d="M56 93 C57 93,57 92,58 92 C59 93,60 94,60 95 C60 96,61 97,60 98 C59 99,57 99,56 99 C55 100,54 101,54 101 C53 101,52 99,51 98 C51 97,51 96,51 95 C51 94,52 92,53 91 C54 91,57 91,58 91 C58 91,57 92,57 92" stroke-width="1.8" pathLength="1"/><path d="M57 92 C58 92,58 93,59 93 C59 94,59 95,60 96 C60 97,60 98,60 99 C60 99,58 99,57 99 C56 99,55 100,54 100 C54 100,53 101,53 100 C52 100,53 98,53 97 C53 96,53 93,53 92 C53 91,53 93,54 93 C54 93,55 92,56 92" stroke-width="1.8" pathLength="1"/><path d="M149 91 C149 91,149 91,149 91" stroke-width="1.6" pathLength="1"/><path d="M146 96 C148 94,149 94,150 92" stroke-width="1.6" pathLength="1"/><path d="M148 98 C148 96,151 95,151 94" stroke-width="1.6" pathLength="1"/><path d="M148 100 C149 99,150 98,153 95" stroke-width="1.6" pathLength="1"/><path d="M149 101 C150 100,153 99,154 96" stroke-width="1.6" pathLength="1"/><path d="M149 91 C150 90,151 92,152 93 C153 94,154 94,154 95 C154 96,154 96,154 97 C154 98,154 100,153 100 C152 101,149 101,149 100 C148 100,148 100,148 100 C147 99,147 97,147 96 C147 95,146 94,147 93 C147 93,150 91,151 91 C151 91,150 91,149 92" stroke-width="1.8" pathLength="1"/><path d="M149 93 C149 93,150 93,151 93 C151 94,151 95,152 95 C153 96,154 96,155 96 C155 97,155 97,154 98 C153 99,150 102,149 102 C148 103,148 101,147 100 C147 99,146 98,145 97 C145 96,144 94,145 93 C145 92,148 93,148 93 C148 92,146 91,147 92" stroke-width="1.8" pathLength="1"/></g></svg><b class="big" id="carsOut">…</b><p>could drive for a year on one hour of that CO₂ at the <a href="https://www.epa.gov/greenvehicles/greenhouse-gas-emissions-typical-passenger-vehicle" target="_blank" rel="noopener">US average of 4.6 tonnes a car</a>.</p></div>
+      </div>
+    </section>
+
+    <section aria-labelledby="h-size">
+      <div class="sec-head"><h2 id="h-size">Big planes, most of the fuel</h2>
+        <p id="sizeLede">Each size of plane's share of the flights, and of the fuel their trips take.</p></div>
+      <div class="sizes" id="sizes">
+        <div class="size" data-c="0"><svg class="sk sk-from-above-heavy" viewBox="0 0 200 200" stroke-width="2.2" aria-hidden="true" focusable="false"><g class="sk-g" style="--k:0"><path d="M100 9 C108 11,107 26,108 38" pathLength="1"/><path d="M101 8 C108 11,109 28,108 37" pathLength="1"/><path d="M108 39 C106 81,107 127,107 159" pathLength="1"/><path d="M107 38 C109 69,108 100,107 159" pathLength="1"/><path d="M108 158 C107 166,103 176,99 190" pathLength="1"/><path d="M107 158 C106 168,104 177,101 191" pathLength="1"/><path d="M100 190 C97 180,95 173,91 158" pathLength="1"/><path d="M100 191 C97 181,95 172,93 159" pathLength="1"/><path d="M93 159 C92 126,94 92,92 38" pathLength="1"/><path d="M93 159 C92 116,93 74,92 37" pathLength="1"/><path d="M92 38 C93 28,93 12,100 9" pathLength="1"/><path d="M93 39 C94 28,91 10,99 8" pathLength="1"/><path d="M91 77 C67 94,41 110,19 121" pathLength="1"/><path d="M92 79 C74 89,56 100,18 122" pathLength="1"/><path d="M18 121 C19 124,19 126,18 129" pathLength="1"/><path d="M19 122 C19 124,19 126,19 129" pathLength="1"/><path d="M18 128 C47 122,73 116,93 108" pathLength="1"/><path d="M19 130 C42 122,65 116,92 110" pathLength="1"/><path d="M95 167 C85 172,77 178,72 183" pathLength="1"/><path d="M94 166 C89 170,82 174,71 182" pathLength="1"/><path d="M70 182 C71 184,71 185,71 188" pathLength="1"/><path d="M71 182 C71 184,71 186,71 188" pathLength="1"/><path d="M72 188 C81 184,92 183,98 182" pathLength="1"/><path d="M71 187 C79 187,87 184,98 182" pathLength="1"/><path d="M108 79 C134 93,160 110,180 121" pathLength="1"/><path d="M107 77 C129 90,150 103,182 121" pathLength="1"/><path d="M182 121 C181 124,181 127,182 130" pathLength="1"/><path d="M181 122 C181 124,181 125,181 129" pathLength="1"/><path d="M182 131 C165 125,152 121,108 110" pathLength="1"/><path d="M181 130 C162 124,142 119,108 110" pathLength="1"/><path d="M104 165 C115 170,123 179,129 183" pathLength="1"/><path d="M105 166 C113 170,121 176,130 182" pathLength="1"/><path d="M130 182 C129 184,129 186,129 187" pathLength="1"/><path d="M129 182 C129 184,129 185,129 188" pathLength="1"/><path d="M129 187 C124 188,118 186,102 182" pathLength="1"/><path d="M129 187 C122 186,116 185,103 182" pathLength="1"/></g><g class="sk-g" style="--k:1"><path class="c-mid" d="M69 83 C71 83,74 83,76 83" stroke-width="1.8" pathLength="1"/><path class="c-mid" d="M69 83 C71 83,73 83,75 83" stroke-width="1.8" pathLength="1"/><path class="c-mid" d="M76 83 C76 87,75 94,76 98" stroke-width="1.8" pathLength="1"/><path class="c-mid" d="M76 83 C76 88,76 93,76 98" stroke-width="1.8" pathLength="1"/><path class="c-mid" d="M75 98 C74 97,73 97,69 98" stroke-width="1.8" pathLength="1"/><path class="c-mid" d="M76 98 C74 98,73 98,69 98" stroke-width="1.8" pathLength="1"/><path class="c-mid" d="M69 97 C68 94,69 92,70 82" stroke-width="1.8" pathLength="1"/><path class="c-mid" d="M69 97 C69 92,69 86,69 83" stroke-width="1.8" pathLength="1"/><path class="c-mid" d="M124 83 C127 83,129 83,131 83" stroke-width="1.8" pathLength="1"/><path class="c-mid" d="M125 83 C127 83,129 83,131 83" stroke-width="1.8" pathLength="1"/><path class="c-mid" d="M131 83 C131 89,131 93,131 98" stroke-width="1.8" pathLength="1"/><path class="c-mid" d="M131 83 C131 87,130 90,131 97" stroke-width="1.8" pathLength="1"/><path class="c-mid" d="M131 97 C129 98,128 98,124 97" stroke-width="1.8" pathLength="1"/><path class="c-mid" d="M131 97 C128 98,126 97,125 98" stroke-width="1.8" pathLength="1"/><path class="c-mid" d="M124 98 C125 93,125 88,124 82" stroke-width="1.8" pathLength="1"/><path class="c-mid" d="M124 97 C124 93,125 87,124 83" stroke-width="1.8" pathLength="1"/></g></svg><div><b>Largest jets</b><small>Boeing 777-300ER, 747, A380</small></div><div class="duo"></div></div>
+        <div class="size" data-c="1"><svg class="sk sk-from-above-wide" viewBox="0 0 200 200" stroke-width="2.2" aria-hidden="true" focusable="false"><g class="sk-g" style="--k:0"><path d="M100 21 C108 25,106 36,107 47" pathLength="1"/><path d="M99 22 C107 24,106 36,105 46" pathLength="1"/><path d="M106 46 C106 78,107 109,105 150" pathLength="1"/><path d="M107 46 C106 79,106 113,106 151" pathLength="1"/><path d="M107 151 C105 156,102 163,99 178" pathLength="1"/><path d="M107 150 C105 160,102 170,99 179" pathLength="1"/><path d="M101 179 C98 172,97 161,92 150" pathLength="1"/><path d="M100 179 C97 171,96 162,94 150" pathLength="1"/><path d="M95 149 C93 126,94 100,93 45" pathLength="1"/><path d="M93 150 C94 118,93 84,94 46" pathLength="1"/><path d="M93 46 C93 37,95 24,99 20" pathLength="1"/><path d="M92 47 C93 36,94 24,100 20" pathLength="1"/><path d="M93 80 C73 92,49 104,26 118" pathLength="1"/><path d="M94 82 C70 93,48 106,25 119" pathLength="1"/><path d="M25 118 C25 120,25 122,25 126" pathLength="1"/><path d="M25 119 C25 120,25 122,25 125" pathLength="1"/><path d="M25 124 C44 120,62 115,95 106" pathLength="1"/><path d="M25 126 C50 119,75 114,94 108" pathLength="1"/><path d="M94 158 C87 162,81 164,74 172" pathLength="1"/><path d="M96 157 C88 162,79 167,73 171" pathLength="1"/><path d="M73 171 C73 172,73 173,73 175" pathLength="1"/><path d="M73 171 C73 172,73 174,73 176" pathLength="1"/><path d="M72 176 C80 175,87 173,99 171" pathLength="1"/><path d="M73 175 C82 173,90 172,99 171" pathLength="1"/><path d="M108 81 C129 93,151 104,174 118" pathLength="1"/><path d="M106 81 C132 96,158 109,176 119" pathLength="1"/><path d="M175 119 C175 121,175 122,175 125" pathLength="1"/><path d="M175 119 C175 121,175 123,175 125" pathLength="1"/><path d="M176 127 C154 118,134 115,108 109" pathLength="1"/><path d="M175 125 C153 120,131 115,107 108" pathLength="1"/><path d="M105 156 C113 161,118 165,127 172" pathLength="1"/><path d="M104 157 C113 163,122 169,127 171" pathLength="1"/><path d="M127 171 C127 172,127 174,127 176" pathLength="1"/><path d="M127 171 C127 172,127 173,127 176" pathLength="1"/><path d="M128 175 C118 174,111 171,103 170" pathLength="1"/><path d="M127 175 C120 174,112 173,102 171" pathLength="1"/></g><g class="sk-g" style="--k:1"><path class="c-mid" d="M72 85 C73 85,75 85,78 85" stroke-width="1.8" pathLength="1"/><path class="c-mid" d="M72 85 C73 85,74 85,77 85" stroke-width="1.8" pathLength="1"/><path class="c-mid" d="M77 85 C77 89,77 93,77 97" stroke-width="1.8" pathLength="1"/><path class="c-mid" d="M77 86 C77 89,77 92,77 98" stroke-width="1.8" pathLength="1"/><path class="c-mid" d="M77 98 C76 98,74 98,72 98" stroke-width="1.8" pathLength="1"/><path class="c-mid" d="M77 98 C76 98,74 98,72 98" stroke-width="1.8" pathLength="1"/><path class="c-mid" d="M71 99 C71 94,72 90,72 86" stroke-width="1.8" pathLength="1"/><path class="c-mid" d="M72 98 C72 95,72 91,72 86" stroke-width="1.8" pathLength="1"/><path class="c-mid" d="M123 86 C125 85,126 85,128 85" stroke-width="1.8" pathLength="1"/><path class="c-mid" d="M123 85 C124 85,125 85,128 85" stroke-width="1.8" pathLength="1"/><path class="c-mid" d="M129 85 C128 89,128 94,128 98" stroke-width="1.8" pathLength="1"/><path class="c-mid" d="M128 85 C128 89,128 94,128 98" stroke-width="1.8" pathLength="1"/><path class="c-mid" d="M128 98 C126 98,125 98,123 98" stroke-width="1.8" pathLength="1"/><path class="c-mid" d="M128 98 C127 98,125 98,123 98" stroke-width="1.8" pathLength="1"/><path class="c-mid" d="M123 98 C122 95,122 92,123 85" stroke-width="1.8" pathLength="1"/><path class="c-mid" d="M123 98 C123 94,123 92,122 86" stroke-width="1.8" pathLength="1"/></g></svg><div><b>Other widebodies</b><small>Boeing 787, Airbus A350, A330</small></div><div class="duo"></div></div>
+        <div class="size" data-c="2"><svg class="sk sk-from-above-narrow" viewBox="0 0 200 200" stroke-width="2.2" aria-hidden="true" focusable="false"><g class="sk-g" style="--k:0"><path d="M100 51 C104 54,105 62,104 68" pathLength="1"/><path d="M99 50 C106 54,106 61,106 67" pathLength="1"/><path d="M104 65 C106 81,105 96,105 132" pathLength="1"/><path d="M104 67 C106 84,105 103,105 132" pathLength="1"/><path d="M106 132 C104 137,103 141,99 148" pathLength="1"/><path d="M104 132 C103 136,102 142,100 149" pathLength="1"/><path d="M100 150 C97 144,98 137,94 132" pathLength="1"/><path d="M99 150 C98 144,97 137,95 131" pathLength="1"/><path d="M95 133 C95 116,94 97,96 65" pathLength="1"/><path d="M94 132 C95 118,95 104,94 66" pathLength="1"/><path d="M95 66 C95 61,94 54,100 51" pathLength="1"/><path d="M96 66 C95 62,94 53,102 50" pathLength="1"/><path d="M94 87 C86 95,78 100,54 112" pathLength="1"/><path d="M95 88 C81 95,69 104,55 112" pathLength="1"/><path d="M55 112 C55 114,56 115,55 116" pathLength="1"/><path d="M55 112 C55 113,55 114,55 116" pathLength="1"/><path d="M55 116 C69 112,84 109,97 103" pathLength="1"/><path d="M55 115 C65 113,76 111,95 105" pathLength="1"/><path d="M97 136 C94 138,90 138,84 144" pathLength="1"/><path d="M96 136 C92 139,87 141,84 144" pathLength="1"/><path d="M84 144 C84 145,84 146,84 147" pathLength="1"/><path d="M84 145 C84 145,84 146,84 147" pathLength="1"/><path d="M83 147 C89 147,95 146,99 144" pathLength="1"/><path d="M84 147 C87 147,91 146,98 145" pathLength="1"/><path d="M105 89 C113 93,122 97,145 113" pathLength="1"/><path d="M105 88 C120 97,135 106,146 111" pathLength="1"/><path d="M144 112 C145 113,145 114,145 116" pathLength="1"/><path d="M145 112 C145 113,145 115,145 116" pathLength="1"/><path d="M146 116 C128 111,116 106,106 106" pathLength="1"/><path d="M145 117 C136 113,128 111,105 105" pathLength="1"/><path d="M103 135 C107 137,110 139,115 144" pathLength="1"/><path d="M104 135 C108 139,113 143,116 144" pathLength="1"/><path d="M116 144 C116 145,116 146,116 147" pathLength="1"/><path d="M116 144 C116 145,116 146,116 147" pathLength="1"/><path d="M116 148 C111 147,104 145,102 144" pathLength="1"/><path d="M116 147 C111 146,105 145,101 145" pathLength="1"/></g><g class="sk-g" style="--k:1"><path class="c-mid" d="M82 91 C83 91,84 91,87 91" stroke-width="1.8" pathLength="1"/><path class="c-mid" d="M83 91 C84 91,85 91,87 91" stroke-width="1.8" pathLength="1"/><path class="c-mid" d="M87 91 C87 92,87 94,87 99" stroke-width="1.8" pathLength="1"/><path class="c-mid" d="M87 91 C87 93,87 96,87 99" stroke-width="1.8" pathLength="1"/><path class="c-mid" d="M87 99 C86 99,85 99,83 99" stroke-width="1.8" pathLength="1"/><path class="c-mid" d="M87 99 C85 99,84 99,83 99" stroke-width="1.8" pathLength="1"/><path class="c-mid" d="M83 99 C82 97,83 95,82 91" stroke-width="1.8" pathLength="1"/><path class="c-mid" d="M83 99 C83 96,83 93,83 91" stroke-width="1.8" pathLength="1"/><path class="c-mid" d="M113 91 C114 91,115 91,117 91" stroke-width="1.8" pathLength="1"/><path class="c-mid" d="M113 91 C114 91,115 91,117 91" stroke-width="1.8" pathLength="1"/><path class="c-mid" d="M117 91 C117 93,117 95,117 99" stroke-width="1.8" pathLength="1"/><path class="c-mid" d="M117 91 C117 92,117 94,117 99" stroke-width="1.8" pathLength="1"/><path class="c-mid" d="M117 99 C116 99,115 98,113 98" stroke-width="1.8" pathLength="1"/><path class="c-mid" d="M117 99 C116 99,114 99,113 99" stroke-width="1.8" pathLength="1"/><path class="c-mid" d="M113 99 C114 96,113 93,113 91" stroke-width="1.8" pathLength="1"/><path class="c-mid" d="M113 99 C113 96,113 94,113 91" stroke-width="1.8" pathLength="1"/></g></svg><div><b>Single-aisle jets</b><small>Boeing 737, Airbus A320</small></div><div class="duo"></div></div>
+        <div class="size" data-c="3"><svg class="sk sk-from-above-regional" viewBox="0 0 200 200" stroke-width="2.2" aria-hidden="true" focusable="false"><g class="sk-g" style="--k:0"><path d="M100 60 C104 62,105 68,105 72" pathLength="1"/><path d="M100 60 C104 64,104 69,104 74" pathLength="1"/><path d="M104 73 C106 90,105 107,104 124" pathLength="1"/><path d="M104 73 C105 85,105 98,104 125" pathLength="1"/><path d="M106 124 C103 128,102 134,99 139" pathLength="1"/><path d="M105 125 C104 129,103 132,100 140" pathLength="1"/><path d="M100 140 C98 136,97 132,94 125" pathLength="1"/><path d="M100 140 C98 135,97 131,96 125" pathLength="1"/><path d="M96 125 C96 110,96 93,94 72" pathLength="1"/><path d="M95 126 C95 110,96 96,95 72" pathLength="1"/><path d="M95 73 C94 69,95 62,99 61" pathLength="1"/><path d="M95 72 C94 68,94 64,100 62" pathLength="1"/><path d="M96 89 C88 96,80 101,66 110" pathLength="1"/><path d="M95 90 C85 97,76 104,68 110" pathLength="1"/><path d="M67 109 C67 111,67 112,67 113" pathLength="1"/><path d="M68 109 C68 110,67 112,68 113" pathLength="1"/><path d="M66 113 C74 112,77 109,94 103" pathLength="1"/><path d="M68 113 C79 109,89 107,95 103" pathLength="1"/><path d="M97 129 C94 130,91 133,88 135" pathLength="1"/><path d="M97 129 C93 132,90 134,88 136" pathLength="1"/><path d="M88 136 C88 137,88 138,88 138" pathLength="1"/><path d="M88 136 C88 136,88 137,88 138" pathLength="1"/><path d="M89 139 C91 137,92 137,98 136" pathLength="1"/><path d="M88 138 C92 138,96 136,99 136" pathLength="1"/><path d="M104 91 C113 98,121 102,133 111" pathLength="1"/><path d="M104 91 C111 95,116 98,132 109" pathLength="1"/><path d="M133 109 C133 111,132 112,133 113" pathLength="1"/><path d="M132 109 C132 110,132 111,132 113" pathLength="1"/><path d="M133 112 C126 111,119 110,104 102" pathLength="1"/><path d="M133 113 C124 110,114 108,105 104" pathLength="1"/><path d="M103 128 C105 131,109 133,111 136" pathLength="1"/><path d="M103 128 C105 130,107 131,112 135" pathLength="1"/><path d="M112 136 C112 136,112 137,112 138" pathLength="1"/><path d="M112 136 C112 136,112 137,112 138" pathLength="1"/><path d="M111 139 C109 137,106 136,101 136" pathLength="1"/><path d="M112 138 C108 137,105 136,102 136" pathLength="1"/></g><g class="sk-g" style="--k:1"><path class="c-mid" d="M87 92 C88 93,89 93,91 92" stroke-width="1.8" pathLength="1"/><path class="c-mid" d="M87 93 C88 93,89 93,91 92" stroke-width="1.8" pathLength="1"/><path class="c-mid" d="M91 92 C91 94,91 96,91 99" stroke-width="1.8" pathLength="1"/><path class="c-mid" d="M91 93 C91 95,91 98,91 99" stroke-width="1.8" pathLength="1"/><path class="c-mid" d="M91 99 C90 99,89 99,87 99" stroke-width="1.8" pathLength="1"/><path class="c-mid" d="M91 99 C90 99,89 99,87 99" stroke-width="1.8" pathLength="1"/><path class="c-mid" d="M87 99 C87 98,87 97,87 92" stroke-width="1.8" pathLength="1"/><path class="c-mid" d="M87 99 C87 98,87 96,87 93" stroke-width="1.8" pathLength="1"/><path class="c-mid" d="M109 93 C110 93,111 93,113 93" stroke-width="1.8" pathLength="1"/><path class="c-mid" d="M109 93 C110 93,111 93,113 93" stroke-width="1.8" pathLength="1"/><path class="c-mid" d="M113 92 C113 94,113 95,113 99" stroke-width="1.8" pathLength="1"/><path class="c-mid" d="M113 93 C113 94,113 96,113 99" stroke-width="1.8" pathLength="1"/><path class="c-mid" d="M113 99 C112 99,111 99,109 99" stroke-width="1.8" pathLength="1"/><path class="c-mid" d="M113 99 C112 99,111 99,109 99" stroke-width="1.8" pathLength="1"/><path class="c-mid" d="M109 99 C109 97,109 95,109 93" stroke-width="1.8" pathLength="1"/><path class="c-mid" d="M109 99 C109 97,109 94,109 93" stroke-width="1.8" pathLength="1"/></g></svg><div><b>Regional jets</b><small>Embraer 175, CRJ900</small></div><div class="duo"></div></div>
+        <div class="size" data-c="4"><svg class="sk sk-from-above-turboprop" viewBox="0 0 200 200" stroke-width="2.2" aria-hidden="true" focusable="false"><g class="sk-g" style="--k:0"><path d="M100 66 C106 70,106 74,106 76" pathLength="1"/><path d="M101 67 C104 68,105 73,104 78" pathLength="1"/><path d="M105 77 C105 93,104 112,106 122" pathLength="1"/><path d="M105 77 C105 93,105 108,105 122" pathLength="1"/><path d="M106 121 C104 125,101 132,100 134" pathLength="1"/><path d="M105 121 C104 125,103 127,100 134" pathLength="1"/><path d="M101 134 C99 131,97 127,95 122" pathLength="1"/><path d="M100 134 C99 131,98 128,95 121" pathLength="1"/><path d="M94 121 C96 106,94 93,96 77" pathLength="1"/><path d="M95 121 C94 105,94 88,94 78" pathLength="1"/><path d="M95 77 C94 73,96 70,101 66" pathLength="1"/><path d="M94 78 C94 74,96 68,101 67" pathLength="1"/><path d="M95 92 C84 92,74 92,65 94" pathLength="1"/><path d="M94 92 C88 92,81 93,66 93" pathLength="1"/><path d="M66 93 C66 94,66 95,66 96" pathLength="1"/><path d="M66 93 C66 94,66 95,66 96" pathLength="1"/><path d="M67 96 C78 97,88 97,96 97" pathLength="1"/><path d="M66 96 C77 97,87 97,95 98" pathLength="1"/><path d="M96 124 C94 126,91 128,88 130" pathLength="1"/><path d="M96 124 C94 126,92 128,88 131" pathLength="1"/><path d="M88 131 C88 131,88 131,88 133" pathLength="1"/><path d="M88 131 C88 131,88 132,88 133" pathLength="1"/><path d="M88 132 C90 133,92 132,99 131" pathLength="1"/><path d="M88 132 C91 132,95 131,99 131" pathLength="1"/><path d="M107 93 C113 91,127 92,134 95" pathLength="1"/><path d="M105 92 C114 92,120 92,134 94" pathLength="1"/><path d="M134 93 C134 94,134 94,134 96" pathLength="1"/><path d="M134 93 C134 94,134 94,134 96" pathLength="1"/><path d="M133 96 C127 96,121 98,106 96" pathLength="1"/><path d="M134 96 C124 97,116 97,105 98" pathLength="1"/><path d="M104 125 C106 127,109 129,113 131" pathLength="1"/><path d="M104 124 C106 126,109 128,112 131" pathLength="1"/><path d="M112 131 C112 131,112 132,112 133" pathLength="1"/><path d="M112 131 C112 131,112 132,112 133" pathLength="1"/><path d="M111 133 C109 133,107 131,102 130" pathLength="1"/><path d="M112 132 C109 132,106 132,102 131" pathLength="1"/></g><g class="sk-g" style="--k:1"><path class="c-mid" d="M86 89 C88 89,89 89,91 88" stroke-width="1.8" pathLength="1"/><path class="c-mid" d="M87 89 C88 88,89 89,91 89" stroke-width="1.8" pathLength="1"/><path class="c-mid" d="M90 88 C90 90,90 92,91 94" stroke-width="1.8" pathLength="1"/><path class="c-mid" d="M90 88 C91 90,91 92,91 94" stroke-width="1.8" pathLength="1"/><path class="c-mid" d="M91 94 C90 94,89 94,87 94" stroke-width="1.8" pathLength="1"/><path class="c-mid" d="M91 94 C89 94,88 94,86 94" stroke-width="1.8" pathLength="1"/><path class="c-mid" d="M87 94 C86 93,86 92,87 88" stroke-width="1.8" pathLength="1"/><path class="c-mid" d="M86 94 C87 93,86 91,86 88" stroke-width="1.8" pathLength="1"/><path class="c-mid" d="M109 88 C111 89,112 89,114 89" stroke-width="1.8" pathLength="1"/><path class="c-mid" d="M109 89 C111 88,112 88,114 89" stroke-width="1.8" pathLength="1"/><path class="c-mid" d="M113 88 C114 90,113 92,114 94" stroke-width="1.8" pathLength="1"/><path class="c-mid" d="M114 88 C113 90,114 91,113 94" stroke-width="1.8" pathLength="1"/><path class="c-mid" d="M114 94 C112 94,111 94,109 94" stroke-width="1.8" pathLength="1"/><path class="c-mid" d="M114 94 C113 94,111 94,109 94" stroke-width="1.8" pathLength="1"/><path class="c-mid" d="M110 94 C109 92,109 91,109 89" stroke-width="1.8" pathLength="1"/><path class="c-mid" d="M109 94 C109 93,109 92,109 88" stroke-width="1.8" pathLength="1"/></g></svg><div><b>Turboprops</b><small>ATR 72, Dash 8</small></div><div class="duo"></div></div>
+      </div>
+      <p class="note">Flights with a known route only. Planes are drawn to one scale.</p>
     </section>
 
     <section aria-labelledby="h-air">
       <div class="sec-head"><h2 id="h-air">Who's burning it</h2>
         <p>Fuel burned per hour at the snapshot. Long-haul fleets rank high even with fewer flights.</p></div>
-      <div class="plain"><div class="bars" id="bAirlines"></div></div>
+      <div class="plain"><div class="bars" id="bAirlines"></div><button class="btn sm ghost more-btn" id="moreAir" type="button" aria-expanded="false" aria-controls="bAirlines">Show 15 airlines</button></div>
     </section>
 
     <section aria-labelledby="h-eff">
-      <div class="sec-head"><h2 id="h-eff">Fuel per seat</h2>
-        <p>Grams of CO₂ per seat per kilometre, with typical seat counts, for airlines with at least 8 rated flights. Treat small gaps as noise.</p></div>
+      <div class="sec-head"><h2 id="h-eff">CO₂ per seat</h2>
+        <p>Grams per seat per kilometre, with typical seat counts. Each dot is an airline with at least 8 rated flights. Treat small gaps as noise.</p></div>
+      <div class="chart" id="cEff"></div>
       <div class="grid2">
         <div class="plain"><h3>Least CO₂ per seat-km</h3><div class="bars" id="bBest"></div></div>
         <div class="plain"><h3>Most CO₂ per seat-km</h3><div class="bars" id="bWorst"></div></div>
@@ -147,7 +192,7 @@ body:not(.settled) .chart path.ar{opacity:0;animation:fade .9s .5s ease forwards
         <p>Four ways to cut aviation's CO₂, applied to the snapshot's flights. Most of these aircraft are years away, so read them as rough upper bounds.</p></div>
       <div class="grid2">
         <div class="panel sc">
-          <h3>Sustainable aviation fuel</h3>
+          <div class="top"><h3>Sustainable aviation fuel</h3><svg class="sk sk-leaf" viewBox="0 0 200 140" stroke-width="2.2" aria-hidden="true" focusable="false"><g class="sk-g" style="--k:0"><path d="M100 14 C102 15,64 61,64 90" pathLength="1"/><path d="M100 12 C97 14,60 62,60 90" pathLength="1"/><path d="M62 90 C62 113,80 126,102 126" pathLength="1"/><path d="M61 88 C61 114,76 126,100 129" pathLength="1"/><path d="M100 128 C123 129,139 111,140 88" pathLength="1"/><path d="M99 126 C119 127,139 110,137 90" pathLength="1"/><path d="M138 90 C140 62,99 13,102 13" pathLength="1"/><path d="M137 88 C137 61,102 14,98 16" pathLength="1"/><path d="M100 14 C100 14,100 14,100 14" pathLength="1"/><path d="M100 14 C100 14,100 14,100 14" pathLength="1"/></g><g class="sk-g" style="--k:1"><path class="c-hi" d="M82 104 C80 81,95 73,122 73" pathLength="1"/><path class="c-hi" d="M81 103 C81 83,95 70,119 74" pathLength="1"/><path class="c-hi" d="M120 72 C119 97,105 109,80 105" pathLength="1"/><path class="c-hi" d="M120 74 C122 98,104 110,82 106" pathLength="1"/><path class="c-hi" d="M82 104 C82 104,82 104,82 104" pathLength="1"/><path class="c-hi" d="M82 104 C82 104,82 104,82 104" pathLength="1"/><path class="c-hi" d="M77 111 C79 108,86 100,92 95 C97 91,106 85,109 83" stroke-width="1.8" pathLength="1"/><path class="c-hi" d="M79 113 C80 110,85 102,90 97 C96 91,109 83,112 80" stroke-width="1.8" pathLength="1"/></g></svg></div>
           <div class="big"><b id="safOut">…</b><span>less lifecycle CO₂ across every flight</span></div>
           <label class="ctl"><span class="row"><span>Share of fuel that's SAF</span><output id="safBlendOut"></output></span>
             <input type="range" id="safBlend" min="0" max="50" step="1" value="6"></label>
@@ -163,20 +208,20 @@ body:not(.settled) .chart path.ar{opacity:0;animation:fade .9s .5s ease forwards
           <p class="note">Today SAF is about 0.6% of jet fuel. EU rules require 6% by 2030 and 70% by 2050; blends above 50% aren't certified yet.</p>
         </div>
         <div class="panel sc">
-          <h3>Battery-electric</h3>
+          <div class="top"><h3>Battery-electric</h3><svg class="sk sk-battery" viewBox="0 0 200 140" stroke-width="2.2" aria-hidden="true" focusable="false"><g class="sk-g" style="--k:0"><path d="M30 42 C70 41,112 44,159 42" pathLength="1"/><path d="M30 42 C62 42,95 41,158 42" pathLength="1"/><path d="M158 43 C156 57,156 65,156 103" pathLength="1"/><path d="M158 41 C157 64,158 85,158 103" pathLength="1"/><path d="M159 103 C116 104,75 103,29 104" pathLength="1"/><path d="M158 101 C108 100,58 102,29 102" pathLength="1"/><path d="M32 100 C30 88,28 74,30 43" pathLength="1"/><path d="M30 103 C31 78,30 55,31 42" pathLength="1"/><path d="M157 59 C162 59,166 61,169 59" pathLength="1"/><path d="M158 59 C161 60,164 60,170 60" pathLength="1"/><path d="M169 61 C168 67,168 70,172 86" pathLength="1"/><path d="M169 60 C171 66,171 70,169 84" pathLength="1"/><path d="M170 83 C165 83,160 85,157 83" pathLength="1"/><path d="M170 84 C165 85,162 84,159 85" pathLength="1"/><path d="M156 84 C158 77,158 67,156 62" pathLength="1"/><path d="M158 85 C159 76,159 68,158 60" pathLength="1"/></g><g class="sk-g" style="--k:1"><path class="c-hi" d="M38 50 C38 50,38 50,38 50" stroke-width="1.6" pathLength="1"/><path class="c-hi" d="M39 57 C40 54,44 51,45 50" stroke-width="1.6" pathLength="1"/><path class="c-hi" d="M39 61 C41 56,48 56,55 49" stroke-width="1.6" pathLength="1"/><path class="c-hi" d="M38 71 C47 65,54 56,64 49" stroke-width="1.6" pathLength="1"/><path class="c-hi" d="M39 74 C44 69,53 61,70 51" stroke-width="1.6" pathLength="1"/><path class="c-hi" d="M37 84 C50 75,60 64,68 59" stroke-width="1.6" pathLength="1"/><path class="c-hi" d="M38 87 C47 80,60 70,71 65" stroke-width="1.6" pathLength="1"/><path class="c-hi" d="M41 93 C47 86,55 83,68 70" stroke-width="1.6" pathLength="1"/><path class="c-hi" d="M45 96 C53 92,55 88,69 79" stroke-width="1.6" pathLength="1"/><path class="c-hi" d="M56 97 C56 92,60 90,70 83" stroke-width="1.6" pathLength="1"/><path class="c-hi" d="M63 96 C64 93,66 92,69 90" stroke-width="1.6" pathLength="1"/><path class="c-hi" d="M40 48 C46 51,55 52,67 51" pathLength="1"/><path class="c-hi" d="M39 50 C48 50,56 50,69 50" pathLength="1"/><path class="c-hi" d="M67 51 C70 61,66 71,69 93" pathLength="1"/><path class="c-hi" d="M69 50 C68 63,69 76,69 93" pathLength="1"/><path class="c-hi" d="M66 95 C55 94,44 93,37 95" pathLength="1"/><path class="c-hi" d="M68 95 C58 94,48 95,39 94" pathLength="1"/><path class="c-hi" d="M38 96 C37 86,40 77,39 48" pathLength="1"/><path class="c-hi" d="M39 95 C38 80,37 66,37 50" pathLength="1"/><path class="c-hi" d="M74 50 C74 50,74 50,74 50" stroke-width="1.6" pathLength="1"/><path class="c-hi" d="M73 58 C74 56,78 55,82 48" stroke-width="1.6" pathLength="1"/><path class="c-hi" d="M72 65 C78 58,82 56,90 51" stroke-width="1.6" pathLength="1"/><path class="c-hi" d="M75 69 C80 66,85 63,97 49" stroke-width="1.6" pathLength="1"/><path class="c-hi" d="M76 78 C84 71,91 63,105 48" stroke-width="1.6" pathLength="1"/><path class="c-hi" d="M73 82 C83 76,87 72,104 58" stroke-width="1.6" pathLength="1"/><path class="c-hi" d="M72 90 C79 83,86 78,102 63" stroke-width="1.6" pathLength="1"/><path class="c-hi" d="M73 94 C86 88,97 78,106 71" stroke-width="1.6" pathLength="1"/><path class="c-hi" d="M85 95 C87 90,97 85,106 74" stroke-width="1.6" pathLength="1"/><path class="c-hi" d="M91 97 C94 92,101 89,103 82" stroke-width="1.6" pathLength="1"/><path class="c-hi" d="M98 95 C100 94,102 91,104 90" stroke-width="1.6" pathLength="1"/><path class="c-hi" d="M74 51 C84 51,93 48,105 49" pathLength="1"/><path class="c-hi" d="M73 50 C84 49,93 51,103 49" pathLength="1"/><path class="c-hi" d="M102 52 C105 61,102 73,104 94" pathLength="1"/><path class="c-hi" d="M104 50 C103 67,103 81,104 95" pathLength="1"/><path class="c-hi" d="M106 92 C94 96,80 94,73 92" pathLength="1"/><path class="c-hi" d="M105 94 C94 94,85 94,75 95" pathLength="1"/><path class="c-hi" d="M75 93 C73 83,73 67,73 49" pathLength="1"/><path class="c-hi" d="M74 95 C75 80,74 67,75 50" pathLength="1"/></g><g class="sk-g" style="--k:2"><path class="c-mid" d="M127 48 C126 56,120 63,116 76" stroke-width="2" pathLength="1"/><path class="c-mid" d="M127 49 C123 56,119 66,113 73" stroke-width="2" pathLength="1"/><path class="c-mid" d="M115 75 C117 73,119 74,126 75" stroke-width="2" pathLength="1"/><path class="c-mid" d="M113 74 C117 73,119 74,126 74" stroke-width="2" pathLength="1"/><path class="c-mid" d="M127 74 C124 82,120 92,118 96" stroke-width="2" pathLength="1"/><path class="c-mid" d="M127 75 C125 81,123 88,121 96" stroke-width="2" pathLength="1"/><path class="c-mid" d="M118 97 C130 88,136 76,138 68" stroke-width="2" pathLength="1"/><path class="c-mid" d="M119 97 C124 88,129 81,140 68" stroke-width="2" pathLength="1"/><path class="c-mid" d="M139 69 C136 69,132 68,127 68" stroke-width="2" pathLength="1"/><path class="c-mid" d="M140 69 C138 69,134 68,128 68" stroke-width="2" pathLength="1"/><path class="c-mid" d="M129 69 C132 63,132 55,138 48" stroke-width="2" pathLength="1"/><path class="c-mid" d="M127 69 C130 61,134 53,136 49" stroke-width="2" pathLength="1"/><path class="c-mid" d="M135 49 C134 48,131 48,128 47" stroke-width="2" pathLength="1"/><path class="c-mid" d="M136 48 C134 48,131 48,128 48" stroke-width="2" pathLength="1"/></g></svg></div>
           <div class="big"><b id="batOut">…</b><span id="batSub">of flights could fly on batteries</span></div>
           <label class="ctl"><span class="row"><span>Battery pack energy</span><output id="batDensOut"></output></span>
             <input type="range" id="batDens" min="200" max="1500" step="50" value="250"></label>
           <p class="note">Each battery weighs as much as a full fuel tank. Certified aviation packs are near 200 Wh/kg today; lithium-based packs probably top out around 400 to 500. Lifecycle savings are 49 to 88% depending on how clean the grid is.</p>
         </div>
         <div class="panel sc">
-          <h3>Hybrid-electric regional aircraft</h3>
+          <div class="top"><h3>Hybrid-electric regional aircraft</h3><svg class="sk sk-prop" viewBox="0 0 200 140" stroke-width="2.2" aria-hidden="true" focusable="false"><g class="sk-g" style="--k:0"><path d="M105 54 C109 55,114 59,116 63 C119 67,122 74,122 79 C122 83,119 88,115 92 C112 95,107 100,102 100 C98 100,92 98,88 95 C84 92,79 86,78 82 C77 77,79 71,81 67 C83 62,86 58,90 56 C95 54,103 55,107 55 C110 55,110 54,110 55" pathLength="1"/><path d="M90 56 C94 54,101 54,105 55 C110 55,115 57,117 61 C120 65,120 71,120 76 C120 81,118 86,116 90 C113 94,107 99,103 100 C99 101,94 99,91 96 C87 94,83 88,81 83 C79 79,77 74,79 69 C80 65,88 58,90 56 C91 53,88 54,88 55" pathLength="1"/><path d="M6 62 C25 62,47 67,78 69" pathLength="1"/><path d="M8 61 C34 66,59 69,79 70" pathLength="1"/><path d="M193 61 C173 62,153 68,122 72" pathLength="1"/><path d="M192 63 C165 65,138 68,121 70" pathLength="1"/><path d="M8 64 C28 69,45 69,80 78" pathLength="1"/><path d="M9 62 C35 68,65 76,79 78" pathLength="1"/><path d="M190 63 C172 67,157 69,121 76" pathLength="1"/><path d="M191 61 C177 64,161 69,121 78" pathLength="1"/><path d="M102 54 C101 46,99 37,100 25" pathLength="1"/><path d="M99 55 C100 46,101 39,99 23" pathLength="1"/><path d="M82 23 C90 23,102 23,120 24" pathLength="1"/><path d="M82 25 C91 24,101 25,118 24" pathLength="1"/><path d="M88 70 C90 69,93 68,96 66" pathLength="1"/><path d="M88 70 C90 69,92 68,96 66" pathLength="1"/><path d="M112 70 C110 69,109 68,104 66" pathLength="1"/><path d="M112 70 C109 69,107 67,104 66" pathLength="1"/><path d="M86 98 C89 102,85 104,84 112" pathLength="1"/><path d="M88 97 C87 102,86 105,85 113" pathLength="1"/><path d="M113 97 C113 101,115 105,117 111" pathLength="1"/><path d="M113 97 C113 102,114 107,115 112" pathLength="1"/><path d="M81 112 C82 112,83 112,84 112 C85 113,87 114,88 114 C88 115,88 115,88 115 C88 116,88 117,88 118 C87 119,86 120,85 121 C84 121,82 120,81 119 C80 118,81 117,80 117 C80 116,79 116,79 115 C80 114,81 112,82 112 C83 111,84 111,84 111" pathLength="1"/><path d="M83 112 C84 112,85 114,86 114 C87 115,89 113,89 114 C89 115,88 118,87 118 C86 119,85 119,84 118 C83 118,81 118,81 118 C81 118,82 117,82 117 C82 117,80 117,80 117 C80 116,81 114,82 113 C83 112,85 110,85 110 C85 110,83 113,83 113" pathLength="1"/><path d="M117 112 C118 113,119 113,119 114 C120 114,121 115,121 116 C120 117,119 118,118 119 C117 120,117 121,116 121 C115 121,114 119,113 118 C113 118,113 117,113 116 C113 116,112 114,113 114 C113 113,113 112,114 112 C116 112,118 112,119 112 C120 112,118 111,118 112" pathLength="1"/><path d="M117 113 C117 113,116 111,116 111 C117 111,119 113,120 114 C120 115,120 115,120 116 C120 117,120 120,119 121 C119 121,115 121,114 121 C113 120,114 118,114 117 C114 116,114 117,113 117 C113 116,112 115,112 114 C112 114,114 114,114 113 C115 113,116 113,116 113" pathLength="1"/></g><g class="sk-g waves" style="--k:1"><path class="c-hi" d="M49 39 C51 39,52 44,53 49 C54 54,55 61,55 67 C55 74,53 82,52 87 C51 92,50 97,49 99 C48 101,46 100,45 97 C44 94,43 88,43 81 C42 75,42 67,42 60 C42 54,43 46,45 43 C46 39,50 40,51 41 C52 41,51 46,51 46" pathLength="1"/><path class="c-hi" d="M46 39 C47 36,50 37,51 39 C52 42,51 48,52 54 C53 60,54 69,54 75 C54 82,53 89,52 93 C51 97,48 99,47 99 C46 99,46 97,45 93 C45 89,42 80,42 73 C41 67,43 59,43 54 C44 49,45 44,46 41 C47 39,48 41,48 41" pathLength="1"/><path class="c-hi" d="M150 42 C152 41,155 42,156 45 C157 48,156 55,157 60 C157 66,158 73,158 79 C158 84,157 89,156 92 C154 95,152 96,151 96 C149 95,147 92,147 88 C146 83,145 75,145 69 C146 63,147 57,148 52 C149 47,152 43,152 42 C153 40,152 42,152 42" pathLength="1"/><path class="c-hi" d="M148 44 C149 41,151 40,153 41 C154 42,157 47,158 51 C159 56,159 63,159 68 C158 74,157 81,156 86 C155 91,153 97,152 98 C151 99,151 96,150 93 C149 89,148 82,147 77 C146 71,144 65,145 60 C145 55,149 49,150 46 C151 44,149 45,149 45" pathLength="1"/></g><g class="sk-g" style="--k:2"><path d="M43 67 C43 67,43 67,43 67" stroke-width="1.6" pathLength="1"/><path d="M42 70 C45 68,47 65,49 65" stroke-width="1.6" pathLength="1"/><path d="M45 71 C45 69,48 70,50 66" stroke-width="1.6" pathLength="1"/><path d="M46 73 C47 71,49 70,51 68" stroke-width="1.6" pathLength="1"/><path d="M48 74 C50 73,51 72,52 70" stroke-width="1.6" pathLength="1"/><path d="M46 66 C47 65,48 64,49 64 C49 64,50 65,51 66 C51 67,52 69,52 70 C52 71,52 72,51 73 C50 74,49 74,48 74 C47 74,47 72,46 72 C45 71,43 72,43 71 C42 70,42 68,43 67 C44 66,46 66,47 65 C48 65,48 65,48 65" stroke-width="1.8" pathLength="1"/><path d="M51 65 C53 66,54 66,54 67 C54 68,52 69,52 70 C52 71,53 72,52 73 C51 74,47 74,46 74 C45 74,44 73,44 72 C44 71,45 69,45 69 C45 68,43 68,43 68 C44 68,46 67,47 66 C48 66,48 67,49 66 C49 66,51 65,51 65" stroke-width="1.8" pathLength="1"/><path d="M150 64 C150 64,150 64,150 64" stroke-width="1.6" pathLength="1"/><path d="M149 67 C150 67,150 66,153 64" stroke-width="1.6" pathLength="1"/><path d="M148 71 C151 69,150 68,153 66" stroke-width="1.6" pathLength="1"/><path d="M148 74 C151 71,155 69,155 66" stroke-width="1.6" pathLength="1"/><path d="M151 74 C152 72,153 72,157 69" stroke-width="1.6" pathLength="1"/><path d="M154 66 C155 66,156 67,156 67 C156 68,156 69,156 70 C155 71,155 73,154 73 C153 74,152 74,151 74 C150 74,149 73,148 72 C148 71,147 70,147 69 C147 69,149 68,149 67 C150 67,150 64,150 64 C151 63,153 65,154 65 C155 66,154 64,154 65" stroke-width="1.8" pathLength="1"/><path d="M153 65 C154 66,156 66,156 66 C156 67,155 69,155 70 C154 70,154 70,153 71 C153 72,154 73,153 73 C152 73,150 72,149 71 C148 71,149 69,149 69 C149 68,148 69,149 68 C149 67,151 64,152 63 C153 63,153 66,153 66 C153 66,152 64,152 64" stroke-width="1.8" pathLength="1"/></g></svg></div>
           <div class="big"><b id="hybOut">…</b><span>less fuel CO₂ across every flight</span></div>
           <dl class="facts" id="hybFacts"></dl>
           <p class="note">Assumes every regional jet and turboprop flight up to 1,200 km (the Heart Aerospace ES-36's hybrid range) uses about 30% less fuel, the RTX demonstrator's target.</p>
         </div>
         <div class="panel sc">
-          <h3>Hydrogen aircraft</h3>
+          <div class="top"><h3>Hydrogen aircraft</h3><svg class="sk sk-hydrogen" viewBox="0 0 200 140" stroke-width="2.2" aria-hidden="true" focusable="false"><g class="sk-g" style="--k:0"><path d="M54 33 C89 35,119 35,146 34" pathLength="1"/><path d="M54 33 C85 31,116 31,147 32" pathLength="1"/><path d="M53 108 C86 108,121 105,148 108" pathLength="1"/><path d="M54 108 C86 108,119 107,145 108" pathLength="1"/><path d="M55 108 C52 109,49 107,45 105 C42 104,37 101,34 99 C32 96,31 93,29 90 C27 86,25 82,24 78 C23 74,23 69,24 65 C24 61,25 56,27 52 C29 48,32 44,34 41 C37 38,39 36,42 34 C45 33,51 32,53 31 C55 31,54 32,54 32" pathLength="1"/><path d="M51 109 C48 109,46 107,42 105 C39 103,35 101,32 98 C30 94,29 88,28 84 C27 80,25 78,24 73 C23 69,24 63,24 58 C25 54,26 50,28 46 C30 43,35 40,38 38 C41 36,43 34,46 33 C49 32,53 32,54 32" pathLength="1"/><path d="M148 32 C152 31,156 33,159 35 C162 37,166 41,168 44 C170 47,171 51,173 55 C174 59,177 64,177 69 C178 73,177 77,176 81 C175 85,172 89,170 92 C168 95,165 99,162 102 C159 104,155 106,152 107 C149 108,147 108,146 108" pathLength="1"/><path d="M145 30 C148 30,153 33,156 35 C159 37,161 38,164 40 C167 43,171 46,173 50 C175 53,176 58,176 62 C176 67,175 73,175 77 C174 82,175 84,174 88 C172 91,167 96,165 100 C162 103,159 106,156 108 C153 109,148 108,146 108" pathLength="1"/><path d="M66 110 C64 114,63 120,61 125" pathLength="1"/><path d="M65 109 C64 112,64 117,60 127" pathLength="1"/><path d="M133 109 C138 117,137 120,138 127" pathLength="1"/><path d="M133 108 C136 112,136 117,141 127" pathLength="1"/><path d="M93 19 C97 21,103 19,108 20" pathLength="1"/><path d="M92 20 C97 19,101 20,107 20" pathLength="1"/><path d="M108 19 C108 25,108 28,109 32" pathLength="1"/><path d="M108 19 C108 22,108 25,108 31" pathLength="1"/><path d="M109 32 C102 32,96 31,91 31" pathLength="1"/><path d="M108 32 C102 32,97 31,93 32" pathLength="1"/><path d="M92 32 C91 26,93 21,92 19" pathLength="1"/><path d="M91 32 C92 28,92 25,92 21" pathLength="1"/></g><g class="sk-g" style="--k:1"><text x="100" y="84" style="font-size:40px" text-anchor="middle" class="sk-t c-hi">H₂</text></g></svg></div>
           <div class="big"><b id="h2Out">…</b><span>less lifecycle CO₂ across every flight</span></div>
           <label class="ctl">Hydrogen made from
             <select id="h2Src"><option value="86">Renewable electricity (green) · about −86%</option><option value="-3">Natural gas (grey) · about +3%</option></select></label>
@@ -235,64 +280,142 @@ const fmt=(n,d=0)=>n.toLocaleString('en-US',{maximumFractionDigits:d,minimumFrac
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const when=(t,o)=>new Date(t*1000).toLocaleString('en-US',o); // in the visitor's own time zone
 function age(t){ // how long ago a snapshot was taken, in plain words
-  const h=(Date.now()/1000-t)/3600;
-  return h<1.5?'about an hour ago':h<48?Math.round(h)+' hours ago':Math.round(h/24)+' days ago';
+  const m=(Date.now()/1000-t)/60,h=m/60;
+  return m<2?'a moment ago':m<55?Math.round(m)+' minutes ago':h<1.5?'about an hour ago':h<48?Math.round(h)+' hours ago':Math.round(h/24)+' days ago';
 }
-const NS='http://www.w3.org/2000/svg';
-const el=(tag,a,p)=>{const e=document.createElementNS(NS,tag);for(const k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e;};
 const CO2=3.16, CO2_WTW=3.84; // kg CO2 per kg fuel: burned; burned plus making the fuel
 let S=null;
 
 const REDUCE=matchMedia('(prefers-reduced-motion: reduce)').matches;
-let settled=false; // charts animate in on the first render only
-function spark(vals){ // a tiny trend line for a headline tile (needs at least two hours)
-  if(vals.length<2)return '';
-  const W=120,H=26,lo=Math.min(...vals),hi=Math.max(...vals),r=hi-lo||1;
-  const pts=vals.map((v,i)=>[(i/(vals.length-1))*W,H-2-(v-lo)/r*(H-4)]);
-  const d=pts.map((p,i)=>(i?'L':'M')+p[0].toFixed(1)+' '+p[1].toFixed(1)).join(' ');
-  return '<svg class="spark" viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="none" aria-hidden="true"><path d="'+d+' L'+W+' '+H+' L0 '+H+' Z" fill="var(--accent-soft)"/>'+
-    '<path d="'+d+'" fill="none" stroke="var(--accent)" stroke-width="1.6" vector-effect="non-scaling-stroke"/></svg>';
-}
+let settled=false; // numbers count up and charts draw themselves in the first time, and again when a new snapshot arrives
 function countUp(){
   const els=[...document.querySelectorAll('#tiles .cnt')],t0=performance.now(),dur=1100;
   const step=now=>{const k=Math.min(1,(now-t0)/dur),e=1-Math.pow(1-k,3);
     els.forEach(el=>{el.textContent=fmt(+el.dataset.v*e);});if(k<1)requestAnimationFrame(step);};
   requestAnimationFrame(step);
 }
-function bars(target,rows,opts){ // rows: [label, sublabel, value, valueText]
-  const max=Math.max(...rows.map(r=>r[2]),1e-9);
-  $(target).innerHTML=rows.map(r=>'<div class="brow" title="'+esc(r[0])+'"><span class="l">'+(r[1]?'<small>'+esc(r[1])+'</small>':'')+esc(r[0])+'</span>'+
-    '<span class="track"><span class="fill" style="width:'+(r[2]/max*100).toFixed(1)+'%"></span></span><span class="v">'+r[3]+'</span></div>').join('');
+const track=(box,share,cls,seed)=>Pencil.track(box,share,cls,seed,!settled);
+function bars(target,rows,cls){ // rows: [label, sublabel, value, valueText]
+  const max=Math.max(...rows.map(r=>r[2]),1e-9),box=$(target);
+  box.innerHTML=rows.map(r=>'<div class="brow" title="'+esc(r[0])+'"><span class="l">'+(r[1]?'<small>'+esc(r[1])+'</small>':'')+esc(r[0])+'</span>'+
+    '<span class="track"></span><span class="v">'+r[3]+'</span></div>').join('');
+  box.querySelectorAll('.track').forEach((t,i)=>track(t,rows[i][2]/max,cls,i+1));
 }
 
-function line(target,pts,unit,digits){ // a single-series line with a hover crosshair
-  const wrap=$(target);wrap.innerHTML='';
-  if(pts.length<2){wrap.innerHTML='<p class="empty">'+(pts.length?'One snapshot recorded so far: <b>'+fmt(pts[0][1],digits)+'</b>'+unit+' on '+when(pts[0][0],{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})+'. This chart fills in as each snapshot arrives.':'No snapshots yet.')+'</p>';return;}
-  const W=Math.max(280,wrap.clientWidth),H=220,M={l:52,r:12,t:12,b:30};
-  const t0=pts[0][0],t1=pts[pts.length-1][0],vs=pts.map(p=>p[1]);let lo=Math.min(...vs),hi=Math.max(...vs);
-  const pad=(hi-lo)*.15||hi*.1||1;lo=Math.max(0,lo-pad);hi=hi+pad;
-  const sx=t=>M.l+(t-t0)/(t1-t0||1)*(W-M.l-M.r),sy=v=>H-M.b-(v-lo)/(hi-lo)*(H-M.t-M.b);
-  const svg=el('svg',{viewBox:'0 0 '+W+' '+H,role:'img','aria-label':'Line chart'},wrap);
-  const step=Math.pow(10,Math.floor(Math.log10((hi-lo)/3))),nice=[1,2,5,10].map(k=>k*step).find(s=>(hi-lo)/s<=5)||step*10;
-  for(let v=Math.ceil(lo/nice)*nice;v<=hi;v+=nice){el('line',{class:'gridline',x1:M.l,x2:W-M.r,y1:sy(v),y2:sy(v)},svg);el('text',{x:M.l-6,y:sy(v)+4,'text-anchor':'end'},svg).textContent=fmt(v,digits>0&&nice<1?1:0);}
-  const hrs=(t1-t0)/3600,tstep=hrs>240?72:hrs>96?48:hrs>36?24:hrs>12?6:hrs>5?3:1; // snapshots can be many hours apart, so label days once they span more than a day and a half
-  for(let t=Math.ceil(t0/(tstep*3600))*tstep*3600;t<=t1;t+=tstep*3600)el('text',{x:sx(t),y:H-8,'text-anchor':'middle'},svg).textContent=when(t,tstep>=24?{month:'short',day:'numeric'}:{hour:'numeric'});
-  el('line',{class:'axis',x1:M.l,x2:W-M.r,y1:H-M.b,y2:H-M.b},svg);
-  const d=pts.map((p,i)=>(i?'L':'M')+sx(p[0]).toFixed(1)+' '+sy(p[1]).toFixed(1)).join(' ');
-  el('path',{class:'ar',d:d+' L'+sx(t1)+' '+(H-M.b)+' L'+sx(t0)+' '+(H-M.b)+' Z',fill:'var(--accent-soft)',stroke:'none'},svg);
-  const ln=el('path',{class:'ln',d,fill:'none',stroke:'var(--accent)','stroke-width':2,'stroke-linejoin':'round','stroke-linecap':'round'},svg);
-  ln.style.setProperty('--len',Math.ceil(ln.getTotalLength()));
-  const last=pts[pts.length-1];el('circle',{cx:sx(last[0]),cy:sy(last[1]),r:4,fill:'var(--accent)',stroke:'var(--bg)','stroke-width':2},svg);
-  const cross=el('line',{class:'axis',y1:M.t,y2:H-M.b,visibility:'hidden'},svg),dot=el('circle',{r:4,fill:'var(--accent)',stroke:'var(--bg)','stroke-width':2,visibility:'hidden'},svg);
+// ---------- the last 24 hours ----------
+const METRICS={planes:{of:h=>h[1],unit:' planes',name:'Planes in the air'},
+  fuel:{of:h=>h[2]/1000,unit:' t of fuel an hour',name:'Tonnes of fuel burned per hour'},
+  co2:{of:h=>h[2]*CO2/1000,unit:' t of CO₂ an hour',name:'Tonnes of CO₂ released per hour'}};
+let metric='planes';
+const GAP=2.25*3600; // longer than this between two snapshots and the line between them is only a guess, so it's dashed
+function drawDay(animate){
+  const wrap=$('cDay'),M=METRICS[metric],pts=S.history.map(h=>[h[0],M.of(h)]).filter(p=>isFinite(p[1]));
+  wrap.innerHTML='';
+  if(pts.length<2){wrap.innerHTML='<p class="empty">One snapshot recorded so far: <b>'+fmt(M.of([S.t,S.n,S.burn]))+'</b>'+M.unit+'. This chart fills in as each snapshot arrives.</p>';return;}
+  const W=Math.max(280,wrap.clientWidth),small=W<620,H=small?270:380,m={l:small?46:58,r:small?12:22,t:48,b:32};
+  const t0=pts[0][0],t1=pts[pts.length-1][0],top=Math.max(...pts.map(p=>p[1]))*1.04;
+  const X=t=>m.l+(t-t0)/(t1-t0||1)*(W-m.l-m.r),Y=v=>H-m.b-v/top*(H-m.t-m.b),xy=pts.map(p=>[X(p[0]),Y(p[1])]);
+  const at=t=>when(t,{weekday:'short',hour:'numeric',minute:'2-digit'});
+  const hi=pts.reduce((a,p,i)=>p[1]>pts[a][1]?i:a,0),lo=pts.reduce((a,p,i)=>p[1]<pts[a][1]?i:a,0),last=pts.length-1;
+  const c=Pencil.on(wrap,W,H,M.name+' over the last '+Math.round((t1-t0)/3600)+' hours, from '+pts.length+' snapshots. Most: '+fmt(pts[hi][1])+', '+at(pts[hi][0])+'. Fewest: '+fmt(pts[lo][1])+', '+at(pts[lo][0])+'. Latest: '+fmt(pts[last][1])+', '+at(t1)+'.',11);
+  // the axis, with a few plain numbers
+  const raw=top/(small?3:4),mag=10**Math.floor(Math.log10(raw)),step=[1,2,2.5,5,10].map(k=>k*mag).find(k=>k>=raw)||raw;
+  for(let v=step;v<=top;v+=step){c.make('line',{x1:m.l,x2:W-m.r,y1:Y(v),y2:Y(v),stroke:'var(--line)'},c.svg);c.text(m.l-8,Y(v)+4,fmt(v),{anchor:'end'});}
+  c.text(m.l-8,H-m.b+4,'0',{anchor:'end'});
+  const hrs=(t1-t0)/3600,ts=(hrs>96?48:hrs>36?24:hrs>12?(small?6:3):hrs>5?2:1)*3600,off=new Date(t1*1000).getTimezoneOffset()*60; // whole hours on the visitor's clock
+  for(let t=Math.ceil((t0-off)/ts)*ts+off;t<=t1;t+=ts)if(X(t)<W-m.r-14&&X(t)>m.l+8)c.text(X(t),H-8,when(t,ts>=86400?{month:'short',day:'numeric'}:{hour:'numeric'}),{anchor:'middle'});
+  // shading under the line, then the line itself: solid between snapshots an hour or two apart, dashed across longer gaps
+  const cp=c.make('clipPath',{id:'under'},c.svg);
+  c.make('path',{d:'M'+xy.map(p=>p.join(' ')).join('L')+'L'+xy[last][0]+' '+(H-m.b)+'L'+xy[0][0]+' '+(H-m.b)+'Z'},cp);
+  const g=c.make('g',{'clip-path':'url(#under)',opacity:.42},c.svg);
+  c.shade(m.l,m.t-6,W-m.l-m.r,H-m.b-m.t+6,{to:g,cls:'hi',gap:small?9:12,sw:1.4,took:2.6,after:.7});
+  c.line(m.l,H-m.b,W-m.r,H-m.b,{cls:'faint',sw:1.8});
+  let run=[xy[0]],n=0;const flush=()=>{if(run.length>1)c.path(run,{sw:2.6,took:1.6,after:.15*n});run=[];n++;};
+  for(let i=1;i<=last;i++){
+    if(pts[i][0]-pts[i-1][0]>GAP){flush();c.make('path',{class:'d gap',d:'M'+xy[i-1].join(' ')+'L'+xy[i].join(' '),style:'fill:none;stroke:currentColor;stroke-width:1.8;stroke-dasharray:2 8;--w:.9s'},c.svg);run=[xy[i]];}
+    else run.push(xy[i]);}
+  flush();
+  xy.forEach((p,i)=>{if(i<last)c.dot(p[0],p[1],small?3:3.6);});
+  c.dot(xy[last][0],xy[last][1],5,{cls:'hi'});c.ring(xy[last][0],xy[last][1],11,{cls:'hi',after:1.5,took:.7});
+  // handwriting: the busiest and quietest snapshots and the latest one, where there is room for them
+  const note=(i,txt,dy,cls)=>{const half=txt.length*(small?3.9:4.3),x=Math.min(W-m.r-half+(small?6:12),Math.max(m.l+half+4,xy[i][0]));c.text(x,xy[i][1]+dy,txt,{hand:true,anchor:'middle',cls,after:1.4,size:small?19:22});return [x-half,x+half,xy[i][1]+dy];};
+  const used=[];const free=(i,txt,dy,cls)=>{const half=txt.length*4.3,x=Math.min(W-m.r-half,Math.max(m.l+half,xy[i][0])),y=xy[i][1]+dy;
+    if(used.some(u=>x+half>u[0]&&x-half<u[1]&&Math.abs(y-u[2])<24))return;used.push(note(i,txt,dy,cls));};
+  free(last,'latest: '+fmt(pts[last][1]),pts[last][1]<pts[last-1][1]?40:-22,'hi'); // on the side the line doesn't come from
+  if(hi!==last)free(hi,'busiest: '+fmt(pts[hi][1]),-16);
+  if(lo!==last)free(lo,'quietest: '+fmt(pts[lo][1]),34);
+  Pencil.show(c.svg,animate);
+  // point at it, or focus it and use the arrow keys, to read any snapshot
+  const cross=c.make('line',{y1:m.t-6,y2:H-m.b,stroke:'var(--line-strong)',visibility:'hidden'},c.svg),spot=c.make('circle',{r:5,fill:'var(--text)',stroke:'var(--bg)','stroke-width':2,visibility:'hidden'},c.svg);
+  const tip=document.createElement('div');tip.className='tip';tip.hidden=true;tip.setAttribute('aria-live','polite');wrap.appendChild(tip);
+  let cur=last;
+  const show=i=>{cur=i;const k=W/c.svg.getBoundingClientRect().width,[x,y]=xy[i];
+    cross.setAttribute('x1',x);cross.setAttribute('x2',x);spot.setAttribute('cx',x);spot.setAttribute('cy',y);for(const e of [cross,spot])e.setAttribute('visibility','visible');
+    tip.innerHTML='<b>'+fmt(pts[i][1])+'</b>'+M.unit+'<br><span class="muted">'+when(pts[i][0],{weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})+'</span>';
+    tip.hidden=false;tip.style.left=Math.min(Math.max(0,x/k-tip.offsetWidth/2),W/k-tip.offsetWidth)+'px';tip.style.top=Math.max(0,y/k-tip.offsetHeight-14)+'px';};
+  const hide=()=>{tip.hidden=true;for(const e of [cross,spot])e.setAttribute('visibility','hidden');};
+  const near=e=>{const r=c.svg.getBoundingClientRect(),x=(e.clientX-r.left)*W/r.width;let b=0;xy.forEach((p,i)=>{if(Math.abs(p[0]-x)<Math.abs(xy[b][0]-x))b=i;});show(b);};
+  c.svg.setAttribute('tabindex','0');
+  c.svg.addEventListener('pointermove',near);c.svg.addEventListener('pointerdown',near);c.svg.addEventListener('pointerleave',hide);
+  c.svg.addEventListener('keydown',e=>{const d={ArrowLeft:-1,ArrowRight:1}[e.key];if(!d)return;e.preventDefault();show(tip.hidden?cur:Math.min(last,Math.max(0,cur+d)));});
+  c.svg.addEventListener('blur',hide);
+}
+$('metric').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!S)return;metric=b.dataset.m;
+  $('metric').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));drawDay(true);});
+
+// ---------- every airline's CO2 per seat, as dots on one line ----------
+function drawEff(animate){
+  const wrap=$('cEff'),E=S.efficiency;wrap.innerHTML='';if(E.length<3)return;
+  const W=Math.max(280,wrap.clientWidth),small=W<620,r=small?3.6:5,l=14,rt=14,v0=Math.floor(E[0][3]/10)*10,v1=Math.ceil(E[E.length-1][3]/10)*10;
+  const X=v=>l+(v-v0)/(v1-v0)*(W-l-rt),put=[];
+  for(const a of E){const x=X(a[3]);let k=0;while(put.some(p=>p.k===k&&Math.abs(p.x-x)<r*2.3))k++;put.push({a,x,k});} // stack dots that would overlap
+  const base=Math.max(...put.map(p=>p.k))*r*2.3+54,H=base+46,avg=E.reduce((t,a)=>t+a[3]*a[2],0)/E.reduce((t,a)=>t+a[2],0);
+  const c=Pencil.on(wrap,W,H,E.length+' airlines from '+fmt(E[0][3],1)+' to '+fmt(E[E.length-1][3],1)+' grams of CO₂ per seat-kilometre; the average rated flight is '+fmt(avg,1)+'.',5);
+  c.line(l-6,base+r+5,W-rt+6,base+r+5,{cls:'faint',sw:1.8});
+  for(let v=v0;v<=v1;v+=10)c.text(X(v),base+r+24,v+(v===v0?' g':''),{anchor:'middle'});
+  const rings=put.map((p,i)=>{const y=base-p.k*r*2.3,cls=p.a[3]<60?'hi':p.a[3]<80?'':'mid';p.y=y;c.ring(p.x,y,r*.85,{cls,sw:1.9,took:.5,after:i*.012});return p;});
+  // the two ends are named, above the pile, each with a line down to its dot
+  const lab=(p,t,anchor,cls)=>{c.text(p.x+(anchor==='start'?-r:r),18,t,{hand:true,anchor,cls,after:1.2,size:small?18:21});c.line(p.x,26,p.x,p.y-r-5,{cls,sw:1.4,once:true,after:1.1,took:.4});};
+  lab(rings[0],E[0][1].slice(0,24),'start','hi');lab(rings[rings.length-1],E[E.length-1][1].replace(/\s*\(.*/,'').slice(0,24),'end','mid');
+  Pencil.show(c.svg,animate);
   const tip=document.createElement('div');tip.className='tip';tip.hidden=true;wrap.appendChild(tip);
-  const show=x=>{const r=svg.getBoundingClientRect(),k=W/r.width,t=t0+((x-r.left)*k-M.l)/(W-M.l-M.r)*(t1-t0);
-    let best=pts[0];for(const p of pts)if(Math.abs(p[0]-t)<Math.abs(best[0]-t))best=p;
-    const X=sx(best[0]),Y=sy(best[1]);cross.setAttribute('x1',X);cross.setAttribute('x2',X);cross.setAttribute('visibility','visible');
-    dot.setAttribute('cx',X);dot.setAttribute('cy',Y);dot.setAttribute('visibility','visible');
-    tip.innerHTML='<b>'+fmt(best[1],digits)+'</b>'+unit+'<br><span class="muted">'+when(best[0],{weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})+'</span>';
-    tip.hidden=false;const px=X/k;tip.style.left=Math.min(Math.max(0,px-tip.offsetWidth/2),r.width-tip.offsetWidth)+'px';tip.style.top=Math.max(0,Y/k-tip.offsetHeight-12)+'px';};
-  svg.addEventListener('pointermove',e=>show(e.clientX));svg.addEventListener('pointerdown',e=>show(e.clientX));
-  svg.addEventListener('pointerleave',()=>{tip.hidden=true;cross.setAttribute('visibility','hidden');dot.setAttribute('visibility','hidden');});
+  const over=e=>{const b=c.svg.getBoundingClientRect(),k=W/b.width,x=(e.clientX-b.left)*k,y=(e.clientY-b.top)*k;
+    let q=null,d=26;for(const p of rings){const s=Math.hypot(p.x-x,p.y-y);if(s<d){d=s;q=p;}}
+    if(!q){tip.hidden=true;return;}
+    tip.innerHTML='<b>'+esc(q.a[1])+'</b><br><span class="muted">'+fmt(q.a[3],1)+' g · '+q.a[2]+' flights</span>';tip.hidden=false;
+    tip.style.left=Math.min(Math.max(0,q.x/k-tip.offsetWidth/2),b.width-tip.offsetWidth)+'px';tip.style.top=(q.y/k-tip.offsetHeight-14)+'px';};
+  c.svg.addEventListener('pointermove',over);c.svg.addEventListener('pointerdown',over);c.svg.addEventListener('pointerleave',()=>{tip.hidden=true;});
+}
+
+// ---------- flights against fuel, by size of plane ----------
+function drawSizes(){
+  const F=S.flights,n=[0,0,0,0,0],f=[0,0,0,0,0];let N=0,T=0;
+  for(let i=0;i<F.length;i+=5){const c=F[i+3];if(c>4)continue;n[c]++;f[c]+=F[i+1];N++;T+=F[i+1];}
+  if(!N)return;
+  const pc=v=>v>0&&v<.01?'<1%':fmt(v*100)+'%',max=Math.max(...n.map(v=>v/N),...f.map(v=>v/T));
+  document.querySelectorAll('#sizes .size').forEach(el=>{const c=+el.dataset.c,d=el.querySelector('.duo');
+    d.innerHTML='<span>Flights</span><span class="track"></span><span class="v">'+pc(n[c]/N)+'</span><span>Fuel</span><span class="track"></span><span class="v">'+pc(f[c]/T)+'</span>';
+    const [a,b]=d.querySelectorAll('.track');track(a,n[c]/N/max,'',c+20);track(b,f[c]/T/max,'mid',c+30);});
+  $('sizeLede').innerHTML='At this snapshot widebodies were <b>'+pc((n[0]+n[1])/N)+' of the flights</b> and took <b>'+pc((f[0]+f[1])/T)+' of the fuel</b>, because they are heavier and fly farther.';
+}
+
+// ---------- the same fuel in things you can picture ----------
+const POOL=2.5e6*.8, CAR=4600, opened=Date.now(); // kg of jet fuel in a 2,500 m3 pool at 0.8 kg a litre; kg of CO2 a year (EPA)
+function like(){
+  const min=POOL/S.burn*60;$('poolOut').textContent='Every '+(min<1.5?fmt(min*60)+' seconds':fmt(min)+' minutes');
+  $('carsOut').textContent=fmt(Math.round(S.burn*CO2/CAR/100)*100)+' cars';tick();
+}
+function tick(){if(S)$('sinceOut').textContent=fmt(S.burn/3600*(Date.now()-opened)/1000/1000)+' tonnes';}
+setInterval(()=>{if(!document.hidden)tick();},REDUCE?5000:500);
+
+// ---------- how fresh the snapshot is, and when to look for the next ----------
+const EVERY=64*60; // seconds between snapshots, as measured
+function fresh(isNew){
+  const e=$('when'),old=(Date.now()/1000-S.t)/3600,next=S.t+EVERY,hm={hour:'numeric',minute:'2-digit'};
+  e.className='when'+(isNew?' new':old>24?' late':'');
+  const words='<i></i><span>'+(isNew?'<b>A new snapshot just arrived.</b>':'Latest snapshot <b>'+age(S.t)+'</b>. '+
+    (old>3?'The next one is running late.':next*1000>Date.now()?'The next is due around '+when(next,hm)+' and will draw itself in here.':'The next is due any minute and will draw itself in here.'))+'</span>';
+  if(e._w!==words){e._w=words;e.innerHTML=words;}
 }
 
 // what-if scenarios on the routed, modelled flights: [km, fuel for taxi+trip kg, battery Wh/kg needed, class, seats]
@@ -319,7 +442,7 @@ function scenarios(){
   bars('bCompare',[['Sustainable aviation fuel','',saf,fmt(saf*100,1)+'% <small>· '+fmt(co2h*saf)+' t/h</small>'],
     ['Hydrogen aircraft','',Math.max(0,h2),(h2<0?'none':fmt(h2*100,1)+'%')+' <small>· '+fmt(co2h*Math.max(0,h2))+' t/h</small>'],
     ['Hybrid-electric regional','',hyb,fmt(hyb*100,1)+'% <small>· '+fmt(co2h*hyb)+' t/h</small>'],
-    ['Battery-electric','',bat,fmt(bat*100,2)+'% <small>· '+fmt(co2h*bat)+' t/h</small>']]);
+    ['Battery-electric','',bat,fmt(bat*100,2)+'% <small>· '+fmt(co2h*bat)+' t/h</small>']],'hi');
 }
 
 function render(){
@@ -327,25 +450,32 @@ function render(){
   // say when the snapshot was taken and how old it is; anything over a day old is flagged
   $('lede').innerHTML='Recorded <strong>'+when(S.t,{weekday:'long',month:'long',day:'numeric',hour:'numeric',minute:'2-digit',timeZoneName:'short'})+'</strong>, '+
     ((Date.now()/1000-S.t)/3600>24?'<strong class="late">'+age(S.t)+'</strong>. The refresh is running behind, so these numbers are older than usual.':age(S.t)+'. A new snapshot usually arrives about once an hour.');
-  const hist=S.history.length?S.history:[[S.t,S.n,S.burn,S.modelled]];
-  // headline tiles: the number counts up the first time, with a small line of its last 24 hours underneath
-  const T=[[S.n,'','Planes in the air',h=>h[1]],[S.burn/1000,'t','Jet fuel burned per hour (modelled flights)',h=>h[2]/1000],
-    [co2,'t','CO₂ released per hour',h=>h[2]*CO2/1000],[S.modelled/S.n*100,'%','Flights modelled by exact aircraft type',h=>h[3]&&h[1]?h[3]/h[1]*100:null]];
-  $('tiles').innerHTML=T.map(([v,u,k,fn],i)=>{const series=hist.map(fn).filter(x=>x!=null&&isFinite(x));
-    return '<div><div class="v"><span class="cnt" data-v="'+v+'">'+fmt(v)+'</span>'+(u?'<small>'+u+'</small>':'')+'</div>'+spark(series)+'<div class="k">'+k+'</div></div>';}).join('');
+  // headline tiles: the number counts up the first time and whenever a new snapshot arrives
+  const T=[[S.n,'','Planes in the air'],[S.burn/1000,'t','Jet fuel burned per hour (modelled flights)'],
+    [co2,'t','CO₂ released per hour'],[S.modelled/S.n*100,'%','Flights modelled by exact aircraft type']];
+  $('tiles').innerHTML=T.map(([v,u,k])=>'<div><div class="v"><span class="cnt" data-v="'+v+'">'+fmt(v)+'</span>'+(u?'<small>'+u+'</small>':'')+'</div><div class="k">'+k+'</div></div>').join('');
   if(!settled&&!REDUCE)countUp();
-  line('cPlanes',hist.map(h=>[h[0],h[1]]),' planes',0);
-  line('cBurn',hist.map(h=>[h[0],h[2]/1000]),' t of fuel an hour',0);
-  bars('bAirlines',S.airlines.map(a=>[a[1],a[0],a[3],fmt(a[3]/1000,1)+' t/h <small>· '+fmt(a[2])+'</small>']));
-  const eff=S.efficiency;
-  bars('bBest',eff.slice(0,8).map(a=>[a[1],a[0],a[3],fmt(a[3],1)+' g <small>· '+a[2]+'</small>']));
-  bars('bWorst',eff.slice(-8).reverse().map(a=>[a[1],a[0],a[3],fmt(a[3],1)+' g <small>· '+a[2]+'</small>']));
-  $('rRoutes').innerHTML=S.routes.map(r=>'<div class="rrow"><span><b>'+esc(r[0])+' → '+esc(r[1])+'</b></span><small>'+esc(r[2])+' to '+esc(r[3])+'</small><span class="n">'+r[4]+' in the air</span></div>').join('');
-  bars('bTypes',S.types.map(t=>[t[1],t[0],t[2],fmt(t[2])]));
+  drawDay(!settled);drawSizes();like();fresh();airlines();drawEff(!settled);
+  const eff=S.efficiency,g=a=>[a[1],a[0],a[3],fmt(a[3],1)+' g <small>· '+a[2]+'</small>'];
+  bars('bBest',eff.slice(0,5).map(g),'hi');bars('bWorst',eff.slice(-5).reverse().map(g),'mid');
+  $('rRoutes').innerHTML=S.routes.slice(0,8).map(r=>'<div class="rrow"><span><b>'+esc(r[0])+' → '+esc(r[1])+'</b></span><small>'+esc(r[2])+' to '+esc(r[3])+'</small><span class="n">'+r[4]+' in the air</span></div>').join('');
+  bars('bTypes',S.types.slice(0,10).map(t=>[t[1],t[0],t[2],fmt(t[2])]));
   scenarios();
 }
-['safBlend','safPath','batDens','h2Src'].forEach(id=>$(id).addEventListener('input',scenarios));
+let allAir=false;
+function airlines(){bars('bAirlines',S.airlines.slice(0,allAir?15:8).map(a=>[a[1],a[0],a[3],fmt(a[3]/1000,1)+' t/h <small>· '+fmt(a[2])+'</small>']));}
+$('moreAir').addEventListener('click',()=>{if(!S)return;allAir=!allAir;airlines();$('moreAir').textContent=allAir?'Show fewer':'Show 15 airlines';$('moreAir').setAttribute('aria-expanded',allAir);});
+['safBlend','safPath','batDens','h2Src'].forEach(id=>$(id).addEventListener('input',()=>S&&scenarios()));
 let rw=0;new ResizeObserver(()=>{const w=document.body.clientWidth;if(S&&Math.abs(w-rw)>20){rw=w;render();}}).observe(document.body);
-fetch('stats.json?v=80985cb056').then(r=>r.json()).then(d=>{S=d;rw=document.body.clientWidth;render();setTimeout(()=>{settled=true;document.body.classList.add('settled');},1800);})
+let calm=0;
+function use(d){S=d;settled=false;rw=document.body.clientWidth;render();clearTimeout(calm);calm=setTimeout(()=>{settled=true;},1800);}
+fetch('stats.json?v=80985cb056').then(r=>r.json()).then(use)
   .catch(()=>{$('lede').textContent='Couldn\'t load the latest numbers. Try reloading in a minute.';});
+// while the page is open, look for a newer snapshot every few minutes (and when the visitor comes back to it) and redraw
+let looked=Date.now();
+function look(){
+  if(document.hidden||Date.now()-looked<60000)return;looked=Date.now();
+  fetch('stats.json?t='+Math.floor(looked/60000)).then(r=>r.json()).then(d=>{if(!S||d.t>S.t){use(d);fresh(true);setTimeout(fresh,12000);}else fresh();}).catch(()=>{});
+}
+setInterval(look,240000);document.addEventListener('visibilitychange',look);
 </script>
