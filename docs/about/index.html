@@ -4,7 +4,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="../assets/site.css?v=aae249219f">
-<link rel="stylesheet" href="../assets/pages.css?v=db42d93c9b">
+<link rel="stylesheet" href="../assets/pages.css?v=387d07dffe">
 <script src="../assets/analytics.js?v=d8e57b82e5" defer></script>
 <script src="../assets/sitenav.js?v=43473671c5" defer></script>
 <script src="../assets/motion.js?v=fb35395351" defer></script>
@@ -26,7 +26,8 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@600&family=Figtree:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&display=swap">
 <style>
 /* Night: the project in two drawn rows, what runs today and what HZN-1 would do. Paper: which parts are real, at a
-   glance; five things to keep in mind; names, sources and credit. Sketches and stamps are in assets/site.css, the
+   glance; five things to keep in mind; how the site was built, with before and after pictures (assets/built/, made from
+   the site's own history); names, sources and credit. Sketches and stamps are in assets/site.css, the
    shared page look in assets/pages.css. */
 .hero h1{max-width:12em}
 .hero{--bd-h:clamp(560px,78vh,760px)}
@@ -53,6 +54,34 @@
 .knows b{font:500 clamp(19px,1.6vw,22px)/1.3 var(--f-sans);align-self:end}
 .knows span{color:var(--muted);align-self:start}
 .knows a{color:var(--text);font-weight:500}
+/* how this was built: a pencil line down the side, a date beside each step, and pictures that wipe from before to after */
+.built{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.built>li{position:relative;display:grid;grid-template-columns:150px minmax(0,1fr);gap:0 clamp(28px,3.4vw,52px);padding-bottom:clamp(56px,6vw,88px)}
+.built>li:last-child{padding-bottom:0}
+.built .date{font:600 27px/1.1 var(--f-hand);color:var(--sk-hi);text-align:right;padding-top:2px}
+.built .stem{position:absolute;left:calc(150px + clamp(28px,3.4vw,52px)/2 - 10px);top:4px;width:20px;height:calc(100% + 0px);overflow:visible}
+.built>li:last-child .stem .down{display:none}
+.built .stem path{fill:none;stroke:var(--sk-faint);stroke-width:2;stroke-linecap:round;vector-effect:non-scaling-stroke}
+.built .knot{position:absolute;left:calc(150px + clamp(28px,3.4vw,52px)/2 - 10px);top:4px;width:20px;height:20px;overflow:visible}
+.built .knot path{fill:var(--paper);stroke:var(--sk-hi);stroke-width:2.4;stroke-linecap:round}
+.built h3{font:500 clamp(21px,1.8vw,25px)/1.25 var(--f-sans)}
+.built .what{color:var(--muted);max-width:38em;margin-top:6px;text-wrap:pretty}
+.ba{margin:22px 0 0;max-width:820px}
+.ba .pics{position:relative;aspect-ratio:16/10;border-radius:10px;overflow:hidden;background:var(--ground);box-shadow:0 0 0 1px var(--line-strong);--x:50%}
+.ba img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.ba .old{clip-path:inset(0 calc(100% - var(--x)) 0 0)}
+.ba .edge{position:absolute;top:0;bottom:0;left:var(--x);width:2px;margin-left:-1px;background:#fff;pointer-events:none}
+.ba .edge::after{content:"";position:absolute;left:50%;top:50%;width:44px;height:44px;margin:-22px;border-radius:50%;background:#fff no-repeat center/24px url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2316181b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 7l-5 5 5 5M15 7l5 5-5 5'/%3E%3C/svg%3E");box-shadow:0 1px 6px rgba(0,0,0,.35)}
+.ba input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:ew-resize;touch-action:pan-y}
+.ba .pics:has(input:focus-visible){outline:3px solid var(--sk-hi);outline-offset:3px}
+.ba figcaption{display:flex;justify-content:space-between;gap:16px;margin-top:10px;font-size:15px;color:var(--muted)}
+.ba figcaption .hand{color:var(--text);font-size:22px}
+.ba figcaption span+span{text-align:right}
+@media (max-width:760px){
+  .built>li{grid-template-columns:minmax(0,1fr);padding-left:34px}
+  .built .date{text-align:left;margin-bottom:4px}
+  .built .stem,.built .knot{left:-2px}
+}
 /* the glossary: every dotted word on the site, in three groups (written by build_site.py from glossary.json) */
 .words{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:40px clamp(24px,3vw,48px);border-top:1px solid var(--text);padding-top:20px}
 .words h3{font-size:19px;margin:0 0 6px}
@@ -140,6 +169,38 @@
       </ul>
     </section>
 
+    <section aria-labelledby="h-built" id="built" data-no-gloss>
+      <div class="sec-head"><h2 id="h-built">How this <em>was built.</em></h2>
+        <p>Drag across a picture to go from the first version to today's.</p></div>
+      <ol class="built">
+        <li><svg class="stem" viewBox="0 0 20 100" preserveAspectRatio="none" aria-hidden="true"><path class="down" d="M10 0C12 22 8 41 10 60C11 75 9 88 10 100"/></svg><svg class="knot" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2C15 2 18 6 18 10C18 15 14 18 10 18C5 18 2 14 2 10C2 5 6 2 11 2.5"/></svg><p class="date">Oct 7, 2026</p><div>
+          <h3>The first version goes online</h3>
+          <p class="what">A spinning chip, a globe of one recorded moment and a check of the fuel model. By the end of the day the site fetched fresh flights itself, had a dashboard and had moved to hzn1.com.</p></div></li>
+        <li><svg class="stem" viewBox="0 0 20 100" preserveAspectRatio="none" aria-hidden="true"><path class="down" d="M10 0C12 22 8 41 10 60C11 75 9 88 10 100"/></svg><svg class="knot" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2C15 2 18 6 18 10C18 15 14 18 10 18C5 18 2 14 2 10C2 5 6 2 11 2.5"/></svg><p class="date">same day</p><div>
+          <h3>One block became a real chip layout</h3>
+          <p class="what">The part of HZN-1 that checks messages for damage, laid out for a real 130 nm process, joined the site. <a href="../silicon/">See the layout</a></p></div></li>
+        <li><svg class="stem" viewBox="0 0 20 100" preserveAspectRatio="none" aria-hidden="true"><path class="down" d="M10 0C12 22 8 41 10 60C11 75 9 88 10 100"/></svg><svg class="knot" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2C15 2 18 6 18 10C18 15 14 18 10 18C5 18 2 14 2 10C2 5 6 2 11 2.5"/></svg><p class="date">Dec 20</p><div>
+          <h3>Starting again, quieter</h3>
+          <p class="what">The home page used to open on the chip. Now the sky comes first, the chip has its own page, and the glow and gradients are gone.</p>
+          <figure class="ba"><div class="pics"><img src="../assets/built/home-after.webp?v=cf084e4a5b" alt="The home page now" width="1200" height="750" loading="lazy" decoding="async"><img class="old" src="../assets/built/home-before.webp?v=2967f96108" alt="The home page on Oct 7, 2026" width="1200" height="750" loading="lazy" decoding="async"><span class="edge"></span><input type="range" min="0" max="100" value="50" aria-label="The home page: how much of the older version to show"></div><figcaption><span><span class="hand">Before</span> Oct 7</span><span><span class="hand">After</span> Now</span></figcaption></figure></div></li>
+        <li><svg class="stem" viewBox="0 0 20 100" preserveAspectRatio="none" aria-hidden="true"><path class="down" d="M10 0C12 22 8 41 10 60C11 75 9 88 10 100"/></svg><svg class="knot" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2C15 2 18 6 18 10C18 15 14 18 10 18C5 18 2 14 2 10C2 5 6 2 11 2.5"/></svg><p class="date">Dec 20</p><div>
+          <h3>Drawings instead of paragraphs</h3>
+          <p class="what">Most of the text was replaced by the hand-drawn sketches you see on this page.</p></div></li>
+        <li><svg class="stem" viewBox="0 0 20 100" preserveAspectRatio="none" aria-hidden="true"><path class="down" d="M10 0C12 22 8 41 10 60C11 75 9 88 10 100"/></svg><svg class="knot" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2C15 2 18 6 18 10C18 15 14 18 10 18C5 18 2 14 2 10C2 5 6 2 11 2.5"/></svg><p class="date">Dec 21</p><div>
+          <h3>A truer globe</h3>
+          <p class="what">Sharper land and sea, clouds, and the Sun, Moon and stars where they really are. Flights now refresh about once an hour, and you can follow one across the map.</p>
+          <figure class="ba"><div class="pics"><img src="../assets/built/globe-after.webp?v=13c15a40f0" alt="The globe now" width="1200" height="750" loading="lazy" decoding="async"><img class="old" src="../assets/built/globe-before.webp?v=5bd2ac52d4" alt="The globe on Oct 7, 2026" width="1200" height="750" loading="lazy" decoding="async"><span class="edge"></span><input type="range" min="0" max="100" value="50" aria-label="The globe: how much of the older version to show"></div><figcaption><span><span class="hand">Before</span> Oct 7</span><span><span class="hand">After</span> Now</span></figcaption></figure></div></li>
+        <li><svg class="stem" viewBox="0 0 20 100" preserveAspectRatio="none" aria-hidden="true"><path class="down" d="M10 0C12 22 8 41 10 60C11 75 9 88 10 100"/></svg><svg class="knot" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2C15 2 18 6 18 10C18 15 14 18 10 18C5 18 2 14 2 10C2 5 6 2 11 2.5"/></svg><p class="date">Dec 21</p><div>
+          <h3>A chip you can look into</h3>
+          <p class="what">The 3D model gained real circuit detail, and can build itself layer by layer.</p>
+          <figure class="ba"><div class="pics"><img src="../assets/built/chip-after.webp?v=9f063f59f1" alt="The chip concept now" width="1200" height="750" loading="lazy" decoding="async"><img class="old" src="../assets/built/chip-before.webp?v=01ebef9297" alt="The chip concept on Oct 7, 2026" width="1200" height="750" loading="lazy" decoding="async"><span class="edge"></span><input type="range" min="0" max="100" value="50" aria-label="The chip concept: how much of the older version to show"></div><figcaption><span><span class="hand">Before</span> Oct 7</span><span><span class="hand">After</span> Now</span></figcaption></figure></div></li>
+        <li><svg class="stem" viewBox="0 0 20 100" preserveAspectRatio="none" aria-hidden="true"><path class="down" d="M10 0C12 22 8 41 10 60C11 75 9 88 10 100"/></svg><svg class="knot" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2C15 2 18 6 18 10C18 15 14 18 10 18C5 18 2 14 2 10C2 5 6 2 11 2.5"/></svg><p class="date">Dec 22</p><div>
+          <h3>Numbers drawn by hand</h3>
+          <p class="what">The dashboard, the accuracy check and the drivers' idea now draw their charts in pencil, and the dashboard redraws itself when new flights arrive.</p>
+          <figure class="ba"><div class="pics"><img src="../assets/built/dashboard-after.webp?v=4b4472bc15" alt="The dashboard now" width="1200" height="750" loading="lazy" decoding="async"><img class="old" src="../assets/built/dashboard-before.webp?v=c0e14329fa" alt="The dashboard on Oct 7, 2026" width="1200" height="750" loading="lazy" decoding="async"><span class="edge"></span><input type="range" min="0" max="100" value="50" aria-label="The dashboard: how much of the older version to show"></div><figcaption><span><span class="hand">Before</span> Oct 7</span><span><span class="hand">After</span> Now</span></figcaption></figure></div></li>
+      </ol>
+    </section>
+
     <section aria-labelledby="h-words" id="words">
       <div class="sec-head"><h2 id="h-words">The words, <em>in plain language.</em></h2>
         <p>Any word with a dotted line under it, anywhere on the site, opens its meaning when you tap it.</p></div>
@@ -181,3 +242,10 @@
     </footer>
   </div></section>
 </main>
+<script>
+// before and after: an invisible slider over each picture moves the edge between the two (drag, tap or arrow keys)
+document.querySelectorAll('.ba').forEach(f => {
+  const pics = f.querySelector('.pics'), r = f.querySelector('input');
+  r.addEventListener('input', () => pics.style.setProperty('--x', r.value + '%'));
+});
+</script>
