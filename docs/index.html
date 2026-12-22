@@ -25,8 +25,8 @@
 <script src="assets/glossary.js?v=1ec3cdfa1b" defer></script>
 <script src="assets/tour.js?v=8f2bec0c7d" defer></script>
 <style>@view-transition{navigation:auto}::view-transition-old(root),::view-transition-new(root){animation-duration:.32s}</style>
-<link rel="preload" as="image" href="assets/earth-2k.webp?v=ecb54bf64f" fetchpriority="high">
-<link rel="preload" as="image" href="assets/earth-lights.webp?v=38623e8c67">
+<link rel="preload" as="image" href="globe/earth-west-1k.webp" fetchpriority="high">
+<link rel="preload" as="image" href="globe/earth-east-1k.webp" fetchpriority="high">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@600&family=Figtree:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&display=swap">
@@ -360,14 +360,14 @@ a{color:inherit}
       <footer class="foot">
         <a class="mark" href="./">Fuel Horizon</a>
         <!-- site footer links --><ul><li><a href="globe/">Globe</a></li><li><a href="model/">Accuracy</a></li><li><a href="stats/">Dashboard</a></li><li><a href="drivers/">For drivers</a></li><li><a href="chip/">HZN-1 chip concept</a></li><li><a href="silicon/">Built in silicon</a></li><li><a href="about/">About</a></li><li><a href="https://github.com/raghavv-711/hzn-1">Source on GitHub</a></li></ul><!-- /site footer links -->
-        <p>Made by Raghav Vijayapal. Flight data: OpenSky Network, adsb.lol. Aircraft details: ADS-B Exchange. Aircraft performance: OpenAP. Earth, sky and backdrop photos: NASA. Stars: Yale Bright Star Catalogue.</p>
+        <p>Made by Raghav Vijayapal. Flight data: OpenSky Network, adsb.lol. Aircraft details: ADS-B Exchange. Aircraft performance: OpenAP. Earth, sky and backdrop photos: NASA. Close-up imagery: <a href="https://cloudless.eox.at" target="_blank" rel="noopener">EOxCloudless</a> by EOX IT Services GmbH (contains modified Copernicus Sentinel data 2025). Stars: Yale Bright Star Catalogue.</p>
       </footer>
     </div>
   </section>
 </main>
 
 <script type="module">
-import { loadData, mountGlobe, describe, snapshotAge, rampColor } from './assets/horizon.js?v=6f738308d2';
+import { loadData, mountGlobe, describe, snapshotAge, rampColor } from './assets/horizon.js?v=2f093a0589';
 const $ = id => document.getElementById(id);
 const S = getComputedStyle(document.documentElement), v = n => S.getPropertyValue(n).trim();
 const RAMP = [v('--lo'), v('--mid'), '#e0e7f0'];  // red near reserve, amber low, quiet white with plenty (as on the Globe page)
@@ -398,7 +398,7 @@ document.querySelector('.fig.layout').innerHTML = '<div class="img"><img src="si
   addEventListener('scroll', update, { passive: true }); addEventListener('resize', update); update();
 }
 
-let data = await loadData('assets/horizon.json?v=3980d94624');
+let data = await loadData('assets/horizon.json?v=586ad6c567');
 let raw = data.raw, FEATURE = pickFeature(raw);
 // the featured flight: of the long-haul flights the snapshot suggests, the one furthest north, so it sits in the band of the globe the first screen shows
 function pickFeature(r) { return r.feat.length ? r.feat.reduce((a, b) => r.pts[b * 4] > r.pts[a * 4] ? b : a) : -1; }
@@ -434,11 +434,12 @@ const layouts = {
   whole: (w, h) => { const a = w / h, fit = a < 1.1 ? Math.min(2.3, 1.05 / a) : 1, d = 1 + 2.2 * Math.min(fit, 1.6);
     return { cx: w / 2, cy: h / 2, R: h / 2 / Math.sqrt(d * d - 1) / Math.tan(19 * Math.PI / 180), k: 1 / d }; },
 };
-const big = Math.min(screen.width, screen.height) >= 820, save = navigator.connection && navigator.connection.saveData;
+const save = navigator.connection && navigator.connection.saveData, light = save || navigator.deviceMemory <= 2;  // on a data saver or a small device, just the first pictures
 const globe = mountGlobe($('g'), data, {
   lon0: 18, lat0: 2, spin: -0.5, feature: FEATURE, layouts,
-  imagery: { day: [{ url: 'assets/earth-2k.webp?v=ecb54bf64f', w: 2048 }, { url: 'assets/earth-4k.webp?v=fd669fca76', w: 4096 }, { url: 'assets/earth-8k.webp?v=ec9f564713', w: 8192 }],
-             lights: 'assets/earth-lights.webp?v=38623e8c67', maxWidth: save ? 2048 : big ? 8192 : 4096 },
+  // the Globe page's own pictures, at the same addresses, so opening the globe finds them already loaded
+  imagery: { first: ['globe/earth-west-1k.webp', 'globe/earth-east-1k.webp'], lights: ['globe/lights-west.webp', 'globe/lights-east.webp'],
+             sharp: light ? null : ['globe/earth-west-small.webp', 'globe/earth-east-small.webp'], lines: 'globe/lines.bin?v=88fc06bb96', tiles: !light },
   sky: { stars: 'assets/stars.bin?v=6b3818f7d7', milky: 'assets/milkyway.webp?v=6af65d6bc3', moon: 'assets/moon.webp?v=d5f119dcdf' },
   style: { ocean: v('--disc'), land: v('--land'), coast: v('--rule-2'), landRes: '50m', planeSize: 3.2,
            ramp: RAMP, unknown: v('--none'), mark: v('--ink'), route: v('--ink'), font: v('--f-sans') },

@@ -247,15 +247,19 @@ def stamp_landing():
     s, n = re.subn(r"(<!-- site footer links -->).*?(<!-- /site footer links -->)", lambda m: m.group(1) + footer_links("") + m.group(2), s, flags=re.S)
     assert n == 1, "docs/index.html: expected one <!-- site footer links --> ... <!-- /site footer links --> block"
     s, n = re.subn(r"(<!-- sketch ([a-z-]+) -->).*?(<!-- /sketch -->)", lambda m: m.group(1) + SKETCHES[m.group(2)] + m.group(3), s, flags=re.S)
-    # the home globe's script imports the sky's; stamp that import first, since it changes the script's own version
-    hz = DOCS / "assets" / "horizon.js"
-    hz.write_text(re.sub(r"'\./sky\.js(\?v=[0-9a-f]+)?'", "'./sky.js?v=" + version(DOCS / "assets" / "sky.js") + "'", hz.read_text()))
+    # the home globe's scripts import each other; stamp those imports first, innermost first, since each changes its script's own version
+    for script, uses in (("earth", ("sky",)), ("horizon", ("sky", "earth"))):
+        f = DOCS / "assets" / f"{script}.js"; t = f.read_text()
+        for u in uses:
+            t = re.sub(rf"'\./{u}\.js(\?v=[0-9a-f]+)?'", f"'./{u}.js?v=" + version(DOCS / "assets" / f"{u}.js") + "'", t)
+        f.write_text(t)
     s = re.sub(r'assets/horizon\.json(\?v=[0-9a-f]+)?', 'assets/horizon.json?v=' + version(DOCS / "assets" / "horizon.json"), s)
     s = re.sub(r'assets/horizon\.js(\?v=[0-9a-f]+)?\'', 'assets/horizon.js?v=' + version(DOCS / "assets" / "horizon.js") + "'", s)
     for n in SHARED + ("glossary", "tour"):
         s = re.sub(rf'src="assets/{n}\.js(\?v=[0-9a-f]+)?"', f'src="assets/{n}.js?v={version(DOCS / "assets" / f"{n}.js")}"', s)
     s = re.sub(r'href="assets/site\.css(\?v=[0-9a-f]+)?"', 'href="assets/site.css?v=' + version(DOCS / "assets" / "site.css") + '"', s)
-    s = re.sub(r'assets/(earth-(?:8k|4k|2k|lights)|milkyway|moon)\.webp(\?v=[0-9a-f]+)?', lambda m: f'assets/{m.group(1)}.webp?v=' + version(DOCS / "assets" / f"{m.group(1)}.webp"), s)
+    s = re.sub(r'assets/(milkyway|moon)\.webp(\?v=[0-9a-f]+)?', lambda m: f'assets/{m.group(1)}.webp?v=' + version(DOCS / "assets" / f"{m.group(1)}.webp"), s)
+    s = re.sub(r'globe/lines\.bin(\?v=[0-9a-f]+)?', 'globe/lines.bin?v=' + version(DOCS / "globe" / "lines.bin"), s)
     s = re.sub(r'assets/stars\.bin(\?v=[0-9a-f]+)?', 'assets/stars.bin?v=' + version(DOCS / "assets" / "stars.bin"), s)
     s = re.sub(r'(<meta property="og:image" content="[^"]*/assets/og\.jpg)(\?v=[0-9a-f]+)?"', lambda m: m.group(1) + "?v=" + version(DOCS / "assets" / "og.jpg") + '"', s)
     p.write_text(s)
@@ -324,7 +328,7 @@ def write_horizon():
     src = (DOCS / "globe" / "data.js").read_text()
     d = json.loads(src[src.index("=") + 1:src.rstrip().rindex("}") + 1])
     ap, al = d["ap"], d.get("airlines") or {}
-    pts, meta, cities, at, airlines, feat = [], [], {}, {}, {}, []
+    pts, meta, cities, at, airlines, feat, cls = [], [], {}, {}, {}, [], []
     for r in d["p"]:
         if r[3] is None or r[4] is None:
             continue
@@ -334,6 +338,7 @@ def write_horizon():
         i = len(meta)
         pts += [round(r[3], 2), round(r[4], 2), f, round(r[7] or 0)]
         meta.append([cs, o, de, r[2] or ""])
+        cls.append(("abcdefgh" if len(r) > 17 and r[17] else "01234567")[r[9]])  # its class, as a letter when its position is an estimate
         for code, key in ((o, r[11]), (de, r[12])):
             if code:
                 cities[code] = ap[key][1]
@@ -344,7 +349,7 @@ def write_horizon():
         if o and de and cs[:3] in al and (r[2] or "").startswith(WIDEBODY) and .35 <= f <= .65 and 25 <= r[3] <= 58 and -40 <= r[4] <= 60:
             feat.append((-hav(ap[r[11]][2], ap[r[11]][3], ap[r[12]][2], ap[r[12]][3]), i))
     feat.sort()
-    out = {"t": d["t"], "n": len(meta), "pts": pts, "meta": meta, "cities": cities, "at": at, "airlines": airlines, "feat": [i for _, i in feat[:12]]}
+    out = {"t": d["t"], "n": len(meta), "pts": pts, "cls": "".join(cls), "meta": meta, "cities": cities, "at": at, "airlines": airlines, "feat": [i for _, i in feat[:12]]}
     (DOCS / "assets" / "horizon.json").write_text(json.dumps(out, separators=(",", ":"), ensure_ascii=False))
 
 
