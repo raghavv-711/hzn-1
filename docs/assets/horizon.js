@@ -10,10 +10,12 @@
 // perspective like the Globe page's (0, the default, is the flat far-away view), sky: how bright to draw the stars (1 by default), and skyTop: a height in pixels over which the stars fade in from the canvas's top edge.
 // Behind the Earth is the sky as it really was at the snapshot's moment (sky.js).
 import { sky } from './sky.js?v=c0728cd40d';
-import { makeEarth, distanceFor, planePx, FLY, FLY_MAX } from './earth.js?v=d96a6eadca';
+import { makeEarth, distanceFor, planePx, FLY, FLY_MAX } from './earth.js?v=2433c79eec';
 const D2R = Math.PI / 180;
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+// for a move that answers a click: under way at once, then a long soft landing, with no jolt at either end
+const glide = t => { const u = 1 - Math.pow(1 - t, 1.7); return u * u * u * (u * (6 * u - 15) + 10); };
 const wrap = a => ((a + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI;
 const unit = (la, lo) => [Math.cos(la) * Math.cos(lo), Math.cos(la) * Math.sin(lo), Math.sin(la)];
 
@@ -101,7 +103,7 @@ export function mountGlobe(canvas, data, cfg) {
   let w = 0, h = 0, dpr = 1, gdpr = 1;
   let lon = cfg.lon0 * D2R, lat = cfg.lat0 * D2R, mode = 'horizon', tween = null, geo = { cx: 0, cy: 0, R: 1 };
   let drag = null, idleUntil = 0, hoverI = -1, sel = -1, selT = 0, feature = cfg.feature, last = performance.now();
-  let swap = null;
+  let flagUp = true, swap = null, left = null;   // left: the route of a flight just let go, fading out
   let onScreen = true;
 
   function size() {
@@ -126,23 +128,32 @@ export function mountGlobe(canvas, data, cfg) {
   }
 
   // ---------- views and the moves between them ----------
+  // how far from the Earth's centre, in pixels, a point of the sphere is drawn
+  function offset(p, lo, la, g) {
+    const B = basis(lo, la), K = g.k || 0, s = g.R * Math.sqrt(1 - K * K) / (1 - dot(p, B.ez) * K);
+    return [s * dot(p, B.ex), -s * dot(p, B.ey)];
+  }
   function view(now) {
     if (!tween) { geo = cfg.layouts[mode](w, h); return; }
-    const k0 = clamp((now - tween.t0) / tween.ms, 0, 1), k = ease(k0), to = cfg.layouts[tween.mode](w, h), fr = tween.geo;
-    const dip = 1 - tween.dip * Math.sin(Math.PI * k);
-    geo = { cx: fr.cx + (to.cx - fr.cx) * k, cy: fr.cy + (to.cy - fr.cy) * k, R: (fr.R + (to.R - fr.R) * k) * dip, k: (fr.k || 0) + ((to.k || 0) - (fr.k || 0)) * k,
+    const k0 = clamp((now - tween.t0) / tween.ms, 0, 1), k = tween.about ? glide(k0) : ease(k0), to = cfg.layouts[tween.mode](w, h), fr = tween.geo;
+    geo = { cx: fr.cx + (to.cx - fr.cx) * k, cy: fr.cy + (to.cy - fr.cy) * k, R: fr.R * Math.pow(to.R / fr.R, k), k: (fr.k || 0) + ((to.k || 0) - (fr.k || 0)) * k,
       sky: (fr.sky ?? 1) + ((to.sky ?? 1) - (fr.sky ?? 1)) * k, skyTop: (fr.skyTop || 0) + ((to.skyTop || 0) - (fr.skyTop || 0)) * k };
     lon = tween.lon + tween.dlon * k; lat = tween.lat + (tween.lat1 - tween.lat) * k;
+    // a move about a flight carries that flight in a straight line across the screen, and the Earth turns and settles round it
+    if (tween.about) {
+      const p = tween.about, a = offset(p, tween.lon, tween.lat, fr), b = offset(p, tween.lon + tween.dlon, tween.lat1, to), c = offset(p, lon, lat, geo);
+      geo.cx = (fr.cx + a[0]) * (1 - k) + (to.cx + b[0]) * k - c[0]; geo.cy = (fr.cy + a[1]) * (1 - k) + (to.cy + b[1]) * k - c[1];
+    }
     if (k0 >= 1) { const t = tween; tween = null; mode = t.mode; t.done(); }
   }
-  function moveTo(m, lon1, lat1, ms, shift) {
+  function moveTo(m, lon1, lat1, ms, { shift, about } = {}) {
     const now = performance.now(); view(now);
     if (tween) tween.done();
     const g = shift ? { ...geo, cx: geo.cx + shift[0], cy: geo.cy + shift[1] } : { ...geo };
-    const dlon = wrap(lon1 - lon), ang = Math.acos(clamp(dot(unit(lat, lon), unit(lat1, lon1)), -1, 1));
+    const dlon = wrap(lon1 - lon);
     return new Promise(done => {
       if (reduce || !ms) { mode = m; lon = lon + dlon; lat = lat1; tween = null; dirty = true; done(); return; }
-      tween = { t0: now, ms, mode: m, geo: g, lon, dlon, lat, lat1, dip: m === 'focus' ? .22 * clamp(ang / 1.6, 0, 1) : 0, done };
+      tween = { t0: now, ms, mode: m, geo: g, lon, dlon, lat, lat1, about, done };
       dirty = true;
     });
   }
@@ -182,7 +193,7 @@ export function mountGlobe(canvas, data, cfg) {
   }
 
   // a flight's route: flown (solid) from where it left to where it is, still to fly (dashed) to where it's going
-  function drawRoute(B, i, k, now) {
+  function drawRoute(B, i, k, now, alpha = 1) {
     const d = data.raw, [, o, dst] = d.meta[i], A = d.at && d.at[o], Z = d.at && d.at[dst]; if (!A || !Z) return;
     const F = spot(P, i, flown(P, now)), a = unit(A[0] * D2R, A[1] * D2R), z = unit(Z[0] * D2R, Z[1] * D2R);
     const K = geo.k || 0, proj = v => { const vz = dot(v, B.ez), Rk = geo.R * Math.sqrt(1 - K * K) / (1 - vz * K); return [geo.cx + Rk * dot(v, B.ex), geo.cy - Rk * dot(v, B.ey), vz - K]; };
@@ -192,41 +203,46 @@ export function mountGlobe(canvas, data, cfg) {
     const stroke = pts => { ctx.beginPath(); let on = false; for (const [x, y, vz] of pts) { if (vz < 0) { on = false; continue; } on ? ctx.lineTo(x, y) : ctx.moveTo(x, y); on = true; } ctx.stroke(); };
     const lenA = Math.acos(clamp(dot(a, F), -1, 1)), lenZ = Math.acos(clamp(dot(F, z), -1, 1)), tot = lenA + lenZ || 1;
     const kA = clamp(k * tot / (lenA || 1e-6), 0, 1), kZ = clamp((k * tot - lenA) / (lenZ || 1e-6), 0, 1);
-    ctx.lineCap = 'round'; ctx.strokeStyle = st.route; ctx.lineWidth = 1.75; ctx.setLineDash([]); stroke(arc(a, F, kA));
+    ctx.globalAlpha = alpha; ctx.lineCap = 'round'; ctx.strokeStyle = st.route; ctx.lineWidth = 1.75; ctx.setLineDash([]); stroke(arc(a, F, kA));
     if (kZ > 0) { ctx.setLineDash([3, 5]); ctx.lineWidth = 1.5; stroke(arc(F, z, kZ)); ctx.setLineDash([]); }
     ctx.font = '500 12px ' + st.font; ctx.textBaseline = 'middle';
-    for (const [v, code, show] of [[a, o, true], [z, dst, kZ >= 1]]) {
-      const [x, y, vz] = proj(v); if (vz < 0 || !show) continue;
+    for (const [v, code, show] of [[a, o, clamp(k * 5, 0, 1)], [z, dst, clamp(k * 5 - 4, 0, 1)]]) {   // the airports' names fade in as the line leaves and arrives
+      const [x, y, vz] = proj(v); if (vz < 0 || !show) continue; ctx.globalAlpha = alpha * show;
       ctx.beginPath(); ctx.arc(x, y, 3.2, 0, Math.PI * 2); ctx.fillStyle = st.mark; ctx.fill();
       ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(4,6,10,.8)'; ctx.strokeText(code, x + 8, y); ctx.fillStyle = st.mark; ctx.fillText(code, x + 8, y);
     }
+    ctx.globalAlpha = 1;
   }
 
+  const drawn = now => reduce ? 1 : ease(clamp((now - selT) / 1100, 0, 1));   // how much of the picked flight's route is drawn
+  const letGo = () => { const now = performance.now(); if (sel >= 0 && now > selT && !reduce) left = { i: sel, k: drawn(now), t0: now }; };
+  const spotOf = i => spot(P, i, flown(P, performance.now()));
   function draw(now) {
     view(now);
     const B = basis(lon, lat);
     let shown = [[P, 1]];   // a new snapshot: the old flights fade out, then the new ones fade in
     if (swap) { const k = clamp((now - swap.t0) / 1400, 0, 1); shown = k < .45 ? [[swap.old, 1 - k / .45]] : [[P, (k - .45) / .55]];
       if (k >= 1) { if (earth) cardOf(swap.old).free(); swap = null; } }
-    if (earth) earth.render(geo, B, S, gdpr, earthCanvas.width, earthCanvas.height, !!tween, shown.map(([p, a]) => [cardOf(p), flown(p, now), a]));
+    if (earth) earth.render(geo, B, S, gdpr, earthCanvas.width, earthCanvas.height, tween && { geo: cfg.layouts[tween.mode](w, h), B: basis(tween.lon + tween.dlon, tween.lat1) }, shown.map(([p, a]) => [cardOf(p), flown(p, now), a]));
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, w, h);
     if (flat) flat(lon, lat, geo);
     placeFlights(now, B, P);
     if (!earth) for (const [p, a] of shown) { if (p !== P) placeFlights(now, B, p); drawSquares(p, a); }
-    if (sel >= 0 && !tween) drawRoute(B, sel, reduce ? 1 : ease(clamp((now - selT) / 800, 0, 1)), now);
+    if (left) { const a = 1 - (now - left.t0) / 260; if (a > 0) drawRoute(B, left.i, left.k, now, a); else left = null; }
+    if (sel >= 0 && now > selT) drawRoute(B, sel, drawn(now), now);
     const ring = earth ? Math.max(8, planePx(distanceFor(geo.R, h), h) * .75) : 7;
     for (const [i, r] of [[sel, ring + 1], [feature, ring], [hoverI, ring]]) {
-      if (i < 0 || !P.vis[i] || (i === feature && sel >= 0 && i !== sel)) continue;
+      if (i < 0 || !P.vis[i] || (i === feature && i !== sel && i !== hoverI && (sel >= 0 || hoverI >= 0 || !flagUp))) continue;   // one ring at a time
       ctx.beginPath(); ctx.arc(P.x[i], P.y[i], r, 0, Math.PI * 2); ctx.strokeStyle = st.mark; ctx.lineWidth = i === sel ? 1.75 : 1.25; ctx.stroke();
     }
     const at = i => i >= 0 && P.vis[i] ? [P.x[i], P.y[i]] : null;
-    cfg.onFrame && cfg.onFrame({ feature: at(feature), sel: at(sel), geo, mode, moving: !!tween });
+    flagUp = !cfg.onFrame || cfg.onFrame({ feature: at(feature), sel: at(sel), geo, mode, moving: !!tween }) !== false;
   }
 
   function tick(now) {
     const dt = Math.min(.05, (now - last) / 1000); last = now;
     if (onScreen && mode === 'horizon' && !tween && cfg.spin && !reduce && !drag && hoverI < 0 && now > idleUntil) { lon += cfg.spin * D2R * dt; dirty = true; }
-    const live = !reduce || tween || swap || (earth && earth.fading) || (sel >= 0 && now - selT < 900);
+    const live = !reduce || tween || swap || left || (earth && earth.fading) || (sel >= 0 && now - selT < 1200);
     if (onScreen && (dirty || live)) { dirty = false; draw(now); }
     requestAnimationFrame(tick);
   }
@@ -254,16 +270,17 @@ export function mountGlobe(canvas, data, cfg) {
   canvas.addEventListener('pointermove', e => {
     if (drag) {
       if (!drag.moved && Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) < 5) return;
-      if (!drag.moved) { drag.moved = true; canvas.dataset.drag = '1'; if (tween) { const t = tween; view(performance.now()); tween = null; mode = t.mode; t.done(); } }
+      if (!drag.moved) { drag.moved = true; canvas.dataset.drag = '1'; }
+      if (tween) { drag.x = e.clientX; drag.y = e.clientY; return; }   // let a move finish; the drag takes over from there
       lon -= (e.clientX - drag.x) / geo.R * 1.4;
       if (mode !== 'horizon') lat = clamp(lat + (e.clientY - drag.y) / geo.R * 1.4, -80 * D2R, 80 * D2R);
       drag.x = e.clientX; drag.y = e.clientY; dirty = true; cfg.onHover && cfg.onHover(-1, null, false); return;
     }
     if (e.pointerType !== 'mouse') return;
-    const [mx, my] = local(e), best = nearest(mx, my, 12);
+    const [mx, my] = local(e), best = tween ? -1 : nearest(mx, my, 12);   // nothing to point at while the Earth is turning
     if (best !== hoverI) { hoverI = best; dirty = true; }
     canvas.style.cursor = best >= 0 ? 'pointer' : '';
-    const onEarth = (mx - geo.cx) ** 2 + (my - geo.cy) ** 2 < geo.R * geo.R;
+    const onEarth = !tween && (mx - geo.cx) ** 2 + (my - geo.cy) ** 2 < geo.R * geo.R;
     cfg.onHover && cfg.onHover(best, best >= 0 ? [P.x[best], P.y[best]] : [mx, my], onEarth);
   });
   canvas.addEventListener('pointerleave', () => { if (hoverI >= 0) { hoverI = -1; dirty = true; } cfg.onHover && cfg.onHover(-1, null, false); });
@@ -274,17 +291,19 @@ export function mountGlobe(canvas, data, cfg) {
     get stats() { return earth && earth.stats; },   // what the close-up tiles are doing, for checks
     get selected() { return sel; },
     size,
-    // turn a flight to the middle of the view and draw its route
-    focus(i, ms = 1300) { sel = i; hoverI = -1; const d = describe(data, i); selT = performance.now() + (reduce ? 0 : ms);
-      return moveTo('focus', d.lon * D2R, clamp(d.lat, -70, 70) * D2R, ms).then(() => { selT = performance.now(); dirty = true; }); },
-    unfocus(ms = 1100) { sel = -1; dirty = true; return moveTo('horizon', lon, cfg.lat0 * D2R, ms); },
+    // where a flight is on the canvas, or null when it's out of view
+    at: i => i >= 0 && P.vis[i] ? [P.x[i], P.y[i]] : null,
+    // turn a flight to the middle of the view; its route starts to draw while the Earth is still settling
+    focus(i, ms = 1700) { letGo(); sel = i; hoverI = -1; const p = spotOf(i); selT = performance.now() + (reduce ? -1 : ms * .45);
+      return moveTo('focus', Math.atan2(p[1], p[0]), clamp(Math.asin(clamp(p[2], -1, 1)), -70 * D2R, 70 * D2R), ms, { about: p }); },
+    unfocus(ms = 1300) { letGo(); const p = sel >= 0 ? spotOf(sel) : null; sel = -1; dirty = true; return moveTo('horizon', lon, cfg.lat0 * D2R, ms, { about: p }); },
     // the side of the Earth the visitor is looking at, as [lat, lon] in degrees
     facing() {
       if (mode === 'focus') return [lat / D2R, wrap(lon) / D2R];
       return under(geo.cx, (Math.max(0, geo.cy - geo.R) + h) / 2) || [lat / D2R, wrap(lon) / D2R];
     },
     // pull back to the whole Earth facing a point; shift says how far the canvas just moved on the page
-    pullBack([la, lo], ms, shift) { size(); return moveTo('whole', lo * D2R, clamp(la, -60, 60) * D2R, ms, shift); },
+    pullBack([la, lo], ms, shift) { size(); return moveTo('whole', lo * D2R, clamp(la, -60, 60) * D2R, ms, { shift }); },
     // the view as one picture (a JPEG data URL), for the Globe page to show while it gets ready
     picture(background, maxWidth = 1600) {
       draw(performance.now());
@@ -293,10 +312,10 @@ export function mountGlobe(canvas, data, cfg) {
       if (earth) x.drawImage(earthCanvas, 0, 0, c.width, c.height); x.drawImage(canvas, 0, 0, c.width, c.height);
       return c.toDataURL('image/jpeg', .86);
     },
-    reset() { if (tween) { const t = tween; tween = null; t.done(); } mode = 'horizon'; sel = -1; lat = cfg.lat0 * D2R; size(); },
+    reset() { if (tween) { const t = tween; tween = null; t.done(); } mode = 'horizon'; sel = -1; left = null; lat = cfg.lat0 * D2R; size(); },
     setFeature(i) { feature = i; dirty = true; },
     select(i) { sel = i; dirty = true; },
     // a new snapshot: the marks fade out and the new ones fade in, and the sun moves to the new moment
-    setData(next) { if (swap && earth && swap.old !== P) cardOf(swap.old).free(); swap = { old: P, t0: performance.now() }; data = next; P = next.P; S = sky(next.raw.t * 1000); if (reduce) { if (earth) cardOf(swap.old).free(); swap = null; } dirty = true; },
+    setData(next) { left = null; if (swap && earth && swap.old !== P) cardOf(swap.old).free(); swap = { old: P, t0: performance.now() }; data = next; P = next.P; S = sky(next.raw.t * 1000); if (reduce) { if (earth) cardOf(swap.old).free(); swap = null; } dirty = true; },
   };
 }

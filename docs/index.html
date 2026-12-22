@@ -77,6 +77,8 @@ a{color:inherit}
 .flag b{font-weight:600}
 .flag small{display:block;color:var(--ink-2);font-size:14px}
 .flag .stem{position:absolute;top:100%;width:1px;background:var(--ink-3)}
+.flag{transition:opacity .2s ease}
+.flag.off{opacity:0}
 .tip{transform:translate(0,-100%)}
 .hint{transform:translate(14px,14px)}
 .hint .t{font-size:14px;padding:6px 10px;color:var(--ink-2)}
@@ -367,7 +369,7 @@ a{color:inherit}
 </main>
 
 <script type="module">
-import { loadData, mountGlobe, describe, snapshotAge, rampColor } from './assets/horizon.js?v=26951ef4df';
+import { loadData, mountGlobe, describe, snapshotAge, rampColor } from './assets/horizon.js?v=6b9b355450';
 const $ = id => document.getElementById(id);
 const S = getComputedStyle(document.documentElement), v = n => S.getPropertyValue(n).trim();
 const RAMP = [v('--lo'), v('--mid'), '#e0e7f0'];  // red near reserve, amber low, quiet white with plenty (as on the Globe page)
@@ -399,7 +401,7 @@ document.querySelector('.fig.layout').innerHTML = '<div class="img"><img src="si
 }
 
 let data = await loadData('assets/horizon.json?v=586ad6c567');
-let raw = data.raw, FEATURE = pickFeature(raw);
+let raw = data.raw, FEATURE = pickFeature(raw), flagged = FEATURE, over = false;   // flagged: the flight the pinned label is on; over: another flight's label is showing
 // the featured flight: of the long-haul flights the snapshot suggests, the one furthest north, so it sits in the band of the globe the first screen shows
 function pickFeature(r) { return r.feat.length ? r.feat.reduce((a, b) => r.pts[b * 4] > r.pts[a * 4] ? b : a) : -1; }
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -434,6 +436,16 @@ const layouts = {
   whole: (w, h) => { const a = w / h, fit = a < 1.1 ? Math.min(2.3, 1.05 / a) : 1, d = 1 + 2.2 * Math.min(fit, 1.6);
     return { cx: w / 2, cy: h / 2, R: h / 2 / Math.sqrt(d * d - 1) / Math.tan(19 * Math.PI / 180), k: 1 / d }; },
 };
+// flight labels keep off the colour key: `clear` says whether a spot is in the open, above the next sheet and not under the
+// key; `seat` puts a label over a spot, `lift` pixels up, or above the key where the two would meet
+const key = document.querySelector('.key'); let flagAt = 0;
+const clear = p => p && p[1] < key.offsetTop + key.offsetHeight + 8 && p[0] > 24 && p[0] < stage.clientWidth - 24 && !(p[1] > key.offsetTop - 2 && Math.abs(p[0] - keyBox().mid) < keyBox().half + 2);
+const keyBox = () => { const r = key.getBoundingClientRect(), s = stage.getBoundingClientRect(); return { mid: r.left - s.left + r.width / 2, half: r.width / 2 }; };
+function seat(el, p, lift) {
+  const bw = el.offsetWidth, left = Math.max(12, Math.min(stage.clientWidth - bw - 12, p[0] - bw / 2)), k = keyBox();
+  let top = p[1] - lift; if (left < k.mid + k.half + 10 && left + bw > k.mid - k.half - 10) top = Math.min(top, key.offsetTop - 10);
+  el.style.left = left + 'px'; el.style.top = top + 'px'; return [left, top];
+}
 const save = navigator.connection && navigator.connection.saveData, light = save || navigator.deviceMemory <= 2;  // on a data saver or a small device, just the first pictures
 const globe = mountGlobe($('g'), data, {
   lon0: 18, lat0: 2, spin: -0.5, feature: FEATURE, layouts,
@@ -444,21 +456,25 @@ const globe = mountGlobe($('g'), data, {
   style: { ocean: v('--disc'), land: v('--land'), coast: v('--rule-2'), landRes: '50m', planeSize: 3.2,
            ramp: RAMP, unknown: v('--none'), mark: v('--ink'), route: v('--ink'), font: v('--f-sans') },
   onFrame: ({ feature, mode }) => {
-    const el = $('flag'); if (!feature || mode !== 'horizon' || globe.selected >= 0 || hero.classList.contains('leaving')) { el.hidden = true; return; }
-    const lift = 64, W = el.parentElement.clientWidth; el.hidden = false; const bw = el.offsetWidth;
-    const left = Math.max(12, Math.min(W - bw - 12, feature[0] - bw / 2));
-    el.style.left = left + 'px'; el.style.top = (feature[1] - lift) + 'px'; $('fS').style.height = (lift - 8) + 'px'; $('fS').style.left = (feature[0] - left) + 'px';
+    const el = $('flag'), quiet = mode !== 'horizon' || globe.selected >= 0 || hero.classList.contains('leaving');
+    const show = !quiet && clear(feature); el.classList.toggle('off', !show || over);   // one label at a time
+    if (!quiet && !show && performance.now() - flagAt > 600) { flagAt = performance.now();   // it has turned out of sight: move on to one that can be seen
+      const next = raw.feat.find(i => clear(globe.at(i))); if (next !== undefined) { flagged = next; globe.setFeature(next); fill('f', next); } }
+    if (!feature) return false;
+    el.hidden = false; const [left, top] = seat(el, feature, 64);
+    $('fS').style.height = Math.max(0, feature[1] - top - 8) + 'px'; $('fS').style.left = (feature[0] - left) + 'px';
+    return show;   // no ring without its label
   },
   onHover: (i, p, onEarth) => {
     const el = $('tip'), hint = $('hint');
-    if (i >= 0 && i !== globe.selected) { fill('t', i); el.hidden = false; hint.hidden = true;
-      const W = el.parentElement.clientWidth, bw = el.offsetWidth; el.style.left = Math.max(12, Math.min(W - bw - 12, p[0] - bw / 2)) + 'px'; el.style.top = (p[1] - 14) + 'px'; return; }
-    el.hidden = true;
+    over = i >= 0 && i !== globe.selected && !(i === flagged && globe.mode === 'horizon');   // the pinned label already names its own flight
+    el.classList.toggle('off', !over);
+    if (over) { fill('t', i); el.hidden = false; hint.hidden = true; seat(el, p, 14); return; }
     hint.hidden = !(i < 0 && onEarth && globe.mode === 'horizon');
     if (!hint.hidden) { hint.style.left = p[0] + 'px'; hint.style.top = p[1] + 'px'; }
   },
   onClick: ({ flight, earth }) => {
-    $('tip').hidden = $('hint').hidden = true;
+    $('tip').classList.add('off'); $('hint').hidden = true;
     if (flight >= 0) openCard(flight);
     else if (globe.selected >= 0 || globe.mode === 'focus') closeCard();
     else if (earth) openGlobe('', globe.facing());
@@ -486,7 +502,7 @@ function openCard(i) {
   hero.classList.add('focused');
   if (wasOpen) card.classList.remove('on');
   globe.focus(i);
-  cardTimer = setTimeout(show, reduce ? 0 : wasOpen ? 900 : 700);
+  cardTimer = setTimeout(show, reduce ? 0 : wasOpen ? 340 : 480);   // it comes in with the Earth, not after it
 }
 function closeCard() {
   clearTimeout(cardTimer);
@@ -494,6 +510,7 @@ function closeCard() {
   card.classList.remove('on'); hero.classList.remove('focused');
   globe.unfocus();
   if (hadFocus) document.activeElement.blur();
+  over = false;
 }
 $('cX').addEventListener('click', closeCard);
 addEventListener('keydown', e => { if (e.key === 'Escape' && card.classList.contains('on')) closeCard(); });
@@ -554,7 +571,7 @@ async function checkSnapshot() {
     if (!(j.t > raw.t)) return;
     const next = await loadData(j), open = globe.selected >= 0 ? describe(data, globe.selected).cs : null;
     data = next; raw = next.raw; FEATURE = pickFeature(raw);
-    globe.setData(next); globe.setFeature(FEATURE); if (FEATURE >= 0) fill('f', FEATURE);
+    globe.setData(next); flagged = FEATURE; globe.setFeature(FEATURE); if (FEATURE >= 0) fill('f', FEATURE);
     if (open) { const k = raw.meta.findIndex(m => m[0] === open); k >= 0 ? globe.select(k) : closeCard(); }
     renderSnap();
   } catch (e) { /* offline or mid-deploy: try again next time */ }
