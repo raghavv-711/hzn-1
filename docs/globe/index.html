@@ -137,6 +137,11 @@ button{font:inherit;color:inherit}
 .card .airline{font-size:13px;margin-top:4px}
 .board{gap:10px}
 .btabs{align-self:flex-start}
+.btabs i{display:inline-block;width:12px;height:2px;border-radius:1px;margin-right:7px;vertical-align:middle}
+.btabs .arr{background:#7cc4ff}.btabs .dep{background:#b69cff}
+.apfuel{display:flex;flex-direction:column;gap:3px;font-size:12.5px;color:var(--muted)}
+.apfuel b{font:500 24px/1.1 var(--f-mono);letter-spacing:-.02em;color:var(--text)}
+.apfuel b small{font-size:13px;color:var(--muted);margin-left:4px;letter-spacing:0}
 .blist{display:flex;flex-direction:column;margin:0 -8px;overflow-y:auto;min-height:0;max-height:min(52vh,460px);padding-bottom:18px;
   -webkit-mask-image:linear-gradient(to bottom,#000 calc(100% - 36px),transparent);mask-image:linear-gradient(to bottom,#000 calc(100% - 36px),transparent)}  /* rows fade out at the bottom instead of being sliced */
 .brow{all:unset;cursor:pointer;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;padding:8px;border-radius:8px}
@@ -195,6 +200,12 @@ button{font:inherit;color:inherit}
 .key-list li{display:flex;align-items:center;gap:6px;color:var(--text);line-height:1.3;white-space:nowrap}
 .sw{width:13px;height:13px;flex-shrink:0;-webkit-mask:var(--plane) center/contain no-repeat;mask:var(--plane) center/contain no-repeat}
 
+/* the busiest routes: the list's share bars, the key's wedge and the city names at the ends of the arcs */
+.brow[aria-pressed="true"]{background:rgba(255,255,255,.09)}
+.brow .share{grid-column:1/-1;height:3px;border-radius:2px;background:rgba(255,255,255,.07);margin-top:4px}
+.brow .share i{display:block;height:100%;border-radius:2px;background:#ffc46b}
+.wedge{width:64px;height:9px;background:linear-gradient(90deg,#a8713a,#ffe2b0);clip-path:polygon(0 40%,100% 0,100% 100%,0 60%)}
+body.routes-on .city:not(.end){display:none}
 .bar{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);display:flex;align-items:center;gap:14px;padding:8px 10px 8px 8px;width:max-content;max-width:calc(100vw - 32px);flex-wrap:wrap;justify-content:center}
 .seg{display:flex;background:rgba(255,255,255,.05);border-radius:8px;padding:3px}
 .seg button{all:unset;cursor:pointer;padding:6px 12px;border-radius:6px;font-size:13px;color:var(--muted);white-space:nowrap}
@@ -222,6 +233,7 @@ body.replaying #card,body.replaying #tip{display:none!important}
 /* one stack on the right edge: planes over me, zoom in and out, and how to read the globe */
 .zoom{position:fixed;right:16px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:2px;padding:4px}
 .zoom button{all:unset;cursor:pointer;width:36px;height:36px;display:grid;place-items:center;border-radius:6px;color:var(--text)}
+.zoom button[aria-pressed="true"]{background:rgba(255,255,255,.14)}
 .zoom button:hover{background:rgba(255,255,255,.08)}
 .zoom svg{width:17px;height:17px}
 .zoom .sep{height:1px;margin:2px 6px;background:var(--line)}
@@ -235,6 +247,9 @@ body.replaying #card,body.replaying #tip{display:none!important}
 
 #labels{position:fixed;inset:0;pointer-events:none;overflow:hidden}
 .city{position:absolute;left:0;top:0;display:flex;align-items:center;gap:5px;font-size:12.5px;font-weight:500;color:#fff;white-space:nowrap;text-shadow:0 0 2px #000,0 1px 2px rgba(0,0,0,.85)}
+.apt{position:absolute;left:0;top:0;display:flex;align-items:center;gap:5px;font:500 11px var(--f-mono);color:#cfe3f5;white-space:nowrap;text-shadow:0 0 2px #000,0 1px 2px rgba(0,0,0,.9)}
+.apt i{order:2;width:9px;height:9px;border-radius:50%;border:1.5px solid #cfe3f5;background:rgba(11,13,16,.55);box-shadow:0 0 0 1px rgba(0,0,0,.45)}
+.apt.on{color:#fff;font-weight:600;font-size:13px}.apt.on i{background:#fff;border-color:#fff;box-shadow:0 0 0 4px rgba(255,255,255,.22)}
 .country{position:absolute;left:0;top:0;font-size:11px;font-weight:600;letter-spacing:.18em;text-transform:uppercase;color:rgba(255,255,255,.7);white-space:nowrap;text-shadow:0 0 2px #000,0 1px 3px rgba(0,0,0,.8)}
 .country.big{font-size:13px;letter-spacing:.22em}
 .city i{width:5px;height:5px;border-radius:50%;background:#fff;box-shadow:0 0 0 1px rgba(0,0,0,.6)}
@@ -267,7 +282,8 @@ body.replaying #card,body.replaying #tip{display:none!important}
   .summary{white-space:normal;text-align:center}
   .zoom{top:calc(208px + env(safe-area-inset-top,0px));transform:none}
   .zoom button{width:44px;height:44px}
-  .seg button{padding:10px clamp(6px,calc(6vw - 14px),14px)}
+  .seg button{padding:10px 8px}
+  .bar{column-gap:8px}
   .icon-btn{width:44px;height:44px}
   #attrib .cred-btn{padding:9px 12px}
   .results button{padding:12px 10px}
@@ -278,6 +294,7 @@ body.replaying #card,body.replaying #tip{display:none!important}
   .replay{left:16px;right:16px;transform:none;width:auto;bottom:calc(132px + env(safe-area-inset-bottom,0px))}
   body.replaying #attrib,body.replaying .key{display:none}
 }
+@media (max-width:385px){.seg button{padding:10px 5px;font-size:12.5px}.bar{column-gap:6px;padding:8px 6px}}
 @media (prefers-reduced-motion:reduce){.more-btn svg{transition:none}}
 @media (prefers-reduced-motion:no-preference){
   .sh,.finder,.key,.bar,.zoom{animation:enter .9s var(--ease-out) .15s both}
@@ -319,8 +336,8 @@ html.still-mode body>:not(#globe){display:none!important}
   <div class="area glass" id="areaChip" hidden>
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>
     <span class="area-text"><b id="areaName"></b> <span id="areaKind"></span></span>
-    <label class="area-radius" id="areaRadiusWrap" hidden><span>within</span>
-      <select id="areaRadius" aria-label="Radius"><option value="25">25 km</option><option value="50">50 km</option><option value="100">100 km</option><option value="200">200 km</option><option value="400">400 km</option></select></label>
+    <label class="area-radius" id="areaRadiusWrap" hidden>
+      <select id="areaRadius" aria-label="Which planes to show"><option value="25">within 25 km</option><option value="50">within 50 km</option><option value="100">within 100 km</option><option value="200">within 200 km</option><option value="400">within 400 km</option></select></label>
     <button class="icon-btn" id="areaClear" aria-label="Show all traffic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
   </div>
 </div>
@@ -332,9 +349,11 @@ html.still-mode body>:not(#globe){display:none!important}
   <p class="lede">Each plane is a real flight, recorded at <b id="snapWhen"></b>. White ones have plenty of fuel left, amber ones are running low and red ones are close to their reserve.</p>
   <ul>
     <li><b>Click a plane</b> for its route, its fuel estimate and the path it has flown. The short tail behind each plane shows which way it's heading. Grey planes have no known route, so no estimate.</li>
-    <li><b>Search</b> a flight number (UA123 or “Delta 123”), a route (JFK to LHR), city or airport, or ask “longest flight” or “A380s over Europe”. Picking an airport lists every flight heading there.</li>
+    <li><b>Search</b> a flight number (UA123 or “Delta 123”), a route (JFK to LHR), city or airport, or ask “longest flight” or “A380s over Europe”.</li>
+    <li><b>Tap an airport</b> (a small ring with its code, or a city when you're zoomed out) to see its arrivals and departures streaming in and out, and the fuel they burned.</li>
     <li><b>If electric</b> asks whether each flight could be flown on batteries as heavy as its full fuel load: white makes it, red runs out. Drag the slider to try better batteries (today's best are about 300 Wh/kg).</li>
-    <li><b>Weather</b> lays the latest satellite picture of the clouds over the globe, about an hour old. Violet marks the coldest, tallest cloud tops, where thunderstorms usually are. Watch how flights bend around them.</li>
+    <li><b>Top routes</b> draws the 20 routes burning the most fuel right now. The thicker and brighter the arc, the more fuel an hour. Pick one to see it on its own.</li>
+    <li><b>Weather</b> (the cloud button) lays the latest satellite picture of the clouds over the globe, about an hour old. Violet marks the coldest, tallest cloud tops, where thunderstorms usually are. Watch how flights bend around them.</li>
     <li><b>Replay 24h</b> plays back the last day of air traffic.</li>
     <li><b>On a keyboard</b>, the arrow keys turn the globe, + and − zoom, and L lists the flights on screen, so you can pick one without a mouse.</li>
     <li><b>To share</b> a view, copy the address bar. It links to the flight, place or replay on screen.</li>
@@ -358,11 +377,12 @@ html.still-mode body>:not(#globe){display:none!important}
 <aside class="key glass" id="key" aria-label="Color key"></aside>
 
 <footer class="bar glass">
-  <div class="seg" role="group" aria-label="Color planes by">
+  <div class="seg" role="group" aria-label="What the globe shows">
     <button id="mFuel" aria-pressed="true">Fuel left</button>
     <button id="mElec" aria-pressed="false">If electric</button>
+    <button id="mRoutes" aria-pressed="false">Top routes</button>
   </div>
-  <div class="seg"><button id="replayBtn" aria-pressed="false" aria-controls="replay">Replay 24h</button><button id="wxBtn" aria-pressed="false" title="Show clouds and storms">Weather</button></div>
+  <div class="seg"><button id="replayBtn" aria-pressed="false" aria-controls="replay">Replay 24h</button></div>
   <div class="slider" id="sliderWrap" hidden>
     <label for="dens">Battery</label>
     <input id="dens" type="range" min="0" max="1000" value="318">
@@ -382,6 +402,7 @@ html.still-mode body>:not(#globe){display:none!important}
 <div class="zoom glass" role="group" aria-label="Map controls">
   <button id="meBtn" type="button" title="Planes over me" aria-label="Show the planes over where you are"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="7.5"/></svg></button>
   <button id="listBtn" type="button" title="List the flights on screen (L)" aria-label="List the flights on screen" aria-pressed="false" aria-controls="board"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1" fill="currentColor"/><circle cx="4.5" cy="12" r="1" fill="currentColor"/><circle cx="4.5" cy="18" r="1" fill="currentColor"/></svg></button>
+  <button id="wxBtn" type="button" title="Weather: clouds and storms" aria-label="Weather: show clouds and storms" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 18.5a4.5 4.5 0 0 1-.6-8.96 6 6 0 0 1 11.5 1.5A3.8 3.8 0 0 1 17.5 18.5z"/></svg></button>
   <div class="sep"></div>
   <button id="zIn" title="Zoom in" aria-label="Zoom in"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
   <button id="zOut" title="Zoom out" aria-label="Zoom out"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12h14"/></svg></button>
@@ -554,6 +575,7 @@ function elecState(p,dens){const Eb=p.cap*dens*ETA;let xdead;
 
 // ---------- state ----------
 const state={mode:'fuel',dens:300,sel:null,hover:null,more:false};
+const routes={on:false,list:[],planes:new Map(),sel:null,labels:[],mesh:null,share:0,burn:0};  // the busiest routes view, further down
 
 // ---------- scene ----------
 const canvas=$('globe');
@@ -910,6 +932,7 @@ const area={on:false,rings:[],circle:null,name:'',lines:new THREE.Group()};scene
 function pip(r,x,y){let c=false;for(let i=0,j=r.length-1;i<r.length;j=i++){const xi=r[i][0],yi=r[i][1],xj=r[j][0],yj=r[j][1];if((yi>y)!==(yj>y)&&x<(xj-xi)*(y-yi)/(yj-yi)+xi)c=!c;}return c;}
 function inArea(p){
   if(!area.on)return true;
+  if(area.air&&p.hex)return !!p.B&&(AP[p.o][0]===area.air||AP[p.d][0]===area.air);  // airport view: its flights, wherever they are
   if(area.circle)return ang(p.pos,area.circle.v)*R_E<=area.circle.km;
   const ll=toLatLon(p.pos),lat=ll[0];let inside=false;
   for(const r of area.rings){if(lat<r.minY||lat>r.maxY)continue;for(const L of [ll[1],ll[1]+360,ll[1]-360])if(L>=r.minX&&L<=r.maxX){if(pip(r.pts,L,lat))inside=!inside;break;}}
@@ -918,7 +941,7 @@ function inArea(p){
 function refreshArea(){for(const p of planes)p.inA=inArea(p);if(typeof RP!=='undefined')RP.area=null;}
 function drawArea(){
   while(area.lines.children.length){const c=area.lines.children.pop();c.geometry.dispose();}
-  if(!area.on)return;const mat=new THREE.LineBasicMaterial({color:0xa8dcff,depthWrite:false});
+  if(!area.on||(area.air&&!(typeof RP!=='undefined'&&RP.on)))return;const mat=new THREE.LineBasicMaterial({color:0xa8dcff,depthWrite:false});
   const loops=[];
   if(area.circle){const c=area.circle.v,f=frameAt(c),a=area.circle.km/R_E,pts=[];
     for(let i=0;i<=180;i++){const t=i/180*Math.PI*2;pts.push(c.clone().multiplyScalar(Math.cos(a)).addScaledVector(f.north.clone().multiplyScalar(Math.cos(t)).addScaledVector(f.east,Math.sin(t)),Math.sin(a)).multiplyScalar(1.0025));}
@@ -928,24 +951,77 @@ function drawArea(){
     const dot=new THREE.Points(g,new THREE.PointsMaterial({color:0x7cc4ff,size:11,sizeAttenuation:false,depthWrite:false}));dot.renderOrder=5;area.lines.add(dot);}
   for(const pts of loops)for(const s of [1,1.0012]){const l=new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(pts.map(v=>v.clone().multiplyScalar(s))),mat);l.renderOrder=4;area.lines.add(l);}
 }
-function setArea(id){
-  if(!DATA.areas)return whenStatic(()=>setArea(id));
+// near: for an airport, show the planes around it (“planes over JFK”) instead of its arrivals and departures
+function setArea(id,near){
+  closeRoutes();
+  if(!DATA.areas)return whenStatic(()=>setArea(id,near));
   const sh=DATA.areas.shapes[id],ci=DATA.areas.circles[id],meta=DATA.areas.index.find(x=>x[0]===id);if(!meta)return;
   const [,kind,name,detail]=meta;
   area.on=true;area.id=id;area.kind=kind;area.full=name;area.name=kind==='Airport'?name.split(' · ')[0]:name;
-  area.circle=ci?{v:vec(ci[0],ci[1]),km:ci[2]}:null;area.rings=[];
+  area.circle=ci?{v:vec(ci[0],ci[1]),km:ci[2]}:null;area.rings=[];area.air=kind==='Airport'&&!near?id.split(':')[1]:null;
   if(sh)for(const poly of sh.p)for(const r of poly){let a=1e9,b=-1e9,c=1e9,d=-1e9;for(const [x,y] of r){if(x<a)a=x;if(x>b)b=x;if(y<c)c=y;if(y>d)d=y;}area.rings.push({pts:r,minX:a,maxX:b,minY:c,maxY:d});}
   $('areaName').textContent=name;$('areaKind').textContent=ci?'':'· '+(detail?detail.split(',')[0]:kind);
-  $('areaRadiusWrap').hidden=!ci;if(ci)$('areaRadius').value=String(ci[2]);
-  $('areaChip').hidden=false;refreshArea();drawArea();board.tab='arr';
+  $('areaRadiusWrap').hidden=!ci;radiusMenu(kind==='Airport');if(ci)$('areaRadius').value=area.air?'all':String(ci[2]);
+  $('areaChip').hidden=false;refreshArea();drawArea();board.tab='arr';buildStreams();if(area.air)loadApStats();
   if(state.sel&&!state.sel.inA)select(null);else{recolor();summary();renderCard();}
-  const center=ci?[ci[0],ci[1]]:sh.c,ext=ci?ci[2]:sh.e;flyTo(vec(center[0],center[1]),1+clamp(ext*2.6*fitScale()/R_E,.05,2.5));
+  const center=ci?[ci[0],ci[1]]:sh.c,ext=ci?ci[2]:sh.e;flyTo(vec(center[0],center[1]),area.air?streamDist():1+clamp(ext*2.6*fitScale()/R_E,.05,2.5));
   setHash('area/'+id);
 }
-function clearArea(){area.on=false;area.id=null;area.kind=null;area.circle=null;area.rings=[];$('board').hidden=true;if(/^#area\//.test(location.hash))setHash('');$('areaChip').hidden=true;drawArea();refreshArea();recolor();summary();renderCard();}
+function clearArea(){area.on=false;area.air=null;buildStreams();area.id=null;area.kind=null;area.circle=null;area.rings=[];$('board').hidden=true;if(/^#area\//.test(location.hash))setHash('');$('areaChip').hidden=true;drawArea();refreshArea();recolor();summary();renderCard();}
 $('areaClear').addEventListener('click',clearArea);
-$('areaRadius').addEventListener('change',()=>{if(!area.circle)return;area.circle.km=+$('areaRadius').value;refreshArea();drawArea();recolor();summary();
-  flyTo(area.circle.v.clone(),1+clamp(area.circle.km*2.6*fitScale()/R_E,.05,2.5));});
+$('areaRadius').addEventListener('change',()=>{if(!area.circle)return;const v=$('areaRadius').value;area.air=v==='all'?area.id.split(':')[1]:null;if(v!=='all')area.circle.km=+v;
+  refreshArea();drawArea();buildStreams();recolor();summary();
+  flyTo(area.circle.v.clone(),area.air?streamDist():1+clamp(area.circle.km*2.6*fitScale()/R_E,.05,2.5));});
+
+// ---------- airport view: an airport's arrivals streaming in and its departures streaming out ----------
+// Every flight on file to or from the airport is drawn from the plane to the airport (arrivals, blue) or from the
+// airport to the plane (departures, violet), with pulses running along it the way the plane flies.
+function radiusMenu(airport){const el=$('areaRadius'),has=el.options[0].value==='all';
+  if(airport&&!has){const o=document.createElement('option');o.value='all';o.textContent='all its flights';el.insertBefore(o,el.firstChild);}else if(!airport&&has)el.remove(0);}
+const STREAM_N=40;
+const streamU={time:{value:0},outw:{value:0},gain:{value:1}};
+const streamMat=new THREE.ShaderMaterial({uniforms:streamU,transparent:true,premultipliedAlpha:true,depthWrite:false,blending:THREE.AdditiveBlending,
+  // info: [distance from the airport in radians, 0 arriving / 1 departed, random start, strength]
+  vertexShader:'attribute vec4 info;varying vec4 vI;void main(){vI=info;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+  fragmentShader:`uniform float time;uniform float outw;uniform float gain;varying vec4 vI;
+void main(){float ph=fract((vI.y>.5?-vI.x:vI.x)*7.+time+vI.z);  // rises along the path against the flow, so a pulse is brightest at its head
+  float pulse=pow(1.-ph,5.);
+  vec3 c=vI.y>.5?vec3(.71,.61,1.):vec3(.49,.77,1.);
+  float a=(.1+.75*pulse)*vI.w*gain*(abs(vI.y-outw)<.5?1.:.4);gl_FragColor=vec4(c*a,a);}`});
+
+let streams=null;
+function buildStreams(){
+  if(streams){scene.remove(streams);streams.geometry.dispose();streams=null;}
+  if(!area.on||!area.air)return;
+  const list=planes.filter(p=>!p.landed&&inArea(p)),pos=new Float32Array(list.length*STREAM_N*6),inf=new Float32Array(list.length*STREAM_N*8);
+  const v=new THREE.Vector3();let i=0,j=0;
+  for(const p of list){const out=AP[p.o][0]===area.air,ap=out?p.A:p.B,w=ang(ap,p.pos),r=altR(p.alt),z=(p.idx*.618)%1,s=p.est?.5:1;
+    const put=f=>{slerp(ap,p.pos,f,v).multiplyScalar(1.002+(r-1.002)*Math.min(1,f*6));pos[i++]=v.x;pos[i++]=v.y;pos[i++]=v.z;inf[j++]=f*w;inf[j++]=out?1:0;inf[j++]=z;inf[j++]=s;};
+    for(let k=0;k<STREAM_N;k++){put(k/STREAM_N);put((k+1)/STREAM_N);}}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('info',new THREE.BufferAttribute(inf,4));
+  streams=new THREE.LineSegments(g,streamMat);streams.frustumCulled=false;streams.renderOrder=2;scene.add(streams);
+}
+let streamsAt=0;
+function streamTick(t){if(!streams)return;
+  streams.visible=!RP.on&&!state.sel;streamU.outw.value=board.tab==='dep'?1:0;
+  if(!reduce)streamU.time.value=t/2600%1;
+  if(t-streamsAt>5000){streamsAt=t;buildStreams();}}  // follow the planes
+// far enough out to see where most of the airport's flights are
+function streamDist(){const a=planes.filter(p=>!p.landed&&inArea(p)).map(p=>ang(p.pos,area.circle.v)).sort((x,y)=>x-y);
+  return 1+clamp((a[Math.floor(a.length*.7)]||.1)*2.3*fitScale(),.2,2.4);}
+// airports.json: per airport, flights that landed and took off in the last 24 hours and the fuel they burned
+// (tools/refresh_snapshot.py keeps the count, one snapshot at a time)
+let apStats=null;
+function loadApStats(){if(loadApStats.on)return;loadApStats.on=1;
+  fetch('airports.json?t='+DATA.t).then(r=>r.ok?r.json():null).then(d=>{apStats=d;if(area.air)renderBoard();}).catch(()=>{});}
+const tons=kg=>fmt(kg/1000,kg<1e4?1:0);
+function apFuelHTML(code,arr,dep){
+  const hrs=apStats?(apStats.t-apStats.since)/3600:0,s=apStats&&apStats.ap[code];
+  if(hrs>=2&&s)return '<div class="apfuel"><span>Fuel burned '+(hrs>=23.5?'in the last 24 hours':'since '+ct(apStats.since*1000))+'</span><b>'+tons(s[2]+s[3])+'<small>t</small></b>'+
+    '<span>by '+fmt(s[0])+' flight'+(s[0]===1?'':'s')+' that landed here and '+fmt(s[1])+' that took off</span></div>';
+  // the count needs a few snapshots before it means anything; until then, the flights in the air now
+  const used=[...arr,...dep].reduce((a,x)=>a+fuelState(x.p).used,0);
+  return '<div class="apfuel"><span>Fuel burned so far</span><b>'+tons(used)+'<small>t</small></b><span>by the flights in the air to and from here</span></div>';}
 
 // ---------- colors ----------
 // planes with plenty of fuel are a quiet white; they warm to amber as fuel runs low and to red near the reserve, so the
@@ -959,8 +1035,9 @@ const rgb=c=>'rgb('+c.map(v=>Math.round(v*255)).join(',')+')';
 const rgba=(c,a)=>'rgba('+c.map(v=>Math.round(v*255)).join(',')+','+a+')';
 function recolor(){
   for(const p of planes){const i=p.idx;let s=SIZE[p.cls],c=[0,0,0];
-    if(p.landed||(area.on&&!p.inA&&p!==state.sel)||(state.q&&!state.q.set.has(p)&&p!==state.sel)){aSize[i]=0;p.col=C_DIM;continue;}
-    if(!p.B){c=C_DIM.slice();s*=.85;}
+    if(p.landed||(area.on&&!p.inA&&p!==state.sel)||(state.q&&!state.q.set.has(p)&&p!==state.sel)||(routes.on&&!routes.planes.has(p)&&p!==state.sel)){aSize[i]=0;p.col=C_DIM;continue;}
+    if(routes.on&&p.B){const k=routes.sel&&routes.planes.get(p)!==routes.sel?.4:1;c=C_HI.map(v=>v*k);s*=.8;}  // there the arcs carry the colour
+    else if(!p.B){c=C_DIM.slice();s*=.85;}
     else if(state.mode==='fuel')ramp(fuelState(p).frac,c);
     else if(elecState(p,state.dens).feasible)c=C_HI.slice();else{c=C_DEAD.slice();s*=.85;}
     if(p.est&&p!==state.sel){c=[c[0]*.55+.06,c[1]*.55+.07,c[2]*.55+.09];s*=.85;}  // estimated: out of receiver range, moved along its route
@@ -1015,18 +1092,57 @@ function placeLabels(){
   for(const el of cityEls){const c=el._c;if(!c)continue;
     if(c.v.dot(camDir)<horizon){el.hidden=true;continue;}
     const s=project(c.v);el.hidden=false;size(el);el.style.transform='translate('+Math.round(s[0]-3)+'px,'+Math.round(s[1]-el._h/2)+'px)';}
+  for(const el of aptEls){const c=el._c;if(!c)continue;
+    if(c.v.dot(camDir)<1/cl+.02){el.hidden=true;continue;}
+    const s=project(c.v);el.hidden=false;size(el);el.style.transform='translate('+Math.round(s[0]-el._w+5)+'px,'+Math.round(s[1]-el._h/2)+'px)';}
   for(const el of countryEls){const c=el._c;if(!c)continue;
     if(c.v.dot(camDir)<horizon+.05){el.hidden=true;continue;}
     const s=project(c.v);el.hidden=false;size(el);el.style.transform='translate('+Math.round(s[0]-el._w/2)+'px,'+Math.round(s[1]-el._h/2)+'px)';}
+  if(routes.on)placeRouteNames(cam,cl);
   for(const l of labels){const vis=l.v.clone().normalize().dot(camDir)>1/cl;l.el.hidden=!vis;if(!vis)continue;
     const s=project(l.v);size(l.el);l.el.style.transform='translate('+Math.round(s[0]-l.el._w/2)+'px,'+Math.round(s[1]-l.el._h*1.4)+'px)';}
 }
+
+// the airports themselves: a small ring and code, busiest first, more as you zoom in. Tap one for its view. From far
+// out only cities are named, so tapping a city opens its busiest airport.
+let AIRPORTS=[];
+{const n=new Map();for(const p of planes)if(p.B)for(const k of [p.o,p.d])n.set(k,(n.get(k)||0)+1);
+  AIRPORTS=[...n].map(([k,c])=>({code:AP[k][0],city:AP[k][1],v:vec(AP[k][2],AP[k][3]),n:c})).sort((a,b)=>b.n-a.n);}
+whenStatic(()=>{const have=new Set(DATA.areas.index.map(x=>x[0]));  // a few airports aren't in static.js (new or renamed)
+  for(const [icao,a] of Object.entries(AP)){const id='airport:'+a[0];if(have.has(id))continue;have.add(id);
+    DATA.areas.index.push([id,'Airport',a[0]+' · '+a[1],a[1],0,icao.toLowerCase()]);DATA.areas.circles[id]=[a[2],a[3],100];}});
+const aptEls=[];for(let i=0;i<36;i++){const el=document.createElement('div');el.className='apt';el.innerHTML='<i></i><span></span>';el.hidden=true;labelsEl.appendChild(el);aptEls.push(el);}
+function updateAirports(){let n=0;
+  if(!RP.on&&!routes.on&&!STILL_MODE&&earthShown){const cam=camera.position,cl=cam.length(),alt=(cl-1)*R_E,camDir=cam.clone().normalize();
+    const min=alt>9000?1e9:alt>5000?60:alt>2500?25:alt>1000?8:1,boxes=[];
+    // the open airport's own name takes the place of its city's
+    const me=area.on&&area.air?project(area.circle.v):null;
+    for(const el of cityEls)if(el._c){const s=project(el._c.v);if(me&&Math.hypot(s[0]-me[0],s[1]-me[1])<16){el._c=null;el.hidden=true;continue;}boxes.push([s[0]-4,s[1]-8,s[0]+(el._w||60),s[1]+8]);}
+    for(const pass of [1,0])for(const a of AIRPORTS){const on=a.code===area.air;if(on!==!!pass)continue;if(n>=aptEls.length||(!on&&a.n<min))break;
+      if(a.v.dot(camDir)<1/cl+.04)continue;const s=project(a.v);if(s[0]<20||s[0]>innerWidth||s[1]<0||s[1]>innerHeight)continue;
+      const w=a.code.length*7+14,b=[s[0]-w,s[1]-8,s[0]+6,s[1]+8];
+      if(!on&&boxes.some(q=>b[0]<q[2]&&b[2]>q[0]&&b[1]<q[3]&&b[3]>q[1]))continue;boxes.push(b);
+      const el=aptEls[n++];el._c=a;if(el.lastChild.textContent!==a.code||el.classList.contains('on')!==on){el.lastChild.textContent=a.code;el.classList.toggle('on',on);el._w=null;}}}
+  for(;n<aptEls.length;n++){aptEls[n]._c=null;aptEls[n].hidden=true;}}
+// the airport under a finger or the mouse, and how far off it is (0 when on its code)
+function pickAirport(x,y,touch){if(routes.on)return null;let best=null,bd=touch?22:12;
+  for(const el of aptEls){if(!el._c||el.hidden)continue;const s=project(el._c.v),d=x>s[0]-el._w&&x<s[0]+8&&Math.abs(y-s[1])<9?0:Math.hypot(s[0]-x,s[1]-y);if(d<bd){bd=d;best=el._c;}}
+  if(!best)for(const el of cityEls){if(!el._c||el.hidden)continue;const a=cityAirport(el._c);if(!a)continue;
+    const s=project(el._c.v),d=Math.min(Math.hypot(s[0]-x,s[1]-y),x>s[0]&&x<s[0]+el._w&&Math.abs(y-s[1])<9?9:99);if(d<bd){bd=d;best=a;}}
+  return best&&{a:best,d:bd};}
+function cityAirport(c){if(c.apt===undefined)c.apt=AIRPORTS.find(a=>a.n>=5&&a.v.dot(c.v)>.99996)||null;return c.apt;}  // within about 57 km
+// what a tap means: the plane nearest it, unless it's on an airport (planes on approach crowd round theirs)
+function pickAny(x,y,touch){const h=pickAirport(x,y,touch),p=pick(x,y,touch);if(!h||!p)return {p,a:h&&h.a};
+  const s=project(pv.set(aPos[p.idx*3],aPos[p.idx*3+1],aPos[p.idx*3+2]).clone());
+  return h.d<8||h.d<Math.hypot(s[0]-x,s[1]-y)?{p:null,a:h.a}:{p,a:null};}
+function openAirport(code){if(state.q)clearAsk();if(state.sel)select(null);setArea('airport:'+code);}
 
 // ---------- summary ----------
 function summary(){
   if(typeof RP!=='undefined'&&RP.on&&RP.frames&&RP.frames.length){const F=RP.frames;let i=0;while(i<F.length-2&&F[i+1].t<=RP.t)i++;const A=F[i],B=F[i+1]||A,f=B===A?0:clamp((RP.t-A.t)/(B.t-A.t),0,1);
     $('snapTxt').innerHTML='Replay · <b class="num">'+esc(rWhen(RP.t))+'</b>';
     $('summary').innerHTML='<b class="num">'+fmt(Math.round(lerp(A.n,B.n,f)))+'</b> planes in the air · about <b class="num">'+fmt(lerp(A.burn,B.burn,f)/1000,0)+' t</b> of fuel an hour (modelled flights)';return;}
+  if(routes.on)$('summary').innerHTML='These <b class="num">'+routes.list.length+'</b> routes burn about <b class="num">'+fmt(routes.burn/1000)+' t</b> of fuel an hour, <b class="num">'+fmt(routes.share*100)+'%</b> of the total';
   let all=0,air=0,burn=0,rt=0,feas=0;
   for(const p of planes){if(p.landed)continue;all++;if(area.on&&!p.inA)continue;if(state.q&&!state.q.set.has(p))continue;air++;burn+=p.burnEff;if(p.B){rt++;if(elecState(p,state.dens).feasible)feas++;}}
   const mins=Math.round((Date.now()-LOADED)/60000);
@@ -1035,7 +1151,8 @@ function summary(){
   $('snap').title=stale?'The update is running late, so these flights are from '+age+' ago ('+$('snapWhen').textContent+').':'Real air traffic at the latest snapshot.';
   $('snapTxt').innerHTML=stale?'<span class="pl">Data from </span><b>'+age+' ago</b>'+(ageH<48?'<span class="pl"> · '+ct(SNAP)+'</span>':''):'<span class="pl">Snapshot · </span><b class="num">'+ct(SNAP).replace(/ (\S+)$/,'<span class="pl"> $1</span>')+'</b>'+(mins>=1?' <span class="num pl">+'+Math.min(mins,30)+' min</span>':'');  // .pl parts drop out on phones, so the pill never clips
   const asked=state.q?' matching “'+esc(state.q.label)+'”':'';
-  const where=asked+(!area.on||(state.q&&/(^| · )over /.test(state.q.label))?'':area.circle?' within '+fmt(area.circle.km)+' km of '+esc(area.name):' over '+esc(area.name));
+  const where=asked+(!area.on||(state.q&&/(^| · )over /.test(state.q.label))?'':area.air?' to and from '+esc(area.name):area.circle?' within '+fmt(area.circle.km)+' km of '+esc(area.name):' over '+esc(area.name));
+  if(routes.on)return;
   const el=$('summary');
   if(state.mode==='fuel')el.innerHTML='<b class="num">'+fmt(air)+'</b> planes'+where+' · about <b class="num">'+fmt(burn/1000,burn<1e4?1:0)+' t</b> of fuel burned per hour';
   else el.innerHTML='<b class="num">'+fmt(feas)+'</b> of '+fmt(rt)+' flights'+where+' ('+fmt(rt?feas/rt*100:0,1)+'%) could finish on batteries';
@@ -1104,8 +1221,9 @@ function fuelAtArrival(p){ // what should be left in the tanks on landing (reser
   if(p.fm&&p.fm[0])return Math.max(0,p.fm[0]-Math.min(p.fm[0],usedAt(p,p.Dk)));
   return Math.max(0,p.planned-p.burnEff*(p.Dk/p.ck+OVH_TO));}
 function renderBoard(){
-  const el=$('board'),byArea=area.on&&(area.kind==='Airport'||area.kind==='Near you'),show=(byArea||board.list)&&!state.sel&&!(typeof RP!=='undefined'&&RP.on);
+  const el=$('board'),byArea=area.on&&(area.kind==='Airport'||area.kind==='Near you'),show=(byArea||board.list||routes.on)&&!state.sel&&!(typeof RP!=='undefined'&&RP.on);
   if(!show){el.hidden=true;document.body.classList.toggle('card-open',!!state.sel);return;}
+  if(routes.on){renderRoutes(el);return;}
   if(!byArea){renderList(el);return;}
   if(area.kind==='Near you'){renderNear(el);return;}
   const code=area.id.split(':')[1],now=simNow();
@@ -1119,11 +1237,11 @@ function renderBoard(){
       '<span class="b2">'+when+'</span><span class="b3">'+esc(extra)+'</span></button>';};
   const st=el.querySelector('.blist')?el.querySelector('.blist').scrollTop:0;
   const html='<div class="card-head"><div><div class="cs">'+esc(code)+'</div><div class="sub">'+esc((area.full||'').replace(/^[A-Z0-9]{3,4} · /,''))+'</div></div>'+
-    '<button class="icon-btn" id="boardClose" aria-label="Close airport"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>'+
-    '<div class="seg btabs" role="tablist"><button role="tab" data-tab="arr" aria-selected="'+(board.tab==='arr')+'" aria-pressed="'+(board.tab==='arr')+'">Arriving · '+arr.length+'</button>'+
-    '<button role="tab" data-tab="dep" aria-selected="'+(board.tab==='dep')+'" aria-pressed="'+(board.tab==='dep')+'">Departed · '+dep.length+'</button></div>'+
+    '<button class="icon-btn" id="boardClose" aria-label="Close airport"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>'+apFuelHTML(code,arr,dep)+
+    '<div class="seg btabs" role="tablist"><button role="tab" data-tab="arr" aria-selected="'+(board.tab==='arr')+'" aria-pressed="'+(board.tab==='arr')+'"><i class="arr"></i>Arriving · '+arr.length+'</button>'+
+    '<button role="tab" data-tab="dep" aria-selected="'+(board.tab==='dep')+'" aria-pressed="'+(board.tab==='dep')+'"><i class="dep"></i>Departed · '+dep.length+'</button></div>'+
     '<div class="blist">'+(rows.length?rows.slice(0,80).map(row).join(''):'<p class="note">'+(board.tab==='arr'?'No flights on file are heading here right now.':'No flights on file left here in the last few hours.')+'</p>')+'</div>'+
-    '<div class="foot">Flights in the air with a known route. Times are estimates from current speed, in Central time.</div>';
+    '<div class="foot">Known routes only; fuel and times (Central) are estimates. Very short hops can be missed.</div>';
   // rebuild only when something changed, so a click isn't lost to the once-a-second refresh
   if(html===el._html&&!el.hidden)return;el._html=html;el._list=0;el.innerHTML=html;
   el.hidden=false;document.body.classList.add('card-open');el.querySelector('.blist').scrollTop=st;
@@ -1133,7 +1251,7 @@ function renderBoard(){
 }
 // the flights on screen as a list: the same planes as the globe, for screen readers, keyboards and anyone who'd rather
 // read than click dots. Nearest the middle of the view first; it follows the globe as you move it.
-function setList(on){board.list=on;$('listBtn').setAttribute('aria-pressed',on?'true':'false');if(on&&state.sel)select(null);renderCard();
+function setList(on){if(on)closeRoutes();board.list=on;$('listBtn').setAttribute('aria-pressed',on?'true':'false');if(on&&state.sel)select(null);renderCard();
   if(on){const b=$('board').querySelector('.brow')||$('boardClose');if(b)b.focus({preventScroll:true});}}
 function onScreen(){const cam=camera.position,d=cam.length(),cd=cam.clone().normalize(),out=[];
   for(const p of planes){if(p.landed||(area.on&&!p.inA)||(state.q&&!state.q.set.has(p)))continue;
@@ -1186,7 +1304,10 @@ function sheet(el,close){let y0=null,dy=0,top0=0;
     if(top0<=0&&el.scrollTop<=0&&dy>70){if(full)el.classList.remove('full');else close();}else if(!full&&dy<-30)el.classList.add('full');y0=null;sheet.held=false;};
   document.addEventListener('touchend',lift,{passive:true});document.addEventListener('touchcancel',lift,{passive:true});
   el.addEventListener('click',e=>{if(PHONE()&&e.clientY-el.getBoundingClientRect().top<24&&!e.target.closest('button'))el.classList.toggle('full');});}
-sheet(card,()=>select(null));sheet($('board'),()=>{if(area.on&&(area.kind==='Airport'||area.kind==='Near you'))clearArea();else if(board.list)setList(false);else{$('board').hidden=true;renderCard();}});
+sheet(card,()=>select(null));sheet($('board'),()=>{if(routes.on)closeRoutes();else if(area.on&&(area.kind==='Airport'||area.kind==='Near you'))clearArea();else if(board.list)setList(false);else{$('board').hidden=true;renderCard();}});
+// the same for a mouse press on the board: its list changes most seconds, and a rebuild mid-click would lose the click
+$('board').addEventListener('pointerdown',e=>{if(e.pointerType==='mouse')sheet.held=true;});
+addEventListener('pointerup',e=>{if(e.pointerType==='mouse')setTimeout(()=>{sheet.held=false;});});
 const shift={cur:0,want:0};
 function updateShift(){const el=!card.hidden?card:!$('board').hidden?$('board'):null;
   shift.want=PHONE()&&el?Math.min(el.getBoundingClientRect().height,innerHeight*.6)/2:0;}
@@ -1240,7 +1361,7 @@ async function sharePicture(p){if(!p)return;const id=p.cs||p.hex.toUpperCase(),u
 // the key is one line: what the colours mean in the current mode
 function renderKey(){
   const sw=(c,t)=>'<li><span class="sw" style="background:'+rgb(c)+'"></span>'+t+'</li>';
-  $('key').innerHTML='<ul class="key-list">'+(state.mode==='elec'
+  $('key').innerHTML='<ul class="key-list">'+(routes.on?'<li>Less fuel <span class="wedge"></span> More fuel an hour</li>':state.mode==='elec'
     ?sw(C_HI,'Makes it on batteries')+sw(C_DEAD,'Runs out')
     :sw(C_HI,'Plenty of fuel')+sw(C_MID,'Low')+sw(C_LO,'Near reserve'))+'</ul>'
     +(wx.on&&wx.mesh&&!RP.on?'<ul class="key-list"><li><span class="dot" style="background:#dfe5ec"></span>Clouds at '+ct(wx.t)+'</li><li><span class="dot" style="background:#9f7cff"></span>Storms</li></ul>':'');
@@ -1250,7 +1371,7 @@ function renderKey(){
 const fitScale=()=>{const a=innerWidth/innerHeight;return a<1.1?Math.min(2.3,1.05/a):1;};
 function flyTo(dirV,dist){uncover();const from=camera.position.clone();fly={from:from.clone().normalize(),to:dirV.clone().normalize(),d0:from.length(),d1:dist,t0:performance.now()};}
 function select(p,doFly){state.sel=p||null;buildRoute();recolor();renderCard();if(p&&doFly)flyTo(p.pos,Math.min(camera.position.length(),2.6));
-  if(p)setHash('flight/'+(p.cs||p.hex));else if(/^#flight\//.test(location.hash))setHash(area.on&&area.id?'area/'+area.id:'');}
+  if(p)setHash('flight/'+(p.cs||p.hex));else if(/^#flight\//.test(location.hash))setHash(area.on&&area.id?'area/'+area.id:routes.on?'routes':'');}
 // links to a flight, place or the replay: the address bar always points at what you're looking at
 function setHash(h){if(booting)return;const want=h?'#'+h:'';if(location.hash!==want)history.replaceState(null,'',want||location.pathname+location.search);}
 function toast(msg){const t=$('toast');t.textContent=msg;t.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>{t.hidden=true;},5000);}
@@ -1261,6 +1382,7 @@ function applyHash(){
   else if(h.startsWith('area/')){const id=h.slice(5);whenStatic(()=>{if(DATA.areas.index.some(x=>x[0]===id))setArea(id);else toast('That place isn\'t on the map.');});}
   else if(h.startsWith('ask/'))runAsk(h.slice(4));
   else if(h==='replay')openReplay();
+  else if(h==='routes')openRoutes();
   else if(h.startsWith('at/'))setHash('');  // the side to face was used on arrival; keep the address clean
 }
 addEventListener('hashchange',applyHash);
@@ -1275,7 +1397,9 @@ const tip=$('tip');let ptr=null,downAt=null;
 canvas.addEventListener('pointermove',e=>{ptr=[e.clientX,e.clientY,e.pointerType];});
 canvas.addEventListener('pointerleave',()=>{ptr=null;tip.hidden=true;if(state.hover){state.hover=null;recolor();}});
 canvas.addEventListener('pointerdown',e=>{downAt=[e.clientX,e.clientY];});
-canvas.addEventListener('pointerup',e=>{if(!downAt||RP.on)return;const moved=Math.hypot(e.clientX-downAt[0],e.clientY-downAt[1]);downAt=null;if(moved>(e.pointerType==='mouse'?6:12))return;select(pick(e.clientX,e.clientY,e.pointerType!=='mouse'));});
+canvas.addEventListener('pointerup',e=>{if(!downAt||RP.on)return;const moved=Math.hypot(e.clientX-downAt[0],e.clientY-downAt[1]);downAt=null;if(moved>(e.pointerType==='mouse'?6:12))return;
+  const h=pickAny(e.clientX,e.clientY,e.pointerType!=='mouse');if(h.a)openAirport(h.a.code);
+  else if(!h.p&&routes.on&&!state.sel)focusRoute(pickRoute(e.clientX,e.clientY,e.pointerType!=='mouse'),false);else select(h.p);});
 // trackpad pinch arrives as Ctrl + wheel: zoom in proportion to the pinch
 canvas.addEventListener('wheel',e=>{if(!e.ctrlKey)return;e.preventDefault();e.stopImmediatePropagation();
   const d=camera.position.length(),nd=clamp(1+(d-1)*Math.exp(e.deltaY*.012),controls.minDistance,controls.maxDistance);camera.position.multiplyScalar(nd/d);},{passive:false,capture:true});
@@ -1294,7 +1418,7 @@ addEventListener('keydown',e=>{if(/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagN
 $('listBtn').addEventListener('click',()=>setList(!board.list));
 
 const MODES={mFuel:'fuel',mElec:'elec'};
-Object.keys(MODES).forEach(id=>$(id).addEventListener('click',()=>{state.mode=MODES[id];Object.keys(MODES).forEach(k=>$(k).setAttribute('aria-pressed',k===id?'true':'false'));
+Object.keys(MODES).forEach(id=>$(id).addEventListener('click',()=>{closeRoutes();state.mode=MODES[id];Object.keys(MODES).forEach(k=>$(k).setAttribute('aria-pressed',k===id?'true':'false'));
   $('sliderWrap').hidden=state.mode!=='elec';renderKey();recolor();buildRoute();renderCard();summary();}));
 function applyTrails(){trails.visible=tails.visible=!(typeof RP!=='undefined'&&RP.on);}
 const dens=$('dens');const sliderToDens=v=>Math.round(Math.pow(10,2+v/1000*1.5)/10)*10;
@@ -1424,8 +1548,9 @@ function runAsk(text){
   if(/\b(over|near|above|around|by)\s+me\b|\boverhead\b|\bmy (location|area|city)\b|\bnear(by| here)\b/i.test(text)){locateMe();return;}
   const A=parseAsk(text);if(!A){toast('Not sure how to answer that. Try “longest flight”, “A380s” or “flights to London”.');return;}
   if(typeof RP!=='undefined'&&RP.on)closeReplay();
+  closeRoutes();
   if(state.q){state.q=null;$('askChip').hidden=true;} // each question starts from the whole sky
-  if(A.areaId){if(!area.on||area.id!==A.areaId)setArea(A.areaId);}else if(area.on)clearArea();
+  if(A.areaId){if(!area.on||area.id!==A.areaId)setArea(A.areaId,true);}else if(area.on)clearArea();
   const list=askMatches(A);
   if(!list.length){recolor();summary();toast('No planes match “'+text+'” in this snapshot.');return;}
   state.q={label:A.label,set:new Set(list),text};
@@ -1553,8 +1678,9 @@ function replayTicks(){const F=RP.frames,t0=F[0].t,t1=F[F.length-1].t,el=$('rpTi
 function setPlaying(on){RP.playing=on&&RP.frames&&RP.frames.length>1;$('rpPlay').setAttribute('aria-label',RP.playing?'Pause':'Play');
   $('rpIcon').setAttribute('d',RP.playing?'M7 5h4v14H7zM13 5h4v14h-4z':'M7 5l12 7-12 7z');RP.last=performance.now();}
 async function openReplay(){
+  closeRoutes();
   RP.on=true;document.body.classList.add('replaying');$('replay').hidden=false;placeReplay();$('replayBtn').setAttribute('aria-pressed','true');renderKey();
-  clearAsk();select(null);renderCard();setHash('replay');ptsObj.visible=false;trails.visible=tails.visible=false;rObj.visible=true;
+  clearAsk();select(null);renderCard();setHash('replay');ptsObj.visible=false;trails.visible=tails.visible=false;rObj.visible=true;drawArea();
   if(!RP.frames&&!RP.loading){RP.loading=true;
     try{const d=await (await fetch(REPLAY_URL)).json();RP.frames=(d.frames||[]).sort((a,b)=>a.t-b.t);RP.frames.forEach(rPrep);}catch(e){RP.frames=[];}
     RP.loading=false;
@@ -1566,7 +1692,7 @@ async function openReplay(){
   if(!RP.on)return;replayDraw();summary();
 }
 function closeReplay(){RP.on=false;setPlaying(false);if(location.hash==='#replay')setHash(area.on&&area.id?'area/'+area.id:'');document.body.classList.remove('replaying');$('replay').hidden=true;$('replayBtn').setAttribute('aria-pressed','false');
-  rObj.visible=false;ptsObj.visible=true;applyTrails();summary();renderCard();renderKey();}
+  rObj.visible=false;ptsObj.visible=true;drawArea();applyTrails();summary();renderCard();renderKey();}
 // keep the timeline just above the bottom bar, whose height changes as it wraps on narrow screens
 const barEl=document.querySelector('.bar');
 const placeReplay=()=>{$('replay').style.bottom=Math.round(innerHeight-barEl.getBoundingClientRect().top+10)+'px';};
@@ -1582,6 +1708,122 @@ function replayTick(now){
   replayDraw();
 }
 
+// ---------- top routes: glowing arcs for the 20 routes burning the most fuel ----------
+// A route is a pair of airports, both directions together, ranked by the fuel its planes in the air burn per hour (the
+// same modelled figure as the total in the bottom bar). It is worked out when the view opens and then holds still.
+const ROUTES_N=20;
+const cityOf=icao=>String(AP[icao][1]||AP[icao][0]).split(' / ')[0];
+function rankRoutes(){
+  const by=new Map();let all=0;
+  for(const p of planes){if(p.landed)continue;all+=p.burnEff;if(!p.B||p.o===p.d)continue;
+    const k=p.o<p.d?p.o+p.d:p.d+p.o;let r=by.get(k);
+    if(!r)by.set(k,r={a:p.o<p.d?p.o:p.d,b:p.o<p.d?p.d:p.o,burn:0,planes:[]});r.burn+=p.burnEff;r.planes.push(p);}
+  routes.list=[...by.values()].sort((x,y)=>y.burn-x.burn).slice(0,ROUTES_N);
+  routes.planes=new Map();routes.burn=0;
+  for(const r of routes.list){routes.burn+=r.burn;r.A=vec(AP[r.a][2],AP[r.a][3]);r.B=vec(AP[r.b][2],AP[r.b][3]);r.w=ang(r.A,r.B);
+    r.k=r.burn/routes.list[0].burn;r.pts=[];
+    // arcs rise with their length, so routes that share an airport fan out instead of lying on top of each other
+    for(let i=0;i<=72;i++){const f=i/72;r.pts.push(slerp(r.A,r.B,f,new THREE.Vector3()).multiplyScalar(1.003+Math.sin(Math.PI*f)*(.006+.045*r.w)));}
+    for(const p of r.planes)routes.planes.set(p,r);}
+  routes.share=all?routes.burn/all:0;
+}
+// every arc in one draw call: a ribbon that faces the screen, with a bright core and a soft glow either side
+const arcU={res:{value:new THREE.Vector2(1,1)},px:{value:1},grow:{value:0},sel:{value:-1}};
+const arcMat=new THREE.ShaderMaterial({uniforms:arcU,transparent:true,depthWrite:false,side:THREE.DoubleSide,
+  blending:THREE.CustomBlending,blendSrc:THREE.OneFactor,blendDst:THREE.OneMinusSrcAlphaFactor,
+  vertexShader:`attribute vec3 tan3;attribute vec4 arc;uniform vec2 res;uniform float px;uniform float sel;varying float vX;varying float vF;varying float vK;varying float vOn;varying float vRank;
+  void main(){vX=arc.x;vF=arc.y;vK=arc.z;vRank=arc.w;vOn=sel<-.5||abs(sel-arc.w)<.5?1.:.22;
+    vec4 a=projectionMatrix*modelViewMatrix*vec4(position,1.),b=projectionMatrix*modelViewMatrix*vec4(position+tan3*.004,1.);
+    vec2 d=(b.xy*a.w-a.xy*b.w)*sign(a.w*b.w)*res;d/=max(length(d),1e-6);
+    a.xy+=vec2(-d.y,d.x)*arc.x*(5.+13.*vK)*px/res*2.*a.w;gl_Position=a;}`,
+  fragmentShader:`uniform float grow;varying float vX;varying float vF;varying float vK;varying float vOn;varying float vRank;
+  void main(){float tip=clamp(grow*1.9-vRank*.045,0.,1.);if(vF>tip)discard;
+    float x=vX*vX,core=exp(-x*42.),glow=max(exp(-x*5.)-.0067,0.);
+    float lum=mix(.55,1.,vK)*vOn;vec3 c=mix(vec3(1.,.62,.24),vec3(1.,.90,.72),core*mix(.45,1.,vK));
+    float al=core*.95+glow*.38;gl_FragColor=vec4(c*al*lum,(core*.8+glow*.16)*lum);}`});
+function buildArcs(){
+  if(routes.mesh){scene.remove(routes.mesh);routes.mesh.geometry.dispose();routes.mesh=null;}
+  const pos=[],tan=[],arc=[],idx=[],t=new THREE.Vector3();
+  for(let q=routes.list.length-1;q>=0;q--){const r=routes.list[q],n=r.pts.length;  // the busiest last, so it lies on top
+    for(let i=0;i<n;i++){const p=r.pts[i],o=pos.length/3;t.copy(r.pts[Math.min(n-1,i+1)]).sub(r.pts[Math.max(0,i-1)]).normalize();
+      for(const side of [-1,1]){pos.push(p.x,p.y,p.z);tan.push(t.x,t.y,t.z);arc.push(side,i/(n-1),r.k,q);}
+      if(i<n-1)idx.push(o,o+1,o+2,o+1,o+3,o+2);}}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+  g.setAttribute('tan3',new THREE.Float32BufferAttribute(tan,3));g.setAttribute('arc',new THREE.Float32BufferAttribute(arc,4));g.setIndex(idx);
+  routes.mesh=new THREE.Mesh(g,arcMat);routes.mesh.frustumCulled=false;routes.mesh.renderOrder=2;scene.add(routes.mesh);
+}
+// the cities at the ends, each named once however many of the routes (or its airports) it has
+function nameRoutes(){
+  for(const r of routes.list)for(const [icao,v] of [[r.a,r.A],[r.b,r.B]]){const name=cityOf(icao);let l=routes.labels.find(x=>x.name===name);
+    if(!l){const el=document.createElement('div');el.className='city big end';el.innerHTML='<i></i><span></span>';el.lastChild.textContent=name;el.hidden=true;labelsEl.appendChild(el);
+      l={name,el,v:v.clone().multiplyScalar(1.003),routes:new Set()};routes.labels.push(l);}
+    l.routes.add(r);}
+}
+function placeRouteNames(cam,cl){ // busiest first; a name that would cover one already placed is left out
+  const dir=cam.clone().normalize(),put=[];
+  for(const l of routes.labels){
+    if(routes.sel&&!l.routes.has(routes.sel)||l.v.dot(dir)<1/cl+.02){l.el.hidden=true;continue;}
+    const s=project(l.v);l.el.hidden=false;size(l.el);const x=Math.round(s[0]-3),y=Math.round(s[1]-l.el._h/2),w=l.el._w,h=l.el._h;
+    if(put.some(b=>x<b[0]+b[2]+6&&x+w+6>b[0]&&y<b[1]+b[3]&&y+h>b[1])){l.el.hidden=true;continue;}
+    put.push([x,y,w,h]);l.el.style.transform='translate('+x+'px,'+y+'px)';}
+}
+const arcHit=new THREE.Vector3();
+function pickRoute(x,y,touch){
+  const cam=camera.position,c2=cam.lengthSq();let best=null,bd=(touch?26:12)**2;
+  for(const r of routes.list){let px=null;for(const v of r.pts){
+    // hidden by the globe? how close the line of sight passes to its centre before it reaches the point
+    arcHit.copy(v).sub(cam);const k=-arcHit.dot(cam)/arcHit.lengthSq();if(k<1&&c2+k*arcHit.dot(cam)<1){px=null;continue;}
+    const s=project(v);if(px){const dx=s[0]-px[0],dy=s[1]-px[1],f=clamp(((x-px[0])*dx+(y-px[1])*dy)/(dx*dx+dy*dy||1),0,1),d=(px[0]+dx*f-x)**2+(px[1]+dy*f-y)**2;if(d<bd){bd=d;best=r;}}
+    px=s;}}
+  return best;
+}
+const planeCount=n=>n+' plane'+(n===1?'':'s');
+function routesTick(t){
+  arcU.res.value.set(innerWidth,innerHeight);arcU.px.value=clamp(innerHeight/800,.75,1.25);
+  if(!routes.t0)routes.t0=t;arcU.grow.value=reduce?1:clamp((t-routes.t0)/1900,0,1);
+  if(ptr&&ptr[2]==='mouse'&&!state.hover){const r=pickRoute(ptr[0],ptr[1]);canvas.style.cursor=r?'pointer':'';
+    if(r){tip.hidden=false;tip.style.left=ptr[0]+'px';tip.style.top=ptr[1]+'px';
+      tip.innerHTML=esc(cityOf(r.a)+' ↔ '+cityOf(r.b))+' <span>'+fmt(r.burn/1000)+' t an hour · '+planeCount(r.planes.length)+'</span>';}}
+}
+// one route on its own (or all of them again): the others go faint, and the globe turns to face it
+function focusRoute(r,go){
+  routes.sel=r&&r!==routes.sel?r:null;arcU.sel.value=routes.sel?routes.list.indexOf(r):-1;recolor();renderCard();
+  if(routes.sel&&go)flyTo(slerp(r.A,r.B,.5,new THREE.Vector3()),1+clamp(r.w*1.7*fitScale(),.35,2.4*Math.min(fitScale(),1.6)));
+}
+function openRoutes(go){
+  if(routes.on)return;
+  if(RP.on)closeReplay();if(state.q)clearAsk();if(area.on)clearArea();if(state.sel)select(null);if(board.list)setList(false);
+  if(state.mode==='elec')$('mFuel').click();
+  rankRoutes();if(!routes.list.length){toast('No flights with a known route in this snapshot.');return;}
+  routes.on=true;routes.sel=null;routes.t0=0;arcU.sel.value=-1;arcU.grow.value=0;buildArcs();nameRoutes();
+  document.body.classList.add('routes-on');$('mRoutes').setAttribute('aria-pressed','true');$('mFuel').setAttribute('aria-pressed','false');
+  recolor();renderKey();renderCard();summary();setHash('routes');
+  const far=PHONE()?5.8:1+2.2*Math.min(fitScale(),1.6);if(go!==false&&camera.position.length()<far-.05)flyTo(camera.position,far);
+}
+function closeRoutes(){
+  if(!routes.on)return;routes.on=false;routes.sel=null;routes.planes=new Map();
+  scene.remove(routes.mesh);routes.mesh.geometry.dispose();routes.mesh=null;routes.labels.forEach(l=>l.el.remove());routes.labels=[];
+  document.body.classList.remove('routes-on');$('mRoutes').setAttribute('aria-pressed','false');$(state.mode==='elec'?'mElec':'mFuel').setAttribute('aria-pressed','true');
+  tip.hidden=true;canvas.style.cursor='';if(location.hash==='#routes')setHash('');recolor();renderKey();renderCard();summary();
+}
+function renderRoutes(el){
+  const st=el.querySelector('.blist')?el.querySelector('.blist').scrollTop:0;
+  const row=(r,i)=>'<button class="brow" data-i="'+i+'" aria-pressed="'+(r===routes.sel)+'"><span class="b1"><b>'+esc(cityOf(r.a))+' ↔ '+esc(cityOf(r.b))+'</b><small>'+esc(AP[r.a][0])+' ↔ '+esc(AP[r.b][0])+' · '+planeCount(r.planes.length)+'</small></span>'+
+    '<span class="b2"><b class="num">'+fmt(r.burn/1000)+' t</b><small>an hour</small></span><span class="share" aria-hidden="true"><i style="width:'+Math.round(r.k*100)+'%"></i></span></button>';
+  const html='<div class="card-head"><div><div class="cs">Top routes</div><div class="sub">By fuel burned an hour, both directions together</div></div>'+
+    '<button class="icon-btn" id="boardClose" aria-label="Close top routes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>'+
+    '<div class="blist">'+routes.list.map(row).join('')+'</div>'+
+    '<div class="foot">Fuel estimates for the planes in the air at this snapshot, so the order changes through the day. Flights with no route on file aren\'t counted.</div>';
+  if(html===el._html&&!el.hidden)return;
+  const at=el.contains(document.activeElement)?document.activeElement.dataset.i:null;
+  el._html=html;el._list=0;el.innerHTML=html;el.hidden=false;document.body.classList.add('card-open');el.querySelector('.blist').scrollTop=st;
+  $('boardClose').addEventListener('click',()=>{closeRoutes();$('mRoutes').focus({preventScroll:true});});
+  el.querySelectorAll('.brow').forEach(b=>b.addEventListener('click',()=>focusRoute(routes.list[+b.dataset.i],true)));
+  const on=el.querySelector('.brow[aria-pressed="true"]');
+  if(at!=null)el.querySelector('[data-i="'+at+'"]').focus({preventScroll:true});else if(on)on.scrollIntoView({block:'nearest'});
+}
+$('mRoutes').addEventListener('click',()=>routes.on?closeRoutes():openRoutes());
+
 // ---------- what's over me: your location (asked for, never stored or sent anywhere) becomes a 100 km circle ----------
 function locateMe(){
   const b=$('meBtn');
@@ -1592,9 +1834,10 @@ function locateMe(){
     {enableHighAccuracy:false,timeout:12000,maximumAge:600000});
 }
 function setNear(lat,lon){
+  closeRoutes();
   if(typeof RP!=='undefined'&&RP.on)closeReplay();
   if(state.q)clearAsk();
-  area.on=true;area.id='near';area.kind='Near you';area.full='Over you';area.name='you';
+  area.on=true;area.air=null;buildStreams();radiusMenu(false);area.id='near';area.kind='Near you';area.full='Over you';area.name='you';
   area.circle={v:vec(lat,lon),km:100};area.rings=[];
   $('areaName').textContent='Over you';$('areaKind').textContent='';$('areaRadiusWrap').hidden=false;$('areaRadius').value='100';
   $('areaChip').hidden=false;refreshArea();drawArea();
@@ -1652,11 +1895,14 @@ function frame(t){
   borderMat.opacity=lerp(.7,.45,clamp((d-1.1)/1.6,0,1))*bIn;borderMat.linewidth=lerp(1.3,1,clamp((d-1.1)/1.6,0,1));
   U.uIcon.value=d<1.16?PLANE:ARROW;U.uCrowd.value=clamp((d-1.2)/.8,0,1);
   if(RP.on)replayTick(t);
+  streamTick(t);
   updateSun(RP.on?RP.t*1000:simNow());
-  if(ptr&&ptr[2]==='mouse'&&!RP.on){const p=pick(ptr[0],ptr[1]);if(p!==state.hover){state.hover=p;recolor();}
-    canvas.style.cursor=p?'pointer':'';
-    if(p){tip.hidden=false;tip.style.left=ptr[0]+'px';tip.style.top=ptr[1]+'px';tip.innerHTML=esc(p.cs)+' <span>'+esc(p.B?AP[p.o][0]+' → '+AP[p.d][0]:(p.type||CLS[p.cls]))+(p.est?' · estimated':'')+' · tap for details</span>';}else tip.hidden=true;}
-  if(t-lastCity>200){lastCity=t;updateCities();updateShift();}
+  if(ptr&&ptr[2]==='mouse'&&!RP.on){const h=pickAny(ptr[0],ptr[1]),p=h.p;if(p!==state.hover){state.hover=p;recolor();}
+    canvas.style.cursor=p||h.a?'pointer':'';
+    if(h.a){tip.hidden=false;tip.style.left=ptr[0]+'px';tip.style.top=ptr[1]+'px';tip.innerHTML=esc(h.a.code)+' <span>'+esc(h.a.city)+' · tap for arrivals and departures</span>';}
+    else if(p){tip.hidden=false;tip.style.left=ptr[0]+'px';tip.style.top=ptr[1]+'px';tip.innerHTML=esc(p.cs)+' <span>'+esc(p.B?AP[p.o][0]+' → '+AP[p.d][0]:(p.type||CLS[p.cls]))+(p.est?' · estimated':'')+' · tap for details</span>';}else tip.hidden=true;}
+  if(routes.on)routesTick(t);
+  if(t-lastCity>200){lastCity=t;updateCities();updateAirports();updateShift();}
   if(Math.abs(shift.cur-shift.want)>.5||shift.cur&&!shift.want){shift.cur+=(shift.want-shift.cur)*.18;if(Math.abs(shift.cur-shift.want)<.5)shift.cur=shift.want;
     if(shift.cur)camera.setViewOffset(innerWidth,innerHeight,0,shift.cur,innerWidth,innerHeight);else camera.clearViewOffset();}
   if(SKY)SKY.frame(camera,.85);
@@ -1687,20 +1933,20 @@ if(!STILL_MODE)try{if(localStorage.getItem('fh-weather')==='1')whenStatic(()=>se
   if(k&&Date.now()-k.t<30000){if(k.mode==='elec')$('mElec').click();
     if(k.sel){const p=findFlights(k.sel,1)[0];if(p)select(p,false);}
     if(k.area)whenStatic(()=>{if(DATA.areas.index.some(x=>x[0]===k.area))setArea(k.area);});
-    if(k.list)setList(true);}}
+    if(k.list)setList(true);if(k.routes)openRoutes(false);}}
 // newer flights: every 5 minutes, ask whether data.js has changed. When it has, update by itself if nobody is using
 // the page (hidden tab, or two minutes without a touch and nothing open); otherwise offer an Update button. An update
 // reloads in place: the page shows its last frame while the new data comes in, on the same view, flight and mode.
 let lastUse=Date.now();['pointerdown','keydown','wheel','touchstart'].forEach(n=>addEventListener(n,()=>{lastUse=Date.now();},{passive:true,capture:true}));
 function updateNow(){const [la,lo]=toLatLon(camera.position),d=camera.position.length();
   try{renderer.render(scene,camera);sessionStorage.setItem('fh-arrive',JSON.stringify({t:Date.now(),w:innerWidth,h:innerHeight,img:canvas.toDataURL('image/jpeg',.82)}));}catch(e){}
-  try{sessionStorage.setItem('fh-keep',JSON.stringify({t:Date.now(),sel:state.sel&&(state.sel.cs||state.sel.hex),mode:state.mode,area:area.on&&!/^near/.test(area.id||'')?area.id:null,list:board.list}));}catch(e){}
+  try{sessionStorage.setItem('fh-keep',JSON.stringify({t:Date.now(),sel:state.sel&&(state.sel.cs||state.sel.hex),mode:state.mode,area:area.on&&!/^near/.test(area.id||'')?area.id:null,list:board.list,routes:routes.on}));}catch(e){}
   history.replaceState(null,'',location.pathname+location.search+'#at/'+la.toFixed(3)+','+lo.toFixed(3)+','+d.toFixed(4));location.reload();}
 $('newer').addEventListener('click',updateNow);
 if(!STILL_MODE){let seen=null;
   const check=async()=>{try{const r=await fetch('data.js',{method:'HEAD',cache:'no-store'});const tag=r.headers.get('etag')||r.headers.get('last-modified');
       if(!r.ok||!tag)return;if(seen===null){seen=tag;return;}if(tag===seen)return;
-      const idle=document.hidden||(Date.now()-lastUse>120000&&!state.sel&&!board.list&&!(typeof RP!=='undefined'&&RP.on)&&$('info').hidden&&$('results').hidden);
+      const idle=document.hidden||(Date.now()-lastUse>120000&&!state.sel&&!board.list&&!routes.on&&!(typeof RP!=='undefined'&&RP.on)&&$('info').hidden&&$('results').hidden);
       if(idle)updateNow();else $('newer').hidden=false;}catch(e){}};
   setTimeout(check,4000);setInterval(check,5*60000);
   document.addEventListener('visibilitychange',()=>{if(document.hidden&&!$('newer').hidden)updateNow();});}

@@ -39,7 +39,7 @@ jobs:
           base="${{ steps.pages.outputs.base_url }}"
           stills=$(for k in wide tall; do for s in w135 w90 w45 e0 e45 e90 e135 e180; do printf ' globe/still/%s%s.webp' $k $s; done; done)
           mkdir -p docs/globe/still
-          for f in globe/data.js globe/replay.json assets/globe-points.json stats/stats.json globe/weather.webp globe/weather.json $stills; do
+          for f in globe/data.js globe/replay.json globe/airports.json assets/globe-points.json stats/stats.json globe/weather.webp globe/weather.json $stills; do
             if curl -fsS --max-time 90 -o "/tmp/live.$$" "$base/$f"; then mv "/tmp/live.$$" "docs/$f"; echo "using live $f"; fi
           done
 
