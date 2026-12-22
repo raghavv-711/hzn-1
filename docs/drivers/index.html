@@ -41,10 +41,9 @@
 .map{position:relative;border-radius:8px;overflow:hidden;background:var(--disc);border:1px solid var(--line)}
 .map svg{border-radius:8px}
 .map .pc text{fill:currentColor}
-.map .legend{position:absolute;left:10px;bottom:10px;display:flex;gap:6px 14px;flex-wrap:wrap;padding:8px 11px;border-radius:6px;background:var(--ground);font-size:14px;color:var(--muted)}
+.map .legend{display:flex;gap:6px 18px;flex-wrap:wrap;padding:10px 14px;border-top:1px solid var(--line);font-size:14px;color:var(--muted)}
 .map .legend span{display:inline-flex;align-items:center;gap:7px}
 .map .legend i{width:9px;height:9px;border-radius:50%;background:var(--c)}
-@media (max-width:640px){.map .legend{position:static;border-radius:0;background:none;border-top:1px solid var(--line)}}
 .hud{display:flex;flex-direction:column;gap:16px}
 .hud .row{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
 .clock{font:400 34px/1.1 var(--f-display);letter-spacing:-.01em;margin-top:4px}
@@ -405,7 +404,7 @@ mpg ← mpg × (estimated gallons / actual gallons)</div>
 
   // ---------- drawing ----------
   const city = Pencil.on($('city'), 960, 600, "Map of a simulated city with a driver's car, trips and fuel stations", 21), svg = city.svg, NS = svg.namespaceURI;
-  const small = $('city').clientWidth < 560, LAB = small ? 30 : 21;  // the map shrinks on phones, so its writing grows
+  const small = $('city').clientWidth < 560, LAB = small ? 36 : 21;  // the map shrinks on phones, so its writing grows
   const el = (tag, attrs, parent) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); (parent || svg).appendChild(e); return e; };
   (function drawCity() {
     const [x0, y0] = px([0, 0]), [x1, y1] = px([COLS - 1, ROWS - 1]);
