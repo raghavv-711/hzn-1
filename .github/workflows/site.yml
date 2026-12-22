@@ -39,7 +39,7 @@ jobs:
           base="${{ steps.pages.outputs.base_url }}"
           stills=$(for k in wide tall; do for s in w135 w90 w45 e0 e45 e90 e135 e180; do printf ' globe/still/%s%s.webp' $k $s; done; done)
           mkdir -p docs/globe/still
-          for f in globe/data.js globe/replay.json globe/airports.json assets/globe-points.json stats/stats.json $stills; do
+          for f in globe/data.js globe/replay.json globe/airports.json assets/globe-points.json stats/stats.json globe/weather.webp globe/weather.json $stills; do
             if curl -fsS --max-time 90 -o "/tmp/live.$$" "$base/$f"; then mv "/tmp/live.$$" "docs/$f"; echo "using live $f"; fi
           done
 
@@ -103,6 +103,13 @@ jobs:
         run: |
           echo "::warning::Couldn't record fresh flights this run; keeping the site's current data."
           python site-src/build_site.py
+
+      # the Globe page's clouds (NOAA satellites, hourly); if this fails, the site's current ones stay and the page
+      # stops showing them once they are 12 hours old
+      - name: Fetch the latest clouds
+        continue-on-error: true
+        timeout-minutes: 4
+        run: pip install -q h5py numpy pillow && python tools/make_weather.py
 
       # the pictures the Globe page shows while its 3D globe loads; if this fails, the site's current ones stay
       - name: Draw the Globe page's still pictures
