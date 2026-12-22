@@ -1,90 +1,131 @@
-// Draws the link-preview (Open Graph) images in docs/assets: 1200 x 630, the site's night look, the name
-// Fuel Horizon, one line per page, and the horizon drawn from the latest snapshot (docs/assets/horizon.json).
+// Draws the link-preview (Open Graph) pictures in docs/assets, 1200 x 630: a headline in the site's type beside a real
+// picture of that page, taken from the page itself (the 3D globes, the chip, the accuracy chart) or its drawings.
+// Also draws assets/touch-icon.png, the icon phones use for a bookmark on the home screen, from favicon.svg.
 //
-//   npm i playwright esbuild d3-geo topojson-client world-atlas     (in any folder, once)
-//   node /path/to/tools/make_og.mjs                                 (run from that folder)
+//   npm i playwright three@0.128.0              (in any folder, once)
+//   node /path/to/tools/make_og.mjs [name ...]  (run from that folder; names such as og-chip redraw just those)
 //
+// It serves docs/ itself on a free local port and draws with software WebGL, so it needs no GPU. three.js comes from the
+// local package, the fonts and close-up map tiles from the web. The globes show the snapshot in docs/globe/data.js.
 // Then run site-src/build_site.py so every page's og:image link picks up the new files.
 import { createRequire } from 'module';
 import fs from 'fs';
+import http from 'http';
 import path from 'path';
 import { fileURLToPath } from 'url';
 const require = createRequire(process.cwd() + '/');
 const { chromium } = require('playwright');
-const esbuild = require('esbuild');
-const DOCS = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../docs');
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), DOCS = path.join(ROOT, 'docs');
+const THREE_DIR = path.join(process.cwd(), 'node_modules', 'three');
+const SK = JSON.parse(fs.readFileSync(path.join(ROOT, 'site-src/sketches.json'), 'utf8'));
+const W = 1200, H = 630;
 
-// file, status label (or ''), line (the part after | is set in italic), picture
+// name, stamp (class, words), headline (the part after | is set in italic), layout, picture (see SHOTS and row below)
 const CARDS = [
-  ['og.jpg', '', 'Every airliner in the sky,|and the fuel it has left.', 'globe'],
-  ['og-globe.jpg', 'The globe', 'Find a flight you know,|and see the fuel it has left.', 'globe'],
-  ['og-stats.jpg', 'Dashboard', 'Fuel burned and CO\u2082,|at every snapshot.', 'globe'],
-  ['og-model.jpg', 'Accuracy', 'Fuel estimates within about 5%|of published figures.', 'globe'],
-  ['og-chip.jpg', 'Concept', 'HZN-1, a chip concept|that listens to the sky.', 'globe'],
-  ['og-silicon.jpg', 'Built as a chip layout, not manufactured', 'One block of HZN-1,|laid out as a real chip.', 'layout'],
-  ['og-drivers.jpg', 'An idea', 'The same estimate,|for ride-hail drivers.', 'globe'],
+  ['og', null, 'Every airliner in the sky,|and the fuel it has left.', 'over', 'home'],
+  ['og-globe', null, 'Find a flight,|see the fuel it has left.', 'side', 'globe'],
+  ['og-stats', null, 'Jet fuel burning in the sky,|at the latest snapshot.', 'side', 'routes'],
+  ['og-model', null, 'Fuel estimates|within about 5% of published figures.', 'side', 'scatter'],
+  ['og-chip', ['concept', 'a chip concept'], 'HZN-1, a chip|that would listen to the sky.', 'side', 'chip'],
+  ['og-silicon', ['built', 'a layout, not manufactured'], 'One piece of HZN-1,|as a real chip layout.', 'side', 'layout'],
+  ['og-drivers', ['idea', 'an idea'], 'Fuel Horizon|for ride-hail drivers.', 'row', ['car', 'phone', 'pump', 'coin']],
+  ['og-about', null, 'What Fuel Horizon is,|in one drawing.', 'row', ['plane', 'receivers', 'laptop', 'globe']],
 ];
 
-const lib = (await esbuild.build({ stdin: { contents: "export * from 'd3-geo'; export { feature } from 'topojson-client';", resolveDir: process.cwd() },
-  bundle: true, format: 'iife', globalName: 'G', write: false })).outputFiles[0].text;
-const land = fs.readFileSync(require.resolve('world-atlas/land-50m.json'), 'utf8');
-const data = fs.readFileSync(path.join(DOCS, 'assets/horizon.json'), 'utf8');
-const layout = 'data:image/webp;base64,' + fs.readFileSync(path.join(DOCS, 'silicon/layout-zoom.webp')).toString('base64');
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.css': 'text/css', '.webp': 'image/webp',
+  '.jpg': 'image/jpeg', '.png': 'image/png', '.svg': 'image/svg+xml', '.bin': 'application/octet-stream' };
+const server = http.createServer((req, res) => {
+  let f = path.join(DOCS, decodeURIComponent(req.url.split('?')[0]));
+  if (!f.startsWith(DOCS)) { res.writeHead(403); return res.end(); }
+  if (fs.existsSync(f) && fs.statSync(f).isDirectory()) f = path.join(f, 'index.html');
+  if (!fs.existsSync(f)) { res.writeHead(404); return res.end(); }
+  res.writeHead(200, { 'Content-Type': TYPES[path.extname(f)] || 'application/octet-stream' });
+  fs.createReadStream(f).pipe(res);
+});
+await new Promise(r => server.listen(0, '127.0.0.1', r));
+const base = `http://127.0.0.1:${server.address().port}/`;
+const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 
-const html = `<!doctype html><meta charset="utf-8">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;1,6..72,400&display=swap">
-<style>
-html,body{margin:0}
-body{width:1200px;height:630px;position:relative;overflow:hidden;background:#0b0d10;color:#eceef1;font:500 24px/1.3 Figtree,sans-serif;-webkit-font-smoothing:antialiased}
-canvas,#pic{position:absolute;left:0;top:0;width:1200px;height:630px}
-#pic{top:400px;height:230px;object-fit:cover;border-top:1px solid #3a434d}
-.top{position:absolute;left:56px;right:56px;top:44px;display:flex;justify-content:space-between;align-items:baseline}
-.top b{font-weight:600;font-size:32px;letter-spacing:.01em}
-.top span{color:#a7afb8}
-.mid{position:absolute;left:60px;right:60px;top:122px;height:262px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
-.tag{font-size:22px;color:#a7afb8;border:1px solid #3a434d;border-radius:8px;padding:7px 14px;margin-bottom:22px}
-.tag:empty{display:none}
-h1{font:400 78px/1.03 Newsreader,serif;letter-spacing:-.02em;margin:0}
-h1 em{display:block;font-style:italic}
-</style>
-<canvas id="c" width="1200" height="630"></canvas><img id="pic" hidden>
-<div class="top"><b>Fuel Horizon</b><span>hzn1.com</span></div>
-<div class="mid"><span class="tag" id="tag"></span><h1 id="h"></h1></div>
-<script>${lib}</script>
-<script>
-const LAND = G.feature(${land}, ${land}.objects.land), D = ${data}, RAMP = ['#ff6b5e', '#f5b041', '#4fd1c5'];
-const hex = s => [1, 3, 5].map(j => parseInt(s.slice(j, j + 2), 16));
-const ramp = t => { const [a, b, k] = t < .5 ? [RAMP[0], RAMP[1], t / .5] : [RAMP[1], RAMP[2], (t - .5) / .5]; const A = hex(a), B = hex(b);
-  return 'rgb(' + A.map((v, j) => Math.round(v + (B[j] - v) * k)).join(',') + ')'; };
-function globe() {
-  const ctx = document.getElementById('c').getContext('2d'), R = 900, top = 396;
-  const pr = G.geoOrthographic().rotate([-14, 14]).scale(R).translate([600, top + R]).clipAngle(90).precision(.3), p = G.geoPath(pr, ctx);
-  ctx.beginPath(); p({ type: 'Sphere' }); ctx.fillStyle = '#0e1115'; ctx.fill(); ctx.strokeStyle = '#3a434d'; ctx.lineWidth = 1.5; ctx.stroke();
-  ctx.beginPath(); p(LAND); ctx.fillStyle = '#1a1f25'; ctx.fill(); ctx.strokeStyle = '#3a434d'; ctx.lineWidth = 1; ctx.stroke();
-  const vis = G.geoCircle().center([14, -14]).radius(88)(), inside = (lo, la) => G.geoContains(vis, [lo, la]);
-  for (let i = 0; i < D.pts.length; i += 4) {
-    const la = D.pts[i], lo = D.pts[i + 1], f = D.pts[i + 2]; if (!inside(lo, la)) continue;
-    const q = pr([lo, la]); if (!q || q[1] > 640) continue;
-    ctx.fillStyle = f < 0 ? '#5d6670' : ramp(Math.min(1, f)); ctx.fillRect(q[0] - 2.5, q[1] - 2.5, 5, 5);
-  }
+async function open(url, width, height, dpr, css) {
+  const ctx = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: dpr, reducedMotion: 'reduce' });
+  const send = (r, rel) => r.fulfill({ status: 200, contentType: 'text/javascript', body: fs.readFileSync(path.join(THREE_DIR, rel)) });
+  await ctx.route(/cdnjs\.cloudflare\.com\/ajax\/libs\/three\.js\/r128\//, r => send(r, 'build/three.min.js'));
+  await ctx.route(/cdn\.jsdelivr\.net\/npm\/three@0\.128\.0\//, r => send(r, /three@0\.128\.0\/([^?]*)/.exec(r.request().url())[1]));
+  await ctx.addInitScript(() => { localStorage.setItem('hzn-tour', '1'); sessionStorage.setItem('hzn-intro', '1'); });
+  const page = await ctx.newPage();
+  page.on('pageerror', e => console.error('page error:', e.message));
+  await page.goto(base + url);
+  await page.addStyleTag({ content: css });
+  return page;
 }
-window.card = (tag, line, pic) => {
-  const [a, b] = line.split('|'); const h = document.getElementById('h'); h.textContent = a; const em = document.createElement('em'); em.textContent = b; h.append(em);
-  h.style.fontSize = (a.length > 30 || b.length > 30 ? 66 : 78) + 'px';
-  document.getElementById('tag').textContent = tag;
-  if (pic === 'layout') { const im = document.getElementById('pic'); im.src = '${layout}'; im.hidden = false; document.getElementById('c').hidden = true; return im.decode(); }
-  globe();
+// the Globe page with only its globe showing, `ms` after `act` has run on it
+async function globe(width, act, ms) {
+  const page = await open('globe/', width, H, 1.5, 'body>:not(main):not(#globe),main>:not(#globe){visibility:hidden!important}');
+  await page.waitForFunction(() => window.FH && window.FH_STATIC && window.__stillReady, null, { timeout: 90000, polling: 500 });
+  await page.evaluate(act); await page.waitForTimeout(ms);
+  return page.screenshot();
+}
+// each returns a PNG or JPEG; where it goes on the card is in the card's CSS, by the picture's name
+const SHOTS = {
+  home: async () => { const page = await open('', W, H, 1.5, 'body>:not(main),.copy,.key,.flag,#tip,#hint,.card{visibility:hidden!important}');
+    await page.waitForTimeout(16000); return page.screenshot(); },
+  globe: () => globe(900, () => FH.fly(43, 9, 1.32), 22000),
+  routes: () => globe(900, () => { document.getElementById('mRoutes').click(); FH.fly(38, -25, 2.9); }, 9000),
+  scatter: async () => { const page = await open('model/', 1200, 900, 2, '.sh{display:none!important}'); await page.waitForTimeout(2500);
+    await page.evaluate(() => document.getElementById('scatter').scrollIntoView({ block: 'center' })); await page.waitForTimeout(1500);
+    return page.locator('#scatter').screenshot(); },
+  chip: async () => { const page = await open('chip/', 1100, 700, 1.5, 'body>:not(#stage){visibility:hidden!important}');
+    await page.waitForTimeout(14000); return page.screenshot(); },
+  layout: async () => fs.readFileSync(path.join(DOCS, 'silicon/layout-zoom.webp')),
 };
-</script>`;
 
-const browser = await chromium.launch();
-for (const [file, tag, line, pic] of CARDS) {
-  const page = await browser.newPage({ viewport: { width: 1200, height: 630 }, deviceScaleFactor: 1 });
-  await page.setContent(html, { waitUntil: 'networkidle' });
-  await page.evaluate(([t, l, p]) => window.card(t, l, p), [tag, line, pic]);
+const css = `html,body{margin:0}
+body{width:${W}px;height:${H}px;position:relative;overflow:hidden;background:var(--ground);color:var(--ink);font:500 24px/1.3 var(--f-sans);-webkit-font-smoothing:antialiased}
+.pic{position:absolute;background:center/cover no-repeat}
+.brand{position:absolute;left:60px;right:60px;top:46px;display:flex;justify-content:space-between;align-items:center;font-size:27px;font-weight:600}
+.brand b{display:flex;align-items:center;gap:13px;font-weight:600}.brand svg{width:34px;height:34px}
+.txt{position:absolute;left:60px;right:60px;display:flex;flex-direction:column;align-items:flex-start;gap:22px}
+h1{margin:0;font:400 80px/1.02 var(--f-display);letter-spacing:-.02em;text-wrap:balance}
+h1 em{display:block;font-style:italic}
+.stamp{font-size:30px;padding:6px 14px 8px}
+.over .txt{top:126px;align-items:center;text-align:center}.over h1{font-size:86px}
+.side .txt{top:70px;bottom:0;width:480px;justify-content:center}.side h1{font-size:72px}
+.row .txt{top:138px}
+.row .sks{position:absolute;left:60px;right:60px;bottom:40px;display:grid;grid-template-columns:1fr 70px 1fr 70px 1fr 70px 1fr;align-items:center;gap:22px}
+.home{inset:0}
+.globe{right:-150px;top:0;width:900px;height:${H}px}
+.routes{right:-250px;top:0;width:900px;height:${H}px}
+.scatter{right:36px;top:72px;width:620px;height:504px;background-size:contain}
+.chip{right:-235px;top:-10px;width:1006px;height:640px}
+.layout{right:0;top:0;width:600px;height:${H}px}
+.shade{position:absolute;inset:0;background:linear-gradient(to right,var(--ground) 38%,transparent 66%)}
+.over .shade,.p-scatter .shade,.row .shade{display:none}.p-layout .shade{background:linear-gradient(to right,var(--ground) 50%,transparent 66%)}`;
+const LOGO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.8 3 2.8 15 0 18M12 3c-2.8 3-2.8 15 0 18"/></svg>';
+const FONTS = 'https://fonts.googleapis.com/css2?family=Caveat:wght@600&family=Figtree:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;1,6..72,400&display=block';
+
+const only = process.argv.slice(2);
+async function draw([name, stamp, line, kind, pic]) {
+  const row = Array.isArray(pic), shot = row ? null : (await SHOTS[pic]()), [a, b] = line.split('|');
+  const type = shot && (shot[0] === 0x89 ? 'png' : 'webp');
+  const page = await browser.newPage({ viewport: { width: W, height: H }, deviceScaleFactor: 1 });
+  await page.setContent(`<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="${FONTS}"><link rel="stylesheet" href="${base}assets/site.css"><style>${css}</style>
+<body class="${kind} p-${row ? 'row' : pic}">${shot ? `<div class="pic ${pic}" style="background-image:url(data:image/${type};base64,${shot.toString('base64')})"></div>` : ''}
+<div class="shade"></div><div class="brand"><b>${LOGO}Fuel Horizon</b>${kind === 'side' ? '' : '<span>hzn1.com</span>'}</div>
+<div class="txt">${stamp ? `<span class="stamp ${stamp[0]}">${stamp[1]}</span>` : ''}<h1>${a}<em>${b}</em></h1></div>
+${row ? `<div class="sks">${pic.map(n => SK[n]).join(SK.arrow)}</div>` : ''}`, { waitUntil: 'networkidle' });
   await page.evaluate(() => document.fonts.ready);
-  await page.screenshot({ path: path.join(DOCS, 'assets', file), type: 'jpeg', quality: 88 });
+  await page.screenshot({ path: path.join(DOCS, 'assets', name + '.jpg'), type: 'jpeg', quality: 86 });
   await page.close();
-  console.log('wrote', file);
+  console.log('wrote', name + '.jpg');
 }
-await browser.close();
+const todo = CARDS.filter(c => !only.length || only.includes(c[0]));
+for (let i = 0; i < todo.length; i += 2) await Promise.all(todo.slice(i, i + 2).map(draw));
+
+if (!only.length || only.includes('touch-icon')) {
+  const page = await browser.newPage({ viewport: { width: 180, height: 180 }, deviceScaleFactor: 1 });
+  // square corners: phones round the icon themselves
+  await page.setContent('<style>body{margin:0}svg{display:block;width:180px;height:180px}</style>' + fs.readFileSync(path.join(DOCS, 'assets/favicon.svg'), 'utf8').replace(' rx="7"', ''));
+  await page.screenshot({ path: path.join(DOCS, 'assets/touch-icon.png') });
+  console.log('wrote touch-icon.png');
+}
+await browser.close(); server.close();
