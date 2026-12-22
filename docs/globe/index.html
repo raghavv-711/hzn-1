@@ -124,7 +124,7 @@ kbd{font:500 11px/1 var(--f-mono);color:var(--muted);border:1px solid var(--line
 @media (max-width:760px){.about{padding:22px 18px}.about h2{font-size:24px}}
 
 /* the flight card: what the flight is, where it is on its route and how much fuel is left; everything else is under More details */
-.card{--fade-pad:16px;position:fixed;left:16px;top:calc(var(--side-top) + env(safe-area-inset-top,0px));width:320px;max-height:calc(100vh - var(--side-top) - var(--key-b) - 72px);overflow-y:auto;overscroll-behavior:contain;padding:16px 18px;display:flex;flex-direction:column;gap:14px}
+.card{--fade-pad:16px;position:fixed;left:16px;top:calc(var(--side-top) + env(safe-area-inset-top,0px));width:320px;max-height:calc(100vh - var(--side-top) - var(--key-b) - 96px);overflow-y:auto;overscroll-behavior:contain;padding:16px 18px;display:flex;flex-direction:column;gap:14px}
 .more-btn{all:unset;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:8px;border-top:1px solid var(--line);margin-bottom:-6px;padding:10px 0 4px;font-size:13px;color:var(--text)}
 .more-btn svg{width:14px;height:14px;color:var(--muted);transition:transform .2s}
 .more-btn[aria-expanded="true"] svg{transform:rotate(180deg)}
@@ -418,6 +418,7 @@ html.still-mode body>:not(#globe){display:none!important}
   <p class="lede">Each plane is a real flight, recorded at <b id="snapWhen"></b>. White ones have plenty of fuel left, amber ones are running low and red ones are close to their reserve.</p>
   <ul>
     <li><b>Click a plane</b> for its fuel gauge, its route and the path it has flown. The white mark on the gauge is its safety reserve. The short tail behind each plane shows which way it's heading. Grey planes have no known route, so no estimate.</li>
+    <li><b>The blue glow</b> marks the busiest skies. From far away only some of the planes there are drawn, picked evenly, so they don't pile up. Zoom in and the rest appear.</li>
     <li><b>Follow this flight</b>, on a flight's card, puts the camera behind the plane and counts its fuel down as it flies. Drag to look around it, and tap another plane to switch.</li>
     <li><b>Search</b> a flight number (UA123 or “Delta 123”), a route (JFK to LHR), city or airport, or ask “longest flight” or “A380s over Europe”. Press <b>/</b> to start typing from anywhere. Views and tools are there too: try “weather” or “replay”.</li>
     <li><b>Tap an airport</b> (a small ring with its code, or a city when you're zoomed out) to see its arrivals and departures streaming in and out, and the fuel they burned.</li>
@@ -438,7 +439,7 @@ html.still-mode body>:not(#globe){display:none!important}
     <li><b>This is a snapshot, not a live feed.</b> The top left corner says how old it is. Each plane keeps moving along its route from where it was recorded, and an open page picks up a newer snapshot by itself.</li>
   </ul>
   <p>Fuel Horizon runs on ground-receiver data. <a href="../chip/">HZN-1</a> is a concept for a chip that could do the same job from a single antenna.</p>
-  <label class="lite"><input type="checkbox" id="liteBox"><span><b>Lighter mode</b> for older phones and slow connections: less detail, no stars, fewer frames. Saves battery and data.</span></label>
+  <label class="lite"><input type="checkbox" id="liteBox"><span><b>Lighter mode</b> for older phones and slow connections: less detail, no stars, fewer frames. Saves battery and data. Without it, the globe still lowers its sharpness by itself when it runs slowly.</span></label>
   <div class="src">Flights: OpenSky Network, adsb.lol, VRS standing data. Aircraft and airlines: ADS-B Exchange, OpenFlights. Clouds: NOAA (GOES, Meteosat and Himawari satellites). Map: NASA Visible Earth, Natural Earth; close-up imagery EOxCloudless (cloudless.eox.at) by EOX IT Services GmbH, contains modified Copernicus Sentinel data 2025.</div>
 </section>
 </div>
@@ -689,7 +690,12 @@ const routes={on:false,list:[],planes:new Map(),sel:null,labels:[],mesh:null,sha
 // ---------- scene ----------
 const canvas=$('globe');
 const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true});
-renderer.setPixelRatio(FH_LITE?1:Math.min(devicePixelRatio,2));renderer.setClearColor(0x000000,0);
+// how much is drawn, from full detail down (see "automatic detail"): the picture's resolution, the sharpness of the
+// close-up imagery, and whether the stars show
+const DETAIL=[{px:1,sharp:1,sky:1},{px:.8,sharp:.8,sky:1},{px:.64,sharp:.65,sky:1},{px:.5,sharp:.5,sky:0}];
+const detail={lv:0};
+const dprNow=()=>{const full=FH_LITE?1:Math.min(devicePixelRatio,2);return Math.max(full*DETAIL[detail.lv].px,Math.min(full,.7));};
+renderer.setPixelRatio(dprNow());renderer.setClearColor(0x000000,0);
 const scene=new THREE.Scene();
 const camera=new THREE.PerspectiveCamera(38,1,0.005,100);
 camera.position.set(0,0.9,3.3);
@@ -749,8 +755,8 @@ scene.add(new THREE.Mesh(new THREE.SphereGeometry(1.08,96,96),new THREE.ShaderMa
 // It loads once the Earth is drawn (the Milky Way alone is 2 MB), and fades in.
 let SKY=null;
 function loadSky(){if(loadSky.on||STILL_MODE||FH_LITE)return;loadSky.on=1;
-import('../assets/sky.js?v=c0728cd40d').then(m=>{SKY=m.skyThree(THREE,scene,[vec(0,0),vec(0,90),vec(90,0)],
-  {stars:'../assets/stars.bin?v=6b3818f7d7',milky:'../assets/milkyway.webp?v=6af65d6bc3',moon:'../assets/moon.webp?v=d5f119dcdf'},Math.min(devicePixelRatio,2));sunAt=-1;}).catch(e=>console.warn('Sky failed to load',e));}
+import('../assets/sky.js?v=d418de72d0').then(m=>{SKY=m.skyThree(THREE,scene,[vec(0,0),vec(0,90),vec(90,0)],
+  {stars:'../assets/stars.bin?v=6b3818f7d7',milky:'../assets/milkyway.webp?v=6af65d6bc3',moon:'../assets/moon.webp?v=d5f119dcdf'},dprNow());sunAt=-1;}).catch(e=>console.warn('Sky failed to load',e));}
 
 // ---------- close-up imagery: Sentinel-2 cloudless tiles (10 m per pixel), streamed in only for the area in view ----------
 // Zoomed out, the globe uses its two 6,144-pixel NASA images (about 3 km per pixel). Closer in, 256-pixel Web Mercator tiles
@@ -824,7 +830,7 @@ function tileInfo(z,x,y){const n=1<<z,lat=y2=>Math.atan(Math.sinh(Math.PI*(1-2*y
 function pickTiles(){
   camera.updateMatrixWorld();tileM.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);tileFrustum.setFromProjectionMatrix(tileM);
   const cam=camera.position,d=cam.length(),sub=cam.clone().normalize(),hz=Math.acos(Math.min(1,1/d));
-  const pxPerUnit=innerHeight*(FH_LITE?1:Math.min(devicePixelRatio,2))/1.4/(2*Math.tan(camera.fov/2*D2R))*TILE_SHARP;
+  const pxPerUnit=innerHeight*(FH_LITE?1:Math.min(devicePixelRatio,2))/1.4/(2*Math.tan(camera.fov/2*D2R))*TILE_SHARP*DETAIL[detail.lv].sharp;
   const seen=t=>{if(ang(t.c,sub)-t.r>hz)return false;tileSph.center.copy(t.c);tileSph.radius=2*Math.sin(t.r/2)*1.05+t.texel*256*.02;return tileFrustum.intersectsSphere(tileSph);};
   // a tile is worth drawing only where it is sharper than the globe's own imagery and that imagery would look soft
   const useful=t=>t.texel<baseTexel*.8&&t.b*baseTexel/t.texel>1;
@@ -973,6 +979,43 @@ const aCol=new Float32Array(N*3),aSize=new Float32Array(N),aCrowd=new Float32Arr
   for(const p of planes){const [la,lo]=toLatLon(p.P0);p._c=[Math.floor(la/K),Math.floor(lo/K)];const k=key(...p._c);cell.set(k,(cell.get(k)||0)+1);}
   for(const p of planes){let n=0;const [a,b]=p._c;for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++)n+=(cell.get(key(a+i,b+j))||0)*(i||j?.5:1);
     aCrowd[p.idx]=clamp(Math.sqrt(9/Math.max(n,1)),.42,1);delete p._c;}}
+// ---------- busy skies: zoomed out, only some of a crowd's planes are drawn, over a soft glow that shows how busy it is ----------
+// Every plane has a fixed place in line (from its address, so it is a fair sample, and the same planes stay from one
+// snapshot to the next; planes with a fuel estimate go before those without, and estimated positions go last). Its gap is
+// the distance to the nearest plane ahead of it in line. A plane shows once its gap is wide enough on screen for its icon,
+// so zooming in brings out more and more of them, evenly, and up close they are all there.
+const GAP_MAX=.06,GAP_NEAR=.015,GAP_G=36,gapHead=new Int32Array(GAP_G**3),nearHead=new Int32Array(65536);  // radians
+const lineNo=(hex,back)=>(Math.imul(parseInt(hex,16)||0,2654435761)>>>0)+back*2**32;
+const inLine=(n,no)=>{const k=Float64Array.from({length:n},(_,i)=>no(i));return Array.from({length:n},(_,i)=>i).sort((a,b)=>k[a]-k[b]);};
+// looked up in two grids of cubes: a fine one that settles most planes in a crowd, then a coarse one for the rest
+function gapsOf(u,order,out){  // u: unit vectors, order: the planes to count, first in line first
+  gapHead.fill(-1);nearHead.fill(-1);const n=out.length,next=new Int32Array(n),nextN=new Int32Array(n);let x,y,z,best;
+  const look=(j,next)=>{for(;j>=0;j=next[j]){const X=u[j*3]-x,Y=u[j*3+1]-y,Z=u[j*3+2]-z,q=X*X+Y*Y+Z*Z;if(q<best)best=q;}};
+  const near=(a,b,c)=>(a*73+b*5209+c*23039)&65535,cell=(v,s)=>Math.floor((v+1.07)/s);
+  for(const i of order){x=u[i*3];y=u[i*3+1];z=u[i*3+2];best=GAP_MAX*GAP_MAX;
+    const p=cell(x,GAP_NEAR),q=cell(y,GAP_NEAR),r=cell(z,GAP_NEAR),c=(cell(x,GAP_MAX)*GAP_G+cell(y,GAP_MAX))*GAP_G+cell(z,GAP_MAX);
+    for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++)for(let e=-1;e<=1;e++)look(nearHead[near(p+a,q+b,r+e)],nextN);
+    if(best>GAP_NEAR*GAP_NEAR)for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++)for(let e=-1;e<=1;e++)look(gapHead[c+(a*GAP_G+b)*GAP_G+e],next);
+    out[i]=Math.sqrt(best);const h=near(p,q,r);nextN[i]=nearHead[h];nearHead[h]=i;next[i]=gapHead[c];gapHead[c]=i;}}
+// how busy each part of the sky is, as a small grey map of the world: planes per square degree of ground, spread softly
+const GLOW_W=512,GLOW_H=256,GLOW_TOP=36;
+const glowA=new Float32Array(GLOW_W*GLOW_H),glowB=new Float32Array(GLOW_W*GLOW_H);
+function glowMap(u,order,tex){
+  const W=GLOW_W,H=GLOW_H,S=360/W,cosAt=y=>Math.max(Math.cos((90-(y+.5)*S)*D2R),.03);let A=glowA,B=glowB;A.fill(0);
+  for(const i of order){const y=clamp((90-Math.asin(clamp(u[i*3+1],-1,1))/D2R)/S-.5,0,H-1.001),x=(Math.atan2(u[i*3+2],-u[i*3])/D2R+360)/S-.5,y0=Math.floor(y),x0=Math.floor(x),fy=y-y0,fx=x-x0;
+    for(let k=0;k<4;k++){const Y=y0+(k>>1);A[Y*W+(x0+(k&1)+W)%W]+=(k>>1?fy:1-fy)*(k&1?fx:1-fx)/(cosAt(Y)*S*S);}}
+  // three box blurs each way come close to a round, soft spot about 170 km wide, at any latitude
+  const RY=2;
+  for(let n=0;n<3;n++){for(let y=0;y<H;y++){const R=Math.min(Math.round(RY/cosAt(y)),W/2-1),o=y*W,m=1/(2*R+1);let t=0;for(let x=-R;x<=R;x++)t+=A[o+(x+W)%W];
+      for(let x=0;x<W;x++){B[o+x]=t*m;t+=A[o+(x+R+1)%W]-A[o+(x-R+W)%W];}}
+    for(let x=0;x<W;x++){let t=0;for(let y=-RY;y<=RY;y++)t+=B[clamp(y,0,H-1)*W+x];
+      for(let y=0;y<H;y++){A[y*W+x]=Math.max(t,0)/(2*RY+1);t+=B[Math.min(y+RY+1,H-1)*W+x]-B[Math.max(y-RY,0)*W+x];}}}
+  if(!tex){tex=new THREE.DataTexture(new Uint8Array(W*H),W,H,THREE.LuminanceFormat);tex.wrapS=THREE.RepeatWrapping;tex.minFilter=tex.magFilter=THREE.LinearFilter;tex.unpackAlignment=1;}
+  const o=tex.image.data;for(let i=0;i<o.length;i++)o[i]=Math.sqrt(Math.min(A[i]/GLOW_TOP,1))*255;  // square root: finer steps where it is faint
+  tex.needsUpdate=true;return tex;}
+const aGap=new Float32Array(N).fill(GAP_MAX);
+const planeLine=inLine(N,i=>lineNo(planes[i].hex,planes[i].est?2:planes[i].B?0:1));
+
 // Each plane's start, direction and speed go to the graphics card once. From then on its vertex shader moves every plane
 // on every frame from the clock alone (uTime), so nothing per plane is worked out or sent by the page while they fly.
 const aBase=new Float32Array(N*3),aAxis=new Float32Array(N*3),aMot=new Float32Array(N*4);
@@ -984,7 +1027,8 @@ gP.setAttribute('mot',new THREE.BufferAttribute(aMot,4));
 gP.setAttribute('color',new THREE.BufferAttribute(aCol,3).setUsage(THREE.DynamicDrawUsage));
 gP.setAttribute('size',new THREE.BufferAttribute(aSize,1).setUsage(THREE.DynamicDrawUsage));
 gP.setAttribute('crowd',new THREE.BufferAttribute(aCrowd,1));
-const U={uScale:{value:20},uAspect:{value:1},uMax:{value:60},uIcon:{value:ARROW},uCrowd:{value:1},uTime:{value:0},uRide:{value:0}};
+gP.setAttribute('gap',new THREE.BufferAttribute(aGap,1).setUsage(THREE.DynamicDrawUsage));
+const U={uScale:{value:20},uAspect:{value:1},uMax:{value:60},uIcon:{value:ARROW},uCrowd:{value:1},uTime:{value:0},uRide:{value:0},uGap:{value:0}};
 // mot: radians a second, start (seconds from the snapshot), furthest angle, distance from the Earth's centre.
 // Sine and cosine are written out because some phones' built-in ones are only good to a kilometre or so.
 const MOTION=`attribute vec3 axis;attribute vec4 mot;uniform float uTime;
@@ -993,12 +1037,15 @@ const MOTION=`attribute vec3 axis;attribute vec4 mot;uniform float uTime;
     float c=1.+y*(-.5+y*(1./24.+y*(-1./720.+y*(1./40320.+y*(-1./3628800.+y/479001600.)))));
     return vec2(a>1.57079633?-c:c,s);}
   float flown(){return clamp((uTime-mot.y)*mot.x,0.,mot.z);}`;
+// how much of a plane shows, 0 to 1, by its gap and its distance from the camera (uGap 0: all of them do). planeSeen() below matches it.
+const SEEN=`uniform float uGap;float seen(float gap,float z){return uGap<=0.?1.:smoothstep(.75,1.15,gap/(uGap*pow(z,.45)));}`;
+const planeSeen=(i,z)=>{const g=U.uGap.value;if(g<=0||!(z>0))return 1;const k=clamp((aGap[i]/(g*Math.pow(z,.45))-.75)/.4,0,1);return k*k*(3-2*k);};
 // draws one plane: its spot P, heading T, size k and colour, turned to point along its track on screen. Planes well
 // behind the Earth are dropped before any pixel is touched (.1 leaves room for icons that peek over the edge).
-const PLANE_V=`uniform float uScale;uniform float uAspect;uniform float uMax;uniform float uCrowd;uniform float uRide;varying vec3 vC;varying vec2 vR;varying vec4 vInv;
-  void plane(vec3 P,vec3 T,float k,vec3 col){vC=col;float d2=dot(cameraPosition,cameraPosition);
+const PLANE_V=SEEN+`uniform float uScale;uniform float uAspect;uniform float uMax;uniform float uCrowd;uniform float uRide;varying vec3 vC;varying vec2 vR;varying vec4 vInv;
+  void plane(vec3 P,vec3 T,float k,float gap,vec3 col){vC=col;float d2=dot(cameraPosition,cameraPosition);
     if(k<=0.||dot(P,cameraPosition)<1.-sqrt((d2-1.)*(dot(P,P)-1.))-.1*sqrt(d2)){gl_PointSize=1.;gl_Position=vec4(2.,2.,2.,1.);return;}
-    vec4 mv=modelViewMatrix*vec4(P,1.);vec4 c0=projectionMatrix*mv;vec4 c1=projectionMatrix*modelViewMatrix*vec4(P+T*.002,1.);
+    vec4 mv=modelViewMatrix*vec4(P,1.);k*=seen(gap,-mv.z);if(k<.15){gl_PointSize=1.;gl_Position=vec4(2.,2.,2.,1.);return;}vec4 c0=projectionMatrix*mv;vec4 c1=projectionMatrix*modelViewMatrix*vec4(P+T*.002,1.);
     vec2 s=c1.xy/c1.w-c0.xy/c0.w;s.x*=uAspect;float l=length(s);vR=l>0.?s.yx/l:vec2(1.,0.);
     gl_PointSize=min(k*uScale*pow(-mv.z,-.55),uMax*k);gl_Position=c0;
     // following a plane, the others are seen from beside, not above: lay each one flat in the air (never quite edge-on,
@@ -1011,8 +1058,8 @@ const PLANE_F=`uniform sampler2D uIcon;uniform float uRide;varying vec3 vC;varyi
   void main(){vec2 q=gl_PointCoord-.5;q.y=-q.y;vec2 r=vec2(vR.x*q.x-vR.y*q.y,vR.y*q.x+vR.x*q.y);if(uRide>.02)r=vec2(dot(vInv.xy,q),dot(vInv.zw,q));
     if(abs(r.x)>.5||abs(r.y)>.5)discard;vec4 t=texture2D(uIcon,r+.5);if(t.a<.05)discard;gl_FragColor=vec4(vC*t.r,t.a);}`;
 const planeMat=new THREE.ShaderMaterial({uniforms:U,transparent:true,depthWrite:false,fragmentShader:PLANE_F,
-  vertexShader:`attribute vec3 color;attribute float size;attribute float crowd;`+MOTION+PLANE_V+`
-  void main(){vec2 a=cosSin(flown());plane((position*a.x+axis*a.y)*mot.w,axis*a.x-position*a.y,size*mix(1.,crowd,uCrowd),color);}`});
+  vertexShader:`attribute vec3 color;attribute float size;attribute float crowd;attribute float gap;`+MOTION+PLANE_V+`
+  void main(){vec2 a=cosSin(flown());plane((position*a.x+axis*a.y)*mot.w,axis*a.x-position*a.y,size*mix(1.,crowd,uCrowd),gap,color);}`});
 const ptsObj=new THREE.Points(gP,planeMat);ptsObj.frustumCulled=false;ptsObj.renderOrder=3;scene.add(ptsObj);
 
 // ---------- the recorded path (up to two hours) of the picked plane, bright at the plane and fading behind it ----------
@@ -1042,11 +1089,11 @@ const gL=new THREE.BufferGeometry();
 {const twice=(a,n)=>{const o=new Float32Array(N*2*n);for(let i=0;i<N;i++){const v=a.subarray(i*n,i*n+n);o.set(v,i*2*n);o.set(v,(i*2+1)*n);}return new THREE.BufferAttribute(o,n);};
   const back=new Float32Array(N*2);for(const p of planes)back[p.idx*2+1]=p.gs*1.852*TAIL_H/R_E;
   gL.setAttribute('position',twice(aBase,3));gL.setAttribute('axis',twice(aAxis,3));gL.setAttribute('mot',twice(aMot,4));gL.setAttribute('crowd',twice(aCrowd,1));
-  gL.setAttribute('back',new THREE.BufferAttribute(back,1));}
+  gL.setAttribute('back',new THREE.BufferAttribute(back,1));gL.setAttribute('gap',new THREE.BufferAttribute(new Float32Array(N*2),1).setUsage(THREE.DynamicDrawUsage));}
 gL.setAttribute('color',new THREE.BufferAttribute(lCol,3).setUsage(THREE.DynamicDrawUsage));
 const tails=new THREE.LineSegments(gL,new THREE.ShaderMaterial({uniforms:U,transparent:true,blending:THREE.CustomBlending,blendSrc:THREE.OneFactor,blendDst:THREE.OneFactor,depthWrite:false,
-  vertexShader:`attribute vec3 color;attribute float crowd;attribute float back;uniform float uCrowd;uniform float uRide;varying vec3 vC;`+MOTION+`
-  void main(){vC=color;vec2 a=cosSin(flown()-back*mix(1.,crowd,uCrowd));gl_Position=projectionMatrix*modelViewMatrix*vec4((position*a.x+axis*a.y)*mot.w,1.);
+  vertexShader:`attribute vec3 color;attribute float crowd;attribute float back;attribute float gap;uniform float uCrowd;uniform float uRide;varying vec3 vC;`+MOTION+SEEN+`
+  void main(){vC=color;vec2 a=cosSin(flown()-back*mix(1.,crowd,uCrowd));gl_Position=projectionMatrix*modelViewMatrix*vec4((position*a.x+axis*a.y)*mot.w,1.);vC*=seen(gap,gl_Position.w);
     if(uRide>0.){vec2 b=cosSin(flown());vC*=mix(1.,.5*smoothstep(.12,.07,distance(position*b.x+axis*b.y,cameraPosition)),uRide);}}`,
   fragmentShader:`varying vec3 vC;void main(){gl_FragColor=vec4(vC,max(vC.r,max(vC.g,vC.b)));}`}));  // as solid as it is bright: the faded end must not darken the sky behind it
 tails.frustumCulled=false;tails.renderOrder=2;scene.add(tails);
@@ -1054,6 +1101,50 @@ function recolorTails(){
   for(const p of planes){const i=p.idx,c=p.col||C_DIM,on=aSize[i]>0&&p!==state.sel?.38:0;
     lCol[i*6]=(c[0]*.5+.5)*on;lCol[i*6+1]=(c[1]*.5+.5)*on;lCol[i*6+2]=(c[2]*.5+.5)*on;lCol[i*6+3]=lCol[i*6+4]=lCol[i*6+5]=0;}
   gL.attributes.color.needsUpdate=true;}
+
+// ---------- the glow over busy skies, and which planes show through it ----------
+// Two maps blended: before and after an update, or the two hours the replay is between.
+const busy={on:false,mix:0,shown:new Uint8Array(N),sel:null,at:-1e9,glow:false,maps:[null,null],cur:0,look:0};
+const glowU={a:{value:null},b:{value:null},f:{value:1},op:{value:0},horizon:{value:1}};
+const glow=new THREE.Mesh(new THREE.SphereGeometry(1.002,128,96),new THREE.ShaderMaterial({uniforms:glowU,transparent:true,premultipliedAlpha:true,depthTest:false,depthWrite:false,blending:THREE.CustomBlending,blendSrc:THREE.OneFactor,blendDst:THREE.OneMinusSrcAlphaFactor,vertexShader:tileVS,
+  fragmentShader:`uniform sampler2D a;uniform sampler2D b;uniform float f;uniform float op;uniform float horizon;varying vec3 vN;varying vec3 vV;varying vec3 vW;
+  float at(vec2 p){float x=texture2D(a,p).r,y=texture2D(b,p).r;return mix(x*x,y*y,f)*${GLOW_TOP.toFixed(1)};}
+  void main(){vec3 w=normalize(vW);if(dot(w,normalize(cameraPosition))<horizon)discard;
+    vec2 uv=vec2(atan(w.z,-w.x)/6.2831853,.5-asin(clamp(w.y,-1.,1.))/3.14159265),e=vec2(.6/${GLOW_W}.,.6/${GLOW_H}.);
+    float n=.25*(at(uv+e)+at(uv-e)+at(uv+vec2(e.x,-e.y))+at(uv+vec2(-e.x,e.y)));  // planes per square degree
+    float k=1.-exp(-max(n-.7,0.)*.11);
+    vec3 c=mix(vec3(.12,.42,1.),vec3(.46,.80,1.),k*k);
+    float s=k*op*.5*smoothstep(0.,.25,dot(normalize(vN),normalize(vV)));
+    s+=(fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)-.5)/255.*step(.002,s);
+    gl_FragColor=vec4(c*s,s*.5);}`}));
+glow.renderOrder=.6;glow.frustumCulled=false;glow.visible=false;scene.add(glow);
+const aUnit=new Float32Array(N*3);
+// measured again at once when a filter or a pick changes which planes are on show, and otherwise every five seconds as
+// they move, with the glow a second after the gaps so no one frame does both
+function updateBusy(t){
+  let n=0,diff=0;for(let i=0;i<N;i++){const on=aSize[i]>0?1:0;n+=on;if(on!==busy.shown[i])diff++;}
+  busy.on=n>400&&!routes.on&&!area.air;  // a handful of planes, or ones the view is about, are never thinned out
+  if(!busy.on)return;
+  const fresh=diff>40||state.sel!==busy.sel,gaps=fresh||t-busy.at>=5000;if(!gaps&&!busy.glow)return;
+  const line=planeLine.filter(i=>aSize[i]>0);
+  if(gaps){busy.at=t;busy.sel=state.sel;for(let i=0;i<N;i++)busy.shown[i]=aSize[i]>0?1:0;
+    for(const p of planes){const i=p.idx*3;aUnit[i]=p.pos.x;aUnit[i+1]=p.pos.y;aUnit[i+2]=p.pos.z;}
+    const s=state.sel&&line.indexOf(state.sel.idx);if(s>0){line.splice(s,1);line.unshift(state.sel.idx);}  // the picked plane goes first
+    gapsOf(aUnit,line,aGap);gP.attributes.gap.needsUpdate=true;
+    const g=gL.attributes.gap;for(let i=0;i<N;i++)g.array[i*2]=g.array[i*2+1]=aGap[i];g.needsUpdate=true;}
+  if(diff>40||busy.glow){busy.glow=false;busy.cur^=1;busy.maps[busy.cur]=glowMap(aUnit,line,busy.maps[busy.cur]);busy.look=0;}else busy.glow=true;}
+// every frame: how far planes are thinned out and how strongly the sky glows, by the camera's distance d
+function busyLook(d,dt,h=innerHeight){
+  const on=RP.on?!area.on&&!!(RP.frames&&RP.frames.length):busy.on,want=on&&!ride.p&&!leave.p?1:0;
+  busy.mix=reduce||STILL_MODE?want:clamp(busy.mix+(want?1:-1)*dt/450,0,1);
+  const m=busy.mix*busy.mix*(3-2*busy.mix),near=clamp((d-1.12)/.3,0,1),pxPerUnit=h/(2*Math.tan(camera.fov/2*D2R));
+  U.uGap.value=GAP_PX*clamp(h/800,.7,1.3)/pxPerUnit*m*near;
+  U.uCrowd.value=clamp((d-1.2)/.8,0,1)*(1-m);
+  glowU.op.value=m*clamp((d-1.2)/.6,0,1);glowU.horizon.value=1/d;
+  if(!RP.on){busy.look=Math.min(1,busy.look+dt/700);const b=busy.maps[busy.cur];glowU.b.value=b;glowU.a.value=busy.maps[busy.cur^1]||b;glowU.f.value=reduce||STILL_MODE?1:busy.look;}
+  glow.visible=glowU.op.value>0&&!!glowU.b.value;
+  const key=glow.visible&&glowU.op.value>.3;if(key!==busy.inKey){busy.inKey=key;renderKey();}}
+const GAP_PX=20;  // on an 800-pixel-high screen, for a plane one Earth radius away; icons there are about 12 pixels
 
 // ---------- selected route, airport and battery labels ----------
 const routeGroup=new THREE.Group();scene.add(routeGroup);
@@ -1195,7 +1286,7 @@ function recolor(){
     if(p===state.sel){s=1.7;c=[1,1,1];}else if(p===state.hover)s*=1.4;
     if(p===ride.p||p===leave.p)s=0;  // drawn as a 3D model instead
     aCol[i*3]=c[0];aCol[i*3+1]=c[1];aCol[i*3+2]=c[2];aSize[i]=s;p.col=c;}
-  gP.attributes.color.needsUpdate=true;gP.attributes.size.needsUpdate=true;recolorTrails();recolorTails();
+  gP.attributes.color.needsUpdate=true;gP.attributes.size.needsUpdate=true;recolorTrails();recolorTails();updateBusy(performance.now());
 }
 
 function hover(p){const q=state.hover;if(p===q)return;state.hover=p; // only the size of these two planes changes
@@ -1534,6 +1625,7 @@ function renderKey(){
   $('key').innerHTML='<ul class="key-list">'+(routes.on?'<li>Less fuel <span class="wedge"></span> More fuel an hour</li>':state.mode==='elec'
     ?sw(C_HI,'Makes it on batteries')+sw(C_DEAD,'Runs out')
     :sw(C_HI,'Plenty of fuel')+sw(C_MID,'Low')+sw(C_LO,'Near reserve'))+'</ul>'
+    +(busy.inKey?'<ul class="key-list"><li><span class="dot" style="background:radial-gradient(#a5dcff,rgba(70,140,240,.15))"></span>Busy sky, zoom in for more planes</li></ul>':'')
     +(wx.on&&wx.mesh&&!RP.on?'<ul class="key-list"><li><span class="dot" style="background:#dfe5ec"></span>Clouds at '+ct(wx.t)+'</li><li><span class="dot" style="background:#9f7cff"></span>Storms</li></ul>':'');
 }
 
@@ -1558,13 +1650,13 @@ function applyHash(){
 addEventListener('hashchange',applyHash);
 const pickM=new THREE.Matrix4();
 function pick(x,y,touch){ // the plane nearest the pointer, on the near side of the globe
-  const C=camera.position,reach=touch?28:16,now=simNow(),W=innerWidth/2,H=innerHeight/2;let best=null,bd=reach*reach;
+  const C=camera.position,reach=touch?28:16,now=simNow(),W=innerWidth/2,H=innerHeight/2;let best=null,bd=reach*reach,depth=0;
   const e=pickM.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse).elements;
   const near=reach+6e-5/(C.length()-1)*H*3;  // p.pos can be a second old: check planes a little further out exactly
-  const d2=(p,r)=>{const X=p.pos.x*r,Y=p.pos.y*r,Z=p.pos.z*r,w=e[3]*X+e[7]*Y+e[11]*Z+e[15];if(w<=0)return Infinity;
+  const d2=(p,r)=>{const X=p.pos.x*r,Y=p.pos.y*r,Z=p.pos.z*r,w=e[3]*X+e[7]*Y+e[11]*Z+e[15];depth=w;if(w<=0)return Infinity;
     return ((1+(e[0]*X+e[4]*Y+e[8]*Z+e[12])/w)*W-x)**2+((1-(e[1]*X+e[5]*Y+e[9]*Z+e[13])/w)*H-y)**2;};
   for(const p of planes){if(aSize[p.idx]===0||p.pos.dot(C)<1||ride.p&&p.pos.distanceToSquared(C)>.0169)continue;const r=aMot[p.idx*4+3];
-    if(d2(p,r)>near*near)continue;predict(p,now);const d=d2(p,r);if(d<bd){bd=d;best=p;}}
+    if(d2(p,r)>near*near||planeSeen(p.idx,depth)<.4)continue;predict(p,now);const d=d2(p,r);if(d<bd){bd=d;best=p;}}
   return best;
 }
 const tip=$('tip');let ptr=null,downAt=null;
@@ -1836,7 +1928,7 @@ const REPLAY_URL='replay.json?v=81dfe53395';
 const RP={on:false,frames:null,loading:false,t:0,playing:false,last:0,pair:-1,map:null,area:null};
 // Like the live planes, the graphics card moves these: each stretch between two recorded hours is sent once, and every
 // frame only says how far along it we are (uF).
-const rGeo=new THREE.BufferGeometry();let rCap=0,rPos,rAxis,rLeg,rVal,rSize,rCrowd;
+const rGeo=new THREE.BufferGeometry();let rCap=0,rPos,rAxis,rLeg,rVal,rSize,rCrowd,rGap;
 // how crowded each replayed plane's patch of sky is (see aCrowd) at the start (end=0) and end (1) of a stretch
 function rCrowdFor(n,end){const K=1.2,COLS=304,cell=new Uint16Array(154*COLS),at=new Int32Array(n);  // a border of empty cells all round
   for(let k=0;k<n;k++){const i=k*3,w=end?rLeg[k*4]:0,c=Math.cos(w),q=Math.sin(w),y=rPos[i+1]*c+rAxis[i+1]*q;
@@ -1845,23 +1937,24 @@ function rCrowdFor(n,end){const K=1.2,COLS=304,cell=new Uint16Array(154*COLS),at
   for(let k=0;k<n;k++){let c=cell[at[k]]*.5;for(let i=-COLS;i<=COLS;i+=COLS)for(let j=-1;j<=1;j++)c+=cell[at[k]+i+j]*.5;
     rCrowd[k*2+end]=clamp(Math.sqrt(9/Math.max(c,1)),.42,1);}}
 function rAlloc(n){rCap=n;rGeo.dispose();const add=(name,size)=>{const a=new Float32Array(n*size);rGeo.setAttribute(name,new THREE.BufferAttribute(a,size).setUsage(THREE.DynamicDrawUsage));return a;};
-  rPos=add('position',3);rAxis=add('axis',3);rLeg=add('mot',4);rVal=add('val',3);rSize=add('size',1);rCrowd=add('crowd',2);}
+  rPos=add('position',3);rAxis=add('axis',3);rLeg=add('mot',4);rVal=add('val',3);rSize=add('size',1);rCrowd=add('crowd',2);rGap=add('gap',2);}
 const glv=c=>'vec3('+c.map(v=>v.toFixed(4)).join(',')+')';
 const rU=Object.assign({uF:{value:0}},U);
 // mot here: the angle flown in this stretch, unused, the distance from the Earth's centre at its start and at its end.
 // val: fuel left at its start and end (below 0: not known), and 0 for a plane in both hours, 1 leaving, 2 arriving.
 const rObj=new THREE.Points(rGeo,new THREE.ShaderMaterial({uniforms:rU,transparent:true,depthWrite:false,fragmentShader:PLANE_F,
-  vertexShader:`attribute float size;attribute vec2 crowd;attribute vec3 val;uniform float uF;`+MOTION+PLANE_V+`
+  vertexShader:`attribute float size;attribute vec2 crowd;attribute vec2 gap;attribute vec3 val;uniform float uF;`+MOTION+PLANE_V+`
   vec3 ramp(float t){vec3 lo=${glv(C_LO)},mid=${glv(C_MID)},hi=${glv(C_HI)};
     return t<${LOW.toFixed(3)}?mix(lo,mid,clamp((t-${NEAR.toFixed(3)})/${(LOW-NEAR).toFixed(3)},0.,1.)):mix(mid,hi,clamp((t-${LOW.toFixed(3)})/.2,0.,1.));}
   void main(){vec2 a=cosSin(mot.x*uF);float fuel=val.x>=0.&&val.y>=0.?mix(val.x,val.y,uF):max(val.x,val.y),k=size*mix(1.,mix(crowd.x,crowd.y,uF),uCrowd);
     if(val.z>1.5)k*=clamp((uF-.65)/.35,0.,1.);else if(val.z>.5)k*=1.-clamp(uF/.35,0.,1.);
-    plane((position*a.x+axis*a.y)*mix(mot.z,mot.w,uF),axis*a.x-position*a.y,fuel<0.?k*.85:k,fuel<0.?${glv(C_DIM)}:ramp(fuel));}`}));
+    plane((position*a.x+axis*a.y)*mix(mot.z,mot.w,uF),axis*a.x-position*a.y,fuel<0.?k*.85:k,mix(gap.x,gap.y,uF),fuel<0.?${glv(C_DIM)}:ramp(fuel));}`}));
 rObj.frustumCulled=false;rObj.renderOrder=3;rObj.visible=false;scene.add(rObj);
 const rFmt=new Intl.DateTimeFormat('en-US',{weekday:'short',hour:'numeric',minute:'2-digit',timeZone:TZ,timeZoneName:'short'}),rWhen=t=>rFmt.format(t*1000);
 function rPrep(F){ // unit vectors and an index by hex for every frame
   const n=F.h.length;F.u=new Float32Array(n*3);F.idx=new Map();const v=new THREE.Vector3();
   for(let i=0;i<n;i++){vec(F.v[i*5]/100,F.v[i*5+1]/100,v);F.u.set([v.x,v.y,v.z],i*3);F.idx.set(F.h[i],i);}}
+function rBusy(F){if(F.gap)return;const n=F.h.length,line=inLine(n,i=>lineNo(F.h[i],F.v[i*5+4]<0?1:0));F.gap=new Float32Array(n);gapsOf(F.u,line,F.gap);F.glow=glowMap(F.u,line);}  // once per recorded hour
 function rPair(i){ // entries for the stretch between frame i and i+1: [index in A or -1, index in B or -1]
   const A=RP.frames[i],B=RP.frames[i+1]||A,m=[];
   for(let a=0;a<A.h.length;a++){const b=B.idx.get(A.h[a]);m.push(a,b===undefined?-1:b);}
@@ -1875,6 +1968,7 @@ function rPair(i){ // entries for the stretch between frame i and i+1: [index in
     rA.toArray(rPos,k*3);rT.toArray(rAxis,k*3);
     rLeg[k*4]=w;rLeg[k*4+2]=altR(G.v[j*5+2]*100);rLeg[k*4+3]=altR(H.v[h*5+2]*100);
     rVal[k*3]=G.v[j*5+4]/100;rVal[k*3+1]=H.v[h*5+4]/100;rVal[k*3+2]=both?0:a>=0?1:2;rSize[k]=1;}
+  rBusy(A);rBusy(B);for(let k=0;k<n;k++){const a=m[k*2],b=m[k*2+1];rGap[k*2]=a>=0?A.gap[a]:B.gap[b];rGap[k*2+1]=b>=0?B.gap[b]:A.gap[a];}
   rCrowdFor(n,0);rCrowdFor(n,1);rGeo.setDrawRange(0,n);for(const a in rGeo.attributes)rGeo.attributes[a].needsUpdate=true;}
 const rTmp={pos:new THREE.Vector3()},rA=new THREE.Vector3(),rB=new THREE.Vector3(),rT=new THREE.Vector3();
 function rAreaMask(){ // which entries are inside the chosen area (checked at the start of each stretch)
@@ -1886,7 +1980,7 @@ function replayDraw(){
   let i=0;while(i<F.length-2&&F[i+1].t<=RP.t)i++;
   if(i!==RP.pair)rPair(i);
   if(!RP.area&&(area.on||RP.masked))rAreaMask();
-  const A=F[i],B=F[i+1]||A,f=B===A?0:clamp((RP.t-A.t)/(B.t-A.t),0,1);rU.uF.value=f;
+  const A=F[i],B=F[i+1]||A,f=B===A?0:clamp((RP.t-A.t)/(B.t-A.t),0,1);rU.uF.value=f;glowU.a.value=A.glow;glowU.b.value=B.glow;glowU.f.value=f;
   const planesNow=Math.round(lerp(A.n,B.n,f));
   const when=rWhen(RP.t),count=F.length<2?'First hour recorded · more each hour':fmt(planesNow)+' planes';
   if($('rpTime').textContent!==when)$('rpTime').textContent=when;if($('rpCount').textContent!==count)$('rpCount').textContent=count;
@@ -2253,7 +2347,7 @@ const rideModel=(()=>{const g=new THREE.Group();g.visible=false;scene.add(g);
     light(t,eye){inv.copy(g.quaternion).invert();u.sun.value.copy(sunU.value).applyQuaternion(inv);u.cam.value.copy(eye).sub(g.position).applyQuaternion(inv).divideScalar(g.scale.x);
       u.alt.value=sunU.value.dot(rideUp);const day=smooth(-.12,.16,u.alt.value),c=t%1400,b=t%1100;
       lampU.flash.value.set(reduce?.5:c<60||c>160&&c<220?1:0,reduce?.5:Math.max(0,1-Math.abs(b-120)/110),0);u.beacon.value=lampU.flash.value.y;lampU.day.value=day;disc.material.uniforms.al.value=lerp(.18,.8,day);
-      const dist=u.cam.value.length();lampU.px.value=Math.min(devicePixelRatio,2)*clamp(innerHeight/800,.7,1.3);lampU.near.value=clamp(5.2/dist,.12,1.5);
+      const dist=u.cam.value.length();lampU.px.value=dprNow()*clamp(innerHeight/800,.7,1.3);lampU.near.value=clamp(5.2/dist,.12,1.5);
       vapU.time.value=reduce?0:(t/1000*.10)%1000;vapU.op.value=clamp((14-dist)/6,0,1);vapour.visible=this.vap&&vapU.op.value>0;}};})();
 // down among the planes there is air to look through: a blue sky by day and haze that softens the horizon, warm towards a low sun
 const rideAir=new THREE.Mesh(new THREE.SphereGeometry(1,48,32),new THREE.ShaderMaterial({side:THREE.BackSide,transparent:true,depthTest:false,depthWrite:false,
@@ -2436,14 +2530,41 @@ if(!STILL_MODE)setInterval(()=>{if(tour.on||document.hidden||!earthShown||!cover
 // ---------- resize + loop ----------
 function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();if(shift.cur)camera.setViewOffset(w,h,0,shift.cur,w,h);
   borderMat.resolution.set(w,h);stateMat.resolution.set(w,h);
-  const dpr=FH_LITE?1:Math.min(devicePixelRatio,2);U.uAspect.value=w/h;U.uScale.value=dpr*12.5*clamp(h/800,.7,1.3);U.uMax.value=30*dpr;}
+  const dpr=dprNow();U.uAspect.value=w/h;U.uScale.value=dpr*12.5*clamp(h/800,.7,1.3);U.uMax.value=30*dpr;}
 addEventListener('resize',resize);
+// ---------- automatic detail: when frames come slowly, draw less until they come smoothly ----------
+// The typical (median) frame over a second or two decides. Slow: one step down in DETAIL. Smooth again: after a while, one
+// step back up, waiting longer each time that turns out to be too much. If the lowest detail is hardly faster than full,
+// the drawing isn't what holds it back (a battery saver that caps every page at 30 frames a second, say), so it goes back
+// to full and stays there unless things get much slower still.
+const tune={dts:[],sum:0,from:0,base:0,at:0,wait:30000,capped:0,tried:false};
+const skyShow={v:1};
+const SLOW_MS=FH_LITE?50:24;  // under about 42 frames a second (lighter mode aims for 30, so under 20)
+function setDetail(lv,t){if(lv!==detail.lv){detail.lv=lv;renderer.setPixelRatio(dprNow());resize();if(SKY)SKY.dpr(dprNow());}
+  tune.dts=[];tune.sum=0;tune.from=t+600;tune.at=t;try{sessionStorage.setItem('fh-detail',String(lv));}catch(e){}}
+function tuneDetail(t,dt){
+  skyShow.v=clamp(skyShow.v+(DETAIL[detail.lv].sky?1:-1)*dt/600,0,1);
+  if(STILL_MODE||!earthShown||document.hidden||dt>1500){tune.dts=[];tune.sum=0;tune.from=t+(earthShown?1000:3000);return;}  // still loading, or back from another tab
+  if(t<tune.from)return;
+  tune.dts.push(dt);tune.sum+=dt;if(tune.sum<1200||tune.dts.length<8)return;
+  const ms=tune.dts.sort((a,b)=>a-b)[tune.dts.length>>1],lv=detail.lv,last=DETAIL.length-1;tune.dts=[];tune.sum=0;
+  if(tune.capped){if(ms<tune.capped*1.4)return;tune.capped=0;}
+  if(ms>SLOW_MS){
+    if(lv===0)tune.base=ms;
+    if(tune.tried){tune.tried=false;tune.wait=Math.min(tune.wait*3,9e5);}
+    if(lv<last)setDetail(Math.min(last,lv+(ms>70?2:1)),t);
+    else if(tune.base&&ms>tune.base*.85){tune.capped=ms;setDetail(0,t);}
+  }else{if(tune.tried&&t-tune.at>8000)tune.tried=false;
+    if(lv>0&&t-tune.at>tune.wait){setDetail(lv-1,t);tune.tried=true;}}}
+document.addEventListener('visibilitychange',()=>{tune.dts=[];tune.sum=0;tune.from=performance.now()+1000;});
+try{const v=+sessionStorage.getItem('fh-detail');if(v>0&&v<DETAIL.length&&!STILL_MODE)setDetail(v,performance.now());}catch(e){}  // the page reloads itself for newer flights: carry on where it was
 let lastSlow=0,lastCity=0,slow=0;
 let lastDraw=0;
 function frame(t){
   if(window.__hznCovered)return; // the narrated tour is showing the next page on top of this one
   if(FH_LITE&&t-lastDraw<30){requestAnimationFrame(frame);return;}  // lighter mode: about 30 frames a second
   const sinceDraw=t-lastDraw;lastDraw=t;
+  tuneDetail(t,sinceDraw);
   tickPlanes();tickNow();
   if(ride.p)rideFrame(t);
   if(leave.p)leaveFrame(t);
@@ -2463,8 +2584,9 @@ function frame(t){
   stateMat.opacity=clamp((2.4-d)/.6,0,1)*.32*bIn*(1-rideMix);if(stateLines)stateLines.visible=stateMat.opacity>.01;
   borderMat.opacity=lerp(.7,.45,clamp((d-1.1)/1.6,0,1))*bIn*(1-rideMix);borderMat.linewidth=lerp(1.3,1,clamp((d-1.1)/1.6,0,1));
   duskU.value=lerp(.45,1,clamp((d-1.03)/.5,0,1));
-  U.uIcon.value=d<1.16?PLANE:ARROW;U.uCrowd.value=clamp((d-1.2)/.8,0,1);
+  U.uIcon.value=d<1.16?PLANE:ARROW;
   if(RP.on)replayTick(t);
+  busyLook(d,Math.min(sinceDraw,100));
   streamTick(t);
   updateSun(RP.on?RP.t*1000:simNow());
   if(ptr&&ptr[2]==='mouse'&&!RP.on){const h=ride.p?{p:pick(ptr[0],ptr[1])}:pickAny(ptr[0],ptr[1]),p=h.p;hover(p);
@@ -2475,7 +2597,7 @@ function frame(t){
   if(t-lastCity>200){lastCity=t;updateCities();updateAirports();updateShift();}
   if(Math.abs(shift.cur-shift.want)>.5||shift.cur&&!shift.want){shift.cur+=(shift.want-shift.cur)*.18;if(Math.abs(shift.cur-shift.want)<.5)shift.cur=shift.want;
     if(shift.cur)camera.setViewOffset(innerWidth,innerHeight,0,shift.cur,innerWidth,innerHeight);else camera.clearViewOffset();}
-  if(SKY)SKY.frame(camera,.85,1-rideMix*THREE.MathUtils.smoothstep(camera.position.dot(sunU.value)/camera.position.length(),-.10,.06));
+  if(SKY)SKY.frame(camera,.85,skyShow.v*(1-rideMix*THREE.MathUtils.smoothstep(camera.position.dot(sunU.value)/camera.position.length(),-.10,.06)));
   updateTiles(t);updateWeather(d,sinceDraw);
   // once a second, in three goes on three frames, so no single frame has to do it all (the replay hides these planes)
   if(t-lastSlow>1000){lastSlow=t;slow=2;if(!RP.on){step();if(area.on)refreshArea();}}
@@ -2532,7 +2654,7 @@ if(STILL_MODE){controls.enableDamping=false;
   window.__still=(lon,type,q)=>{const k=innerHeight/M/tgtH;
     camera.position.copy(vec(FH_OPEN.lat,lon).multiplyScalar(STILL_MODE.d));camera.lookAt(0,0,0);controls.update();camera.updateMatrixWorld();
     U.uScale.value=12.5*clamp(tgtH/800,.7,1.3)*k;U.uMax.value=30*k;
-    step();recolor();updateSun(simNow());renderer.render(scene,camera);return canvas.toDataURL(type||'image/webp',q||.8);};}
+    step();recolor();busyLook(STILL_MODE.d,0,tgtH);updateSun(simNow());renderer.render(scene,camera);return canvas.toDataURL(type||'image/webp',q||.8);};}
 // a small handle for the guided tour (assets/tour.js) to drive the globe
 window.FH={ask:runAsk,clearAsk,openReplay,closeReplay,clearArea,near:setNear,
   fly:(lat,lon,dist)=>flyTo(vec(lat,lon),dist),
