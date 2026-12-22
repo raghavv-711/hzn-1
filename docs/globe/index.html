@@ -767,6 +767,7 @@ function updateTiles(now){
 const wx={on:false,t:0,mesh:null,loading:false,op:{value:0},horizon:{value:1}};
 const wxFS=`uniform sampler2D map;uniform vec2 px;uniform float half0;uniform float latMax;uniform float dim;uniform float op;uniform float horizon;uniform vec3 sun;
   varying vec2 vUv;varying vec3 vN;varying vec3 vV;varying vec3 vW;
+  ${DUSK_GL}
   // smooth (cubic) enlarging, so clouds keep soft edges instead of showing the picture's pixels
   float cub(vec2 uv){vec2 p=uv/px-.5,f=fract(p);p-=f;vec2 g=1.-f,w0=g*g*g/6.,w1=2./3.-.5*f*f*(2.-f),w2=2./3.-.5*g*g*(2.-g),w3=f*f*f/6.;
     vec2 a=w0+w1,b=w2+w3,s=(p-.5+w1/a)*px,t=(p+1.5+w3/b)*px;
@@ -779,13 +780,13 @@ const wxFS=`uniform sampler2D map;uniform vec2 px;uniform float half0;uniform fl
     vec2 e=px*1.5;float gx=texture2D(map,uv+vec2(e.x,0.)).g-texture2D(map,uv-vec2(e.x,0.)).g,gy=texture2D(map,uv+vec2(0.,e.y)).g-texture2D(map,uv-vec2(0.,e.y)).g;
     vec3 east=normalize(cross(vec3(0.,1.,0.),w)),north=cross(w,east),n=normalize(w-.9*(gx*east+gy*north));
     float sd=dot(w,sun),day=smoothstep(-.10,.14,sd),lit=clamp(.62+.30*dot(n,sun)+1.1*(dot(n,sun)-sd),.3,1.);
-    vec3 col=mix(vec3(.31,.36,.46)*(.55+.6*top)*(1.+1.6*(dot(n,normalize(w+.8*east+.5*north))-dot(w,normalize(w+.8*east+.5*north)))),vec3(.92,.95,.99)*lit*(.8+.2*top),day)+vec3(.95,.45,.18)*exp(-sd*sd/.02)*.10;
+    vec3 col=duskOn(mix(vec3(.31,.36,.46)*(.55+.6*top)*(1.+1.6*(dot(n,normalize(w+.8*east+.5*north))-dot(w,normalize(w+.8*east+.5*north)))),vec3(.92,.95,.99)*lit*(.8+.2*top),day),sd);
     col=mix(col,vec3(.62,.47,1.)*mix(.72,.9*lit+.1,day),storm*.8);
     float a=cloud*mix(.62,.82,day);a=mix(a,.85,storm*.8);
     gl_FragColor=vec4(col*dim,a*op*smoothstep(0.,.12,max(dot(normalize(vN),normalize(vV)),0.)));}`;
 function wxBuild(tex,latMax){const g=new THREE.Group();
   [0,1].forEach(i=>{const m=new THREE.Mesh(new THREE.SphereGeometry(1.001,96,160,i*Math.PI,Math.PI),new THREE.ShaderMaterial({transparent:true,depthTest:false,depthWrite:false,vertexShader:tileVS,fragmentShader:wxFS,
-    uniforms:{map:{value:tex},px:{value:new THREE.Vector2(1/tex.image.width,1/tex.image.height)},half0:{value:i},latMax:{value:latMax},dim:earthDim,op:wx.op,horizon:wx.horizon,sun:sunU}}));m.renderOrder=.5;g.add(m);});
+    uniforms:{map:{value:tex},px:{value:new THREE.Vector2(1/tex.image.width,1/tex.image.height)},half0:{value:i},latMax:{value:latMax},dim:earthDim,op:wx.op,horizon:wx.horizon,sun:sunU,dusk:duskU}}));m.renderOrder=.5;g.add(m);});
   g.visible=false;scene.add(g);return g;}
 async function loadWeather(){if(wx.mesh||wx.loading)return;wx.loading=true;
   try{const r=await fetch('weather.json',{cache:'no-cache'});if(!r.ok)throw r.status;const w=await r.json();
