@@ -332,8 +332,8 @@ export function skyThree(THREE, scene, axes, assets, dpr) {
       const s = 2 * 70 * Math.asin(109.1 / S.sun.dist); sun.scale.set(s, s, 1); sun.position.copy(sunDir.value).multiplyScalar(FAR);
       return sunDir.value;
     },
-    frame(camera, show = 1) {
-      gain.value = show * (born ? Math.min(1, (performance.now() - born) / 900) : 0);
+    frame(camera, show = 1, stars = 1) {   // stars: dims the stars alone, for a view from inside a daylit sky
+      gain.value = show * stars * (born ? Math.min(1, (performance.now() - born) / 900) : 0);
       if (!S) return;
       // is the Earth between the camera and the sun? Fade the sun as it slips behind the edge, and redden it in the air there
       const c = camera.position, b = c.dot(sunDir.value), miss = Math.sqrt(Math.max(0, c.lengthSq() - b * b)), rs = .00465 * Math.max(0, -b), air = .012;
