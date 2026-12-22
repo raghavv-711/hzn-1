@@ -17,41 +17,50 @@
 @media (hover:none){.layout{cursor:default}}
 .cap{font-size:15px;color:var(--muted);max-width:46em}
 
-/* the checker, running in the browser */
-.sim{display:flex;flex-direction:column;gap:20px}
-.sim-top{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center}
-.bits{display:grid;grid-template-columns:repeat(28,minmax(0,1fr));gap:3px}
-@media (max-width:640px){.bits{grid-template-columns:repeat(14,minmax(0,1fr))}}
-.bit{all:unset;cursor:pointer;aspect-ratio:1/1.1;border-radius:3px;display:grid;place-items:center;font:500 13px/1 var(--f-mono);color:var(--muted);
+/* the block in 3D beside the controls that run it, as on the Chip page */
+.stack>.run{display:grid;grid-template-columns:minmax(0,1fr) 392px;gap:0 clamp(16px,2vw,28px);align-items:stretch}
+.stage{position:relative;min-height:620px;margin-left:calc(-1*clamp(20px,4vw,56px));overflow:hidden;touch-action:pan-y;cursor:grab;
+}
+.stage:active{cursor:grabbing}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block;
+  -webkit-mask:linear-gradient(90deg,transparent,#000 9%,#000 91%,transparent),linear-gradient(transparent,#000 9%,#000 88%,transparent);-webkit-mask-composite:source-in;
+  mask:linear-gradient(90deg,transparent,#000 9%,#000 91%,transparent) intersect,linear-gradient(transparent,#000 9%,#000 88%,transparent)}
+.stage .still{position:absolute;inset:0;margin:auto;width:86%;height:auto;border-radius:6px;opacity:.55;transition:opacity .5s}
+.stage.live .still{opacity:0}
+.tag3{position:absolute;left:0;top:0;pointer-events:none;opacity:0;transition:opacity .25s}
+.tag3.on{opacity:1}
+.tag3 span{position:absolute;left:0;bottom:8px;transform:translateX(-50%);padding:5px 9px;border-radius:5px;background:var(--panel);border:1px solid var(--line);font-size:13px;line-height:1.2;white-space:nowrap;color:var(--text)}
+.tag3.side span{left:10px;bottom:auto;transform:translateY(-50%)}
+.tag3 small{color:var(--muted);font-size:13px;margin-left:6px}
+.viewbar{position:absolute;left:0;right:0;bottom:14px;display:flex;justify-content:center;pointer-events:none}
+.viewbar[hidden]{display:none}
+.viewbar .seg{pointer-events:auto;background:var(--panel)}
+.side{display:flex;flex-direction:column;gap:18px}
+.side h2{font:400 26px/1.1 var(--f-display);letter-spacing:-.01em}
+.say{font-size:15px;color:var(--muted);min-height:6.2em}
+.say strong{color:var(--text);font-weight:600}
+@media (min-width:600px) and (max-width:980px){.say{min-height:3.1em}}
+@media (max-width:420px){.side .seg button{padding:7px 9px;font-size:14px}}
+@media (max-width:980px){.stack>.run{grid-template-columns:minmax(0,1fr)}.stage{min-height:0;height:min(92vw,520px);margin:0 calc(-1*clamp(20px,4vw,56px))}}
+.bits{display:grid;grid-template-columns:repeat(auto-fill,minmax(21px,1fr));gap:3px}
+@media (min-width:600px) and (max-width:980px){.bits{grid-template-columns:repeat(28,minmax(0,1fr))}}
+.bit{all:unset;cursor:pointer;aspect-ratio:1/1.1;border-radius:3px;display:grid;place-items:center;font:500 12px/1 var(--f-mono);color:var(--muted);
   background:color-mix(in srgb,var(--f) 10%,var(--raise));border-bottom:2px solid color-mix(in srgb,var(--f) 70%,transparent);transition:background .12s,color .12s,transform .12s}
 .bit.one{color:var(--text);background:color-mix(in srgb,var(--f) 26%,var(--raise))}
 .bit.cur{transform:translateY(-3px);background:var(--f);color:var(--ground)}
 .bit.flip{outline:2px solid var(--bad);outline-offset:-2px;color:var(--bad)}
 .bit:hover{background:color-mix(in srgb,var(--f) 40%,var(--raise))}
 .bit:focus-visible{outline:2px solid var(--text);outline-offset:1px}
-@media (max-width:900px){.bit{font-size:11px}}
-.fields{display:flex;gap:8px 18px;flex-wrap:wrap;font-size:14px;color:var(--muted)}
-.fields span{display:inline-flex;align-items:center;gap:7px}
-.fields i{width:10px;height:10px;border-radius:2px;background:var(--f)}
-.sim-mid{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:18px;align-items:end}
-@media (max-width:760px){.sim-mid{grid-template-columns:minmax(0,1fr)}}
-.reg-wrap{display:flex;flex-direction:column;gap:8px;min-width:0}
-.reg{display:grid;grid-template-columns:repeat(24,minmax(0,1fr));gap:3px;max-width:640px}
-.reg i{height:22px;border-radius:3px;background:var(--raise);border:1px solid var(--line);transition:background .08s}
+.fields{display:flex;gap:5px 14px;flex-wrap:wrap;font-size:13px;color:var(--muted)}
+.fields span{display:inline-flex;align-items:center;gap:6px}
+.fields i{width:9px;height:9px;border-radius:2px;background:var(--f)}
+.reg{display:grid;grid-template-columns:repeat(24,minmax(0,1fr));gap:3px;margin-top:8px}
+.reg i{height:20px;border-radius:3px;background:var(--raise);border:1px solid var(--line);transition:background .08s}
 .reg i.one{background:var(--amber);border-color:transparent}
-.pins{display:flex;gap:8px;flex-wrap:wrap}
-.pin{display:flex;align-items:center;gap:7px;padding:8px 11px;border-radius:6px;border:1px solid var(--line);font:500 13px/1 var(--f-mono);color:var(--faint);transition:color .2s,border-color .2s}
-.pin i{width:8px;height:8px;border-radius:50%;background:var(--line-strong);transition:background .2s}
-.pin.on{color:var(--text);border-color:var(--line-strong)}
-.pin.on i{background:var(--c)}
-.pin.ok.on{border-color:var(--good)}
-.pin.bad.on{border-color:var(--bad)}
-.sim-bot{display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;align-items:center;border-top:1px solid var(--line);padding-top:18px}
-.read{display:flex;gap:28px;flex-wrap:wrap}
+.read{display:flex;gap:10px 22px;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:16px}
 .read div{display:flex;flex-direction:column;gap:6px}
-.read b{font:500 19px/1 var(--f-mono);font-variant-numeric:tabular-nums;color:var(--text)}
-.say{font-size:16px;color:var(--muted);min-height:24px}
-.say strong{color:var(--text);font-weight:600}
+.read b{font:500 17px/1 var(--f-mono);font-variant-numeric:tabular-nums;color:var(--text)}
+.read b.good{color:var(--good)}.read b.bad{color:var(--bad)}
 
 /* tests */
 table{width:100%;border-collapse:collapse;font-size:16px}
@@ -75,61 +84,57 @@ pre .c{color:var(--ink-3)}pre .k{color:var(--violet)}pre .n{color:var(--amber)}
     <p class="state built">Built as a layout, not manufactured</p>
     <h1 class="display">One piece of HZN-1, <em>built as a real chip layout.</em></h1>
     <p class="lede">Most of HZN-1 is a concept. <strong>This block is real:</strong> the part that throws away damaged plane messages, laid out for SkyWater's 130 nm process.</p>
-    <ol class="flow" style="--n:3">
-      <li>__SK_message__<b>A message arrives</b><small>112 bits. The last 24 are a check code.</small>__SK_arrow__</li>
-      <li>__SK_layout__<b>This block redoes the math</b><small>One bit at a time, as they stream in.</small>__SK_arrow__</li>
-      <li>__SK_verdict__<b>Keep it, or drop it</b><small>Nothing left over means it's intact. Anything else means a bit was damaged.</small></li>
-    </ol>
-    <div class="figures">
-      <div><span class="v">161×112<small>µm</small></span><span class="k">About as wide as two human hairs</span></div>
-      <div><span class="v">321</span><span class="k">Logic cells, including 73 flip-flops</span></div>
-      <div><span class="v">6<small>of 6</small></span><span class="k">Tests pass on the design and on the finished netlist</span></div>
-      <div><span class="v">0</span><span class="k">Layout-rule, wiring-match or timing errors</span></div>
-    </div>
   </div></div>
 
   <div class="band night"><div class="wrap stack">
+    <section class="run" aria-labelledby="h-try">
+      <div class="stage" id="stage">
+        <img class="still" src="layout.png" width="1610" height="1116" alt="" decoding="async">
+        <canvas id="gl" role="img" aria-label="The checker's layout in 3D. Memory cells light up while a message is checked."></canvas>
+        <div class="viewbar"><div class="seg" id="views" role="group" aria-label="View"></div></div>
+      </div>
+      <div class="panel side">
+        <h2 id="h-try">Watch it check a message</h2>
+        <div class="seg" id="msgs" role="group" aria-label="Message"></div>
+        <p class="say" id="say" aria-live="off">Ready.</p>
+        <div class="links">
+          <button class="btn sm" id="run" type="button">Run</button>
+          <button class="btn sm ghost" id="step" type="button">One bit</button>
+          <button class="btn sm ghost" id="flip" type="button">Damage a bit</button>
+        </div>
+        <div class="bits" id="bits" role="group" aria-label="Message bits; activate a bit to flip it"></div>
+        <div class="fields" id="fields"></div>
+        <div><span class="lbl">Remainder, 24 memory cells</span><div class="reg" id="reg"></div></div>
+        <div class="read">
+          <div><span class="lbl">Bits in</span><b id="r-n">0</b></div>
+          <div><span class="lbl">Plane address</span><b id="r-icao">------</b></div>
+          <div><span class="lbl">Verdict</span><b id="r-v">...</b></div>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <p class="cap">Drawn from the finished layout files: every logic cell and all 11 mm of wire. Your browser runs the block's real gates, so what lights up is what would switch. Amber cells hold the remainder, green the address, purple the bit count. A cell holding a 1 stands up. Heights and thin wires are drawn larger than life.</p>
+      <div class="figures" style="margin-top:0">
+      <div><span class="v">161×112<small>µm</small></span><span class="k">About as wide as two human hairs</span></div>
+      <div><span class="v">321</span><span class="k">Logic cells, 73 of them memory cells that hold one bit each</span></div>
+      <div><span class="v">6<small>of 6</small></span><span class="k">Tests pass on the design and on the finished netlist</span></div>
+      <div><span class="v">0</span><span class="k">Layout-rule, wiring-match or timing errors</span></div>
+    </div>
+    </section>
+
     <section aria-labelledby="h-layout">
-      <div class="sec-head"><h2 id="h-layout">The layout</h2>
+      <div class="sec-head"><h2 id="h-layout">The flat drawing</h2>
         <p>What a chip factory would build from. Hover or drag to look closer.</p></div>
       <figure class="layout" id="layout">
         <img src="layout.png" width="1610" height="1116" alt="Chip layout of the HZN-1 CRC checker: rows of colored logic cells packed toward the top, with regular filler rows below and input and output wires along the top edge" decoding="async">
         <div class="lens" aria-hidden="true"></div>
         <span class="tag"><b>tt_um_raghavv711_hzn1_crc</b> · SKY130</span>
       </figure>
-      <p class="cap">Each coloured block is one logic cell. The even pattern below is filler: the checker uses about a third of its tile.</p>
+      <p class="cap">Each colored block is one logic cell. The even pattern below is filler: the checker uses about a third of its tile.</p>
       <div class="links">
         <a class="btn sm" href="https://raghavv-711.github.io/hzn-1-silicon/" target="_blank" rel="noopener">Open the 3D viewer <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg></a>
         <a class="btn sm ghost" href="https://github.com/raghavv-711/hzn-1-silicon" target="_blank" rel="noopener">Source and test runs on GitHub <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg></a>
-      </div>
-    </section>
-
-    <section aria-labelledby="h-try">
-      <div class="sec-head"><h2 id="h-try">Run the checker</h2>
-        <p>Pick a real message and press Run. Click any bit to damage it, then run again.</p></div>
-      <div class="panel sim">
-        <div class="sim-top">
-          <div class="seg" id="msgs" role="group" aria-label="Message"></div>
-          <div class="links">
-            <button class="btn sm" id="run" type="button">Run</button>
-            <button class="btn sm ghost" id="flip" type="button">Flip a random bit</button>
-            <button class="btn sm ghost" id="reset" type="button">Reset</button>
-          </div>
-        </div>
-        <div class="bits" id="bits" role="group" aria-label="Message bits; activate a bit to flip it"></div>
-        <div class="fields" id="fields"></div>
-        <div class="sim-mid">
-          <div class="reg-wrap"><span class="lbl">24-bit remainder register</span><div class="reg" id="reg"></div></div>
-          <div class="pins" id="pins"></div>
-        </div>
-        <div class="sim-bot">
-          <div class="read">
-            <div><span class="lbl">Bits</span><b id="r-n">0</b></div>
-            <div><span class="lbl">Aircraft address</span><b id="r-icao">------</b></div>
-            <div><span class="lbl">Remainder</span><b id="r-syn">000000</b></div>
-          </div>
-          <p class="say" id="say" aria-live="polite">Ready.</p>
-        </div>
       </div>
     </section>
 
@@ -155,6 +160,11 @@ pre .c{color:var(--ink-3)}pre .k{color:var(--violet)}pre .n{color:var(--amber)}
   <div class="sheet paper band"><div class="wrap stack">
     <section aria-labelledby="h-how">
       <div class="sec-head"><h2 id="h-how">How the check <em>works.</em></h2></div>
+    <ol class="flow" style="--n:3">
+      <li>__SK_message__<b>A message arrives</b><small>112 bits. The last 24 are a check code.</small>__SK_arrow__</li>
+      <li>__SK_layout__<b>This block redoes the math</b><small>One bit at a time, as they stream in.</small>__SK_arrow__</li>
+      <li>__SK_verdict__<b>Keep it, or drop it</b><small>Nothing left over means it's intact. Anything else means a bit was damaged.</small></li>
+    </ol>
       <div class="two">
         <div>
           <p>The last <strong>24 bits</strong> of every message are a check code: the remainder after dividing the rest by a fixed number, <span class="mono">0x1FFF409</span>.</p>
@@ -204,79 +214,276 @@ count <= count + <span class="n">7'd1</span>;
 
 <script>
 (() => {
-  const POLY = 0xFFF409;
   const MSGS = [
     { id: 'klm', label: 'KLM1023', hex: '8D4840D6202CC371C32CE0576098', what: 'identification' },
-    { id: 'pos', label: 'Position', hex: '8D40621D58C382D690C8AC2863A7', what: 'airborne position' },
-    { id: 'vel', label: 'Velocity', hex: '8D485020994409940838175B284F', what: 'airborne velocity' },
-    { id: 'short', label: 'Short reply', hex: '5D4840D6F8740F', what: '56-bit all-call reply' },
+    { id: 'pos', label: 'Position', hex: '8D40621D58C382D690C8AC2863A7', what: 'position' },
+    { id: 'vel', label: 'Velocity', hex: '8D485020994409940838175B284F', what: 'velocity' },
+    { id: 'short', label: 'Short', hex: '5D4840D6F8740F', what: 'short all-call' },
   ];
-  const FIELDS_LONG = [['Format', 5, 'var(--accent)'], ['Capability', 3, 'var(--violet)'], ['ICAO address', 24, 'var(--good)'], ['Message', 56, 'var(--muted)'], ['Check code', 24, 'var(--amber)']];
-  const FIELDS_SHORT = [['Format', 5, 'var(--accent)'], ['Capability', 3, 'var(--violet)'], ['ICAO address', 24, 'var(--good)'], ['Check code', 24, 'var(--amber)']];
+  // name, bits, page color, the same color for the 3D view
+  const F = { fmt: ['Format', 5, 'var(--accent)', '#eceef1'], cap: ['Capability', 3, 'var(--violet)', '#b69cff'], adr: ['Address', 24, 'var(--good)', '#4fd1c5'], msg: ['Message', 56, 'var(--muted)', '#a7afb8'], chk: ['Check code', 24, 'var(--amber)', '#f5b041'] };
+  const FIELDS_LONG = [F.fmt, F.cap, F.adr, F.msg, F.chk], FIELDS_SHORT = [F.fmt, F.cap, F.adr, F.chk];
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const $ = id => document.getElementById(id);
   const hex6 = v => v.toString(16).toUpperCase().padStart(6, '0');
 
-  let msg = MSGS[0], bits = [], flipped = new Set(), run = 0;
+  // ---------- the block in 3D ----------
+  // One draw call: every cell, wire and via is a box that knows which electrical net it carries. A small texture holds each
+  // net's value and when it last changed, so running the checker only updates that texture and the graphics card does the rest.
+  // World units: 10 µm; x runs along the rows, z down the layout (the pins are on the far edge), y up. Heights are stretched.
+  const Stage = (() => {
+    const box = $('stage'), canvas = $('gl'), NONE = -1;
+    let T, renderer, scene, camera, mat, netTex, netVal, train, trainMat, W = 16.1, D = 11.15, ready = false, visible = false, dirty = true, raf = 0;
+    const view = { th: -.42, ph: .8, r: 1.18, x: .35, z: .75 }, to = { ...view }, home = { ...view };
+    let apart = 0, apartTo = 0, t0 = performance.now(), busyUntil = 0, trainAt = 0, trainTo = 0, tags = [];
+    const now = () => (performance.now() - t0) / 1000;
 
-  // ---------- pins and register ----------
-  const PINS = [['DONE', 'var(--accent)', ''], ['OK', 'var(--good)', 'ok'], ['BAD', 'var(--bad)', 'bad'], ['LONG', 'var(--violet)', ''], ['BUSY', 'var(--amber)', '']];
-  $('pins').innerHTML = PINS.map(([n, c, k]) => `<span class="pin ${k}" data-p="${n}" style="--c:${c}"><i></i>${n}</span>`).join('');
+    const VS = `
+      attribute vec4 aRect; attribute vec4 aY; attribute vec3 aCol; attribute vec2 aNet;
+      uniform sampler2D uNets; uniform float uNetN,uTime,uApart;
+      varying vec3 vN,vW,vCol; varying vec2 vUv,vSt; varying float vKind,vTop;
+      float lift(float l){return uApart*l*.95;}
+      void main(){
+        vec4 s=aNet.x<0.?vec4(0.,-99.,0.,0.):texture2D(uNets,vec2((aNet.x+.5)/uNetN,.5));
+        float age=max(0.,uTime-s.g), one=mix(s.b,s.r,smoothstep(0.,.16,age));
+        float rise=aNet.y>1.5&&aNet.y<2.5?one*mix(.62,.12,uApart):0.; // a memory cell holding a 1 stands up through the wiring
+        vec3 p=vec3(aRect.x+position.x*aRect.z, mix(aY.x+lift(aY.z),aY.y+rise+lift(aY.w),position.y+.5), aRect.y+position.z*aRect.w);
+        vN=normal; vW=p; vCol=aCol; vKind=aNet.y; vTop=step(.5,normal.y);
+        vUv=vec2(p.x/16.1+.5,.5-p.z/11.15);
+        vSt=vec2(one,exp(-age*4.5));
+        gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);
+      }`;
+    const FS = `
+      precision highp float; uniform sampler2D uMap; uniform vec3 uCam; uniform float uDim;
+      varying vec3 vN,vW,vCol; varying vec2 vUv,vSt; varying float vKind,vTop;
+      void main(){
+        vec3 n=normalize(vN), v=normalize(uCam-vW), l=normalize(vec3(.35,.85,.4));
+        vec3 base=vCol;
+        if(vKind<2.5){ // silicon and cells, with the real transistors on top: silicon, red gates, pale local wiring
+          vec3 m=texture2D(uMap,vUv).rgb*vTop;
+          base=mix(base*.42,base*.95,m.r); base=mix(base,base*.5+vec3(.32,.09,.07),m.g*.75); base=mix(base,base*.55+vec3(.17,.2,.27),m.b*.7);
+        }
+        if(vKind<.5)base*=.5; // the unused part of the tile
+        if(vKind>2.5)base*=.42; // a wire at rest stays in the background
+        float dif=max(0.,dot(n,l)), sky=.5+.5*n.y; vec3 h=normalize(l+v);
+        float metal=step(2.5,vKind);
+        float spec=pow(max(0.,dot(n,h)),mix(24.,60.,metal))*mix(.12,.5,metal);
+        float studio=smoothstep(.55,.95,abs(reflect(-v,n).x*.6+reflect(-v,n).y*.6))*metal*.18;
+        vec3 c=base*(.22+.3*sky+.62*dif)+spec*mix(vec3(1.),base,.5*metal)+studio*base;
+        c*=uDim;
+        vec3 glow=mix(vCol,vec3(1.),.06);
+        float on=vKind<1.5?0.:vKind<2.5?.92:.4;
+        c=mix(c,glow*(.42+.25*sky+.5*dif),vSt.r*on);                             // carrying a 1
+        c+=mix(glow,vec3(1.),.22)*vSt.g*(vKind>2.5?.6:.22);               // just switched
+        gl_FragColor=vec4(pow(clamp(c,0.,1.),vec3(.4545)),1.);
+      }`;
+
+    const lin = c => new T.Color(c).convertSRGBToLinear();
+    // rows of [x, z, w, d, y0, y1, layer0, layer1, color, net, kind]; kind 0 slab, 1 cell, 2 memory cell, 3 metal
+    function build(rows, nets) {
+      const g = new T.InstancedBufferGeometry(), b = new T.BoxGeometry(1, 1, 1), n = rows.length;
+      g.index = b.index; g.attributes.position = b.attributes.position; g.attributes.normal = b.attributes.normal; g.instanceCount = n;
+      const rect = new Float32Array(n * 4), ys = new Float32Array(n * 4), col = new Float32Array(n * 3), net = new Float32Array(n * 2), cache = {};
+      rows.forEach((r, i) => { rect.set([r[0], r[1], r[2], r[3]], i * 4); ys.set([r[4], r[5], r[6], r[7]], i * 4);
+        const c = cache[r[8]] || (cache[r[8]] = lin(r[8])); col.set([c.r, c.g, c.b], i * 3); net.set([r[9], r[10]], i * 2); });
+      [['aRect', rect, 4], ['aY', ys, 4], ['aCol', col, 3], ['aNet', net, 2]].forEach(([k, a, s]) => g.setAttribute(k, new T.InstancedBufferAttribute(a, s)));
+      netVal = new Float32Array(nets * 4); for (let i = 0; i < nets; i++) netVal[i * 4 + 1] = -99;
+      netTex = new T.DataTexture(netVal, nets, 1, T.RGBAFormat, T.FloatType); netTex.needsUpdate = true;
+      const map = new T.TextureLoader().load('cells.webp?v=__CV__', poke); map.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+      mat = new T.ShaderMaterial({ vertexShader: VS, fragmentShader: FS, uniforms: { uNets: { value: netTex }, uNetN: { value: nets }, uTime: { value: 0 }, uApart: { value: 0 }, uMap: { value: map }, uCam: { value: new T.Vector3() }, uDim: { value: 1 } } });
+      const mesh = new T.Mesh(g, mat); mesh.frustumCulled = false; scene.add(mesh);
+    }
+    // the message, waiting in line at the DATA pin: a 1 stands taller than a 0
+    function loadTrain(bits, colors) {
+      if (!ready) return;
+      if (train) { scene.remove(train); train.dispose && train.dispose(); }
+      trainMat = trainMat || new T.MeshBasicMaterial();
+      train = new T.InstancedMesh(new T.BoxGeometry(1, 1, 1), trainMat, bits.length); train.frustumCulled = false;
+      train.userData = { bits, colors: colors.map(lin) }; scene.add(train); trainAt = trainTo = 0; placeTrain(); poke();
+    }
+    const M = () => (placeTrain.m = placeTrain.m || new T.Matrix4());
+    function placeTrain() {
+      if (!train) return; const { bits, colors } = train.userData, m = M(), [px, pz] = Stage.pin, c = new T.Color(), ground = lin('#0b0d10');
+      bits.forEach((b, i) => {
+        const k = i - trainAt, gone = k < -.999, h = (b ? .5 : .16) * (gone ? 0 : k < 0 ? 1 + k : 1), x = px + Math.max(0, k) * .17, y = .18 + (k < 0 ? .3 * k : 0);
+        m.makeScale(gone ? 0 : .11, h || .0001, gone ? 0 : .11); m.setPosition(x, y + h / 2, pz - .55 + (k < 0 ? -k * .5 : 0)); train.setMatrixAt(i, m);
+        c.copy(colors[i]).lerp(ground, Math.min(1, Math.max(0, (k - 14) / 34))); train.setColorAt(i, c);
+      });
+      train.instanceMatrix.needsUpdate = true; train.instanceColor.needsUpdate = true;
+    }
+
+    function size() { const r = box.getBoundingClientRect(); if (!r.width) return; renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); renderer.setSize(r.width, r.height, false); camera.aspect = r.width / r.height; camera.updateProjectionMatrix(); poke(); }
+    function place() {
+      const fit = Math.max(1, 1.42 / camera.aspect), R = 21.5 * view.r * fit, up = apart * 2.1;
+      camera.position.set(view.x + R * Math.sin(view.ph) * Math.sin(view.th), up + R * Math.cos(view.ph), view.z + R * Math.sin(view.ph) * Math.cos(view.th));
+      camera.lookAt(view.x, up * .9, view.z); mat.uniforms.uCam.value.copy(camera.position);
+    }
+    let last = 0;
+    function frame(t) {
+      raf = 0; const dt = Math.min(.05, (t - last) / 1000 || .016); last = t; const k = reduce ? 1 : 1 - Math.exp(-dt * 4.2); let moving = false;
+      for (const q in view) { const d = to[q] - view[q]; if (Math.abs(d) > 4e-4) { view[q] += d * k; moving = true; } else view[q] = to[q]; }
+      { const d = apartTo - apart; if (Math.abs(d) > 1e-3) { apart += d * k; moving = true; } else apart = apartTo; }
+      { const d = trainTo - trainAt; if (Math.abs(d) > 1e-3) { trainAt += d * (reduce ? 1 : 1 - Math.exp(-dt * 16)); moving = true; placeTrain(); } else if (d) { trainAt = trainTo; placeTrain(); } }
+      mat.uniforms.uTime.value = now(); mat.uniforms.uApart.value = apart; place(); renderer.render(scene, camera); drawTags(); dirty = false;
+      if (visible && (moving || now() < busyUntil)) queue();
+    }
+    const queue = () => { if (!raf && ready && visible) raf = requestAnimationFrame(frame); };
+    function poke() { dirty = true; queue(); }
+
+    const pv = { v: null };
+    function drawTags() { const w = box.clientWidth, h = box.clientHeight; pv.v = pv.v || new T.Vector3();
+      tags.forEach(t => { pv.v.set(...t.at); pv.v.y += t.layer ? apart * t.layer * .95 : 0; pv.v.project(camera); const wide = t.el.firstChild.offsetWidth, x = t.el.classList.contains('side') ? Math.min((pv.v.x + 1) / 2 * w, w - wide - 18) : (pv.v.x + 1) / 2 * w, y = (1 - pv.v.y) / 2 * h, on = t.show(apart) && x > 8 && x < w - 8 && y > 8 && y < h - 8;
+        t.el.classList.toggle('on', on); t.el.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`; }); }
+
+    return {
+      pin: [5.796, -5.575], view: to, home, get ready() { return ready; }, get apart() { return apartTo; },
+      // turn the layout file into boxes; x, z are centers. Widths of the thin wires and all heights are drawn larger than life.
+      rows(d, role) {
+        const out = [[0, 0, W, D, -.42, 0, 0, 0, '#2b3f58', NONE, 0]], X = x => x / 1000 - W / 2, Z = y => D / 2 - y / 1000;
+        const M = [null, [.17, .23, '#5b8def'], [.34, .4, '#d879c9'], [.52, .61, '#3fb99a'], [.76, .86, '#e09a4a']], CELL = .07;
+        d.gates.forEach(g => { const r = role(g); out.push([X(g[1] + g[3] / 2), Z(g[2] + 136), g[3] / 1000 - .012, .262, 0, CELL, 0, 0, r[0], r[2] ? NONE : g[4], r[1]]); });
+        d.wires.forEach(([l, n, x0, y0, x1, y1, w]) => { const k = M[l], t = n < 0 ? w / 1000 : Math.max(.022, w / 1000); out.push([X((x0 + x1) / 2), Z((y0 + y1) / 2), (x1 - x0) / 1000 + t, (y1 - y0) / 1000 + t, k[0], k[1], l, l, n < 0 ? '#4a5361' : k[2], n, 3]); });
+        d.vias.forEach(([l, n, x, y]) => out.push([X(x), Z(y), .02, .02, l ? M[l][1] : CELL, M[l + 1][0], l, l + 1, '#7d8896', n, 3]));
+        return out;
+      },
+      at(p, y) { return [p[0] / 1000 - W / 2, y, D / 2 - p[1] / 1000]; },
+      init(three, rows, nets) { T = three; renderer = new T.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' }); renderer.outputEncoding = T.sRGBEncoding;
+        scene = new T.Scene(); camera = new T.PerspectiveCamera(30, 1, .1, 200); build(rows, nets); ready = true;
+        new ResizeObserver(size).observe(box); new IntersectionObserver(es => { visible = es[es.length - 1].isIntersecting; if (visible) poke(); }).observe(box); size(); },
+      set(values, switched) { if (!ready) return; const t = now(); for (let i = 0; i < values.length; i++) { if (switched[i]) { netVal[i * 4 + 2] = netVal[i * 4]; netVal[i * 4 + 1] = t; } netVal[i * 4] = values[i]; } netTex.needsUpdate = true; busyUntil = t + 1.6; poke(); },
+      clear(values) { if (!ready) return; for (let i = 0; i < netVal.length / 4; i++) { netVal[i * 4] = netVal[i * 4 + 2] = values ? values[i] : 0; netVal[i * 4 + 1] = -99; } netTex.needsUpdate = true; poke(); },
+      loadTrain, feed(n) { trainTo = n; poke(); }, look(v) { Object.assign(to, v); poke(); }, pull(a) { apartTo = a; poke(); }, tag(t) { tags.push(t); poke(); }, poke,
+    };
+  })();
+
+  // ---------- the checker itself ----------
+  // block.json holds the finished netlist: every gate, what it is and which wires it joins. Chip runs those gates, clock by
+  // clock, the way the pins would be driven, so what lights up is what would switch. (tools/make_block.py makes the file.)
+  const Chip = (() => {
+    const inv = v => v ^ 1, G = {
+      inv: p => inv(p.A), buf: p => p.A, clkbuf: p => p.A, clkdlybuf4s25: p => p.A, dlygate4sd3: p => p.A,
+      and2: p => p.A & p.B, and3: p => p.A & p.B & p.C, and4: p => p.A & p.B & p.C & p.D, and2b: p => inv(p.A_N) & p.B, and3b: p => inv(p.A_N) & p.B & p.C,
+      nand2: p => inv(p.A & p.B), nand3: p => inv(p.A & p.B & p.C), or2: p => p.A | p.B, or3: p => p.A | p.B | p.C, or4: p => p.A | p.B | p.C | p.D, or3b: p => p.A | p.B | inv(p.C_N),
+      nor2: p => inv(p.A | p.B), nor3: p => inv(p.A | p.B | p.C), nor3b: p => inv(p.A | p.B | inv(p.C_N)), xnor2: p => inv(p.A ^ p.B),
+      a21o: p => (p.A1 & p.A2) | p.B1, a21oi: p => inv((p.A1 & p.A2) | p.B1), a22o: p => (p.A1 & p.A2) | (p.B1 & p.B2), a31o: p => (p.A1 & p.A2 & p.A3) | p.B1, a41o: p => (p.A1 & p.A2 & p.A3 & p.A4) | p.B1,
+      a211o: p => (p.A1 & p.A2) | p.B1 | p.C1, a211oi: p => inv((p.A1 & p.A2) | p.B1 | p.C1), a221o: p => (p.A1 & p.A2) | (p.B1 & p.B2) | p.C1,
+      o21a: p => (p.A1 | p.A2) & p.B1, o21ai: p => inv((p.A1 | p.A2) & p.B1), o21ba: p => (p.A1 | p.A2) & inv(p.B1_N), o22a: p => (p.A1 | p.A2) & (p.B1 | p.B2), o32a: p => (p.A1 | p.A2 | p.A3) & (p.B1 | p.B2),
+      o211a: p => (p.A1 | p.A2) & p.B1 & p.C1, o2111a: p => (p.A1 | p.A2) & p.B1 & p.C1 & p.D1,
+    };
+    let d, val, sw, order, flops, id;
+    function setup(data) {
+      d = data; val = new Uint8Array(d.nets); sw = new Uint8Array(d.nets); id = {}; Object.entries(d.names).forEach(([i, n]) => { id[n] = +i; });
+      const made = new Set(), todo = []; flops = []; order = [];
+      d.gates.forEach(([k, , , , out, pins]) => { const kind = d.kinds[k]; if (kind === 'dfxtp') flops.push([out, pins.D, 0]); else if (kind !== 'conb') todo.push([G[kind], out, Object.entries(pins), {}]); });
+      const driven = new Set(todo.map(t => t[1]));  // put every gate after the gates that feed it
+      while (todo.length) { const k = todo.findIndex(t => t[2].every(([, n]) => !driven.has(n) || made.has(n))); if (k < 0) throw new Error('loop in the netlist'); const [t] = todo.splice(k, 1); made.add(t[1]); order.push(t); }
+      // power on: hold reset for a few clocks
+      put('rst_n', 0); for (let i = 0; i < 4; i++) clock(); put('rst_n', 1); put('ui_in[5]', 0); clock(); sw.fill(0);
+    }
+    const drive = (n, v) => { if (val[n] !== v) { val[n] = v; sw[n] = 1; } }, put = (n, v) => drive(id[n], v);
+    function settle() { for (const [f, out, pins, p] of order) { for (const [a, n] of pins) p[a] = val[n]; drive(out, f(p) & 1); } }
+    function clock() { settle(); flops.forEach(f => { f[2] = val[f[1]]; }); flops.forEach(f => drive(f[0], f[2])); settle(); }
+    const word = (n, w) => { let v = 0; for (let i = w - 1; i >= 0; i--) v = v * 2 + val[id[n + '[' + i + ']']]; return v; };
+    const read = () => ({ rem: word('rem', 24), head: word('head', 32), count: word('count', 7), done: !!val[id.done], ok: !!val[id['uo_out[1]']], bad: !!val[id['uo_out[2]']] });
+    return {
+      setup, get data() { return d; }, get values() { return val; }, get switched() { return sw; }, net: n => id[n],
+      start() { sw.fill(0); put('ui_in[1]', 0); put('ui_in[2]', 1); for (let i = 0; i < 4; i++) clock(); put('ui_in[2]', 0); for (let i = 0; i < 4; i++) clock(); return read(); },
+      bit(b) { sw.fill(0); put('ui_in[0]', b); put('ui_in[1]', 1); for (let i = 0; i < 4; i++) clock(); put('ui_in[1]', 0); for (let i = 0; i < 4; i++) clock(); return read(); },
+    };
+  })();
+
+  let msg = MSGS[0], bits = [], flipped = new Set(), at = 0, st = null, playing = 0, colors = [];
   $('reg').innerHTML = '<i></i>'.repeat(24);
   const regCells = [...$('reg').children];
-  const setPins = s => document.querySelectorAll('.pin').forEach(p => p.classList.toggle('on', !!s[p.dataset.p]));
-  const setReg = r => regCells.forEach((c, i) => c.classList.toggle('one', (r >> (23 - i)) & 1));
-
-  // ---------- message ----------
   $('msgs').innerHTML = MSGS.map(m => `<button type="button" data-m="${m.id}" aria-pressed="${m === msg}">${m.label}</button>`).join('');
   $('msgs').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; msg = MSGS.find(m => m.id === b.dataset.m);
     $('msgs').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); load(); });
 
+  const say = h => { $('say').innerHTML = h; };
+  const stop = () => { playing++; $('run').textContent = at && at < bits.length ? 'Continue' : 'Run'; $('say').setAttribute('aria-live', 'polite'); };
   function load() {
-    run++; flipped.clear();
-    bits = [...BigInt('0x' + msg.hex).toString(2).padStart(msg.hex.length * 4, '0')].map(Number);
-    const fields = bits.length === 112 ? FIELDS_LONG : FIELDS_SHORT;
-    const color = []; fields.forEach(([, n, c]) => { for (let i = 0; i < n; i++) color.push(c); });
-    $('bits').innerHTML = bits.map((b, i) => `<button type="button" class="bit" style="--f:${color[i]}" data-i="${i}" aria-label="${b}, bit ${i + 1}">${b}</button>`).join('');
-    $('fields').innerHTML = fields.map(([n, k, c]) => `<span style="--f:${c}"><i></i>${n} · ${k}</span>`).join('');
-    draw(); idle(`<strong>${msg.label}</strong>: a real ${msg.what} message, ${bits.length} bits. Press Run.`);
+    flipped.clear(); bits = [...BigInt('0x' + msg.hex).toString(2).padStart(msg.hex.length * 4, '0')].map(Number);
+    const fields = bits.length === 112 ? FIELDS_LONG : FIELDS_SHORT; colors = []; const css = [];
+    fields.forEach(([, n, c, x]) => { for (let i = 0; i < n; i++) { css.push(c); colors.push(x); } });
+    $('bits').innerHTML = bits.map((b, i) => `<button type="button" class="bit" style="--f:${css[i]}" data-i="${i}" aria-label="Bit ${i + 1}">${b}</button>`).join('');
+    $('fields').innerHTML = fields.map(([n, k, c]) => `<span style="--f:${c}"><i></i>${n}, ${k}</span>`).join('');
+    rewind(`A real ${msg.what} message from a plane, ${bits.length} bits long. Press Run to send it in.`);
   }
-  function draw() { [...$('bits').children].forEach((el, i) => { el.textContent = bits[i]; el.classList.toggle('one', bits[i] === 1); el.classList.toggle('flip', flipped.has(i)); el.classList.remove('cur'); }); }
-  function idle(text) { setReg(0); setPins({}); $('r-n').textContent = '0'; $('r-icao').textContent = '------'; $('r-syn').textContent = '000000'; $('say').innerHTML = text; }
-
-  function flip(i) { run++; bits[i] ^= 1; flipped.has(i) ? flipped.delete(i) : flipped.add(i); draw();
-    idle(flipped.size ? `Flipped bit ${i + 1}. ${flipped.size > 1 ? flipped.size + ' bits differ from the real message.' : ''} Press Run.` : 'Back to the real message. Press Run.'); }
+  function rewind(text) {
+    at = 0; st = Chip.start(); stop(); Stage.loadTrain(bits, colors.map((c, i) => flipped.has(i) ? '#ff6b5e' : c)); Stage.clear(Chip.values); show(); if (text) say(text);
+  }
+  function show() {
+    [...$('bits').children].forEach((el, i) => { el.textContent = bits[i]; el.setAttribute('aria-label', `Bit ${i + 1}, ${bits[i]}`); el.classList.toggle('one', bits[i] === 1); el.classList.toggle('flip', flipped.has(i)); el.classList.toggle('cur', i === at - 1 && at < bits.length); el.classList.toggle('past', i < at - 1); });
+    regCells.forEach((c, i) => c.classList.toggle('one', (st.rem >> (23 - i)) & 1));
+    $('r-n').textContent = at; $('r-icao').textContent = at >= 32 ? hex6(st.head & 0xFFFFFF) : '------';
+    const v = $('r-v'), ok = st.ok; v.textContent = st.done ? (ok ? 'OK' : 'BAD') : '...'; v.className = st.done ? (ok ? 'good' : 'bad') : '';
+  }
+  function flip(i) { bits[i] ^= 1; flipped.has(i) ? flipped.delete(i) : flipped.add(i);
+    rewind(flipped.size ? `<strong>Bit ${i + 1} is damaged.</strong> ${flipped.size > 1 ? flipped.size + ' bits now differ from the real message.' : ''} Press Run to see if the block notices.` : 'Back to the real message. Press Run.'); }
   $('bits').addEventListener('click', e => { const b = e.target.closest('.bit'); if (b) flip(+b.dataset.i); });
   $('flip').addEventListener('click', () => flip(1 + Math.floor(Math.random() * (bits.length - 1))));
-  $('reset').addEventListener('click', load);
 
   // ---------- run: the same steps as the Verilog ----------
   const tick = ms => new Promise(r => setTimeout(r, ms));
-  $('run').addEventListener('click', async () => {
-    const id = ++run, cells = [...$('bits').children], n = bits.length, long = bits[0] === 1, last = long ? 111 : 55;
-    let rem = 0, head = 0, done = false;
-    draw(); $('say').innerHTML = 'Checking…';
-    for (let i = 0; i < n && !done; i++) {
-      const b = bits[i], fb = ((rem >> 23) & 1) ^ b;
-      rem = ((rem << 1) & 0xFFFFFF) ^ (fb ? POLY : 0);
-      if (i < 32) head = (head * 2 + b) >>> 0;
-      if (i === last) done = true;
-      if (!reduce) {
-        cells.forEach(c => c.classList.remove('cur')); cells[i].classList.add('cur');
-        setReg(rem); setPins({ BUSY: !done, LONG: long });
-        $('r-n').textContent = i + 1;
-        if (i >= 31) $('r-icao').textContent = hex6(head & 0xFFFFFF);
-        await tick(n === 112 ? 22 : 40); if (id !== run) return;
-      }
-    }
-    cells.forEach(c => c.classList.remove('cur'));
-    const ok = rem === 0;
-    setReg(rem); setPins({ DONE: 1, OK: ok, BAD: !ok, LONG: long });
-    $('r-n').textContent = n; $('r-icao').textContent = hex6(head & 0xFFFFFF); $('r-syn').textContent = hex6(rem);
-    $('say').innerHTML = ok ? `<strong>OK.</strong> Remainder zero: the message arrived intact.`
-      : `<strong>BAD.</strong> The check code doesn't match, so the chip would drop this message.` + (flipped.size === 1 ? ' The syndrome points at the flipped bit.' : '');
-  });
-  load();
+  function one() { st = Chip.bit(bits[at++]); Stage.set(Chip.values, Chip.switched); Stage.feed(at); show(); }
+  function narrate() {
+    const n = bits.length;
+    if (st.done) { $('say').setAttribute('aria-live', 'polite'); const ok = st.ok; say(ok ? '<strong>All 24 are dark, so nothing was left over.</strong> The message arrived intact, and the OK pin goes high.'
+      : `<strong>Some are still lit.</strong> The check code doesn't match, so the BAD pin goes high and the message is dropped.${flipped.size === 1 ? ' The pattern left behind points at the damaged bit.' : ''}`); }
+    else if (at === 1) say(`<strong>The first bit is a ${bits[0]},</strong> so this is a ${bits[0] ? 'long message: 112 bits' : 'short message: 56 bits'}.`);
+    else if (at === 3) say('<strong>Bits enter one at a time.</strong> Amber cells hold the remainder. It changes with every bit.');
+    else if (at === 14) say('<strong>Green cells keep the first 32 bits.</strong> The plane\'s address is in there.');
+    else if (at === 33 && n === 112) say(`<strong>Address stored: ${hex6(st.head & 0xFFFFFF)}.</strong> The rest of the message only goes through the remainder.`);
+    else if (at === n - 23) say('<strong>Now the check code arrives.</strong> If nothing was damaged, it switches the amber cells off one by one.');
+  }
+  async function play() {
+    if (at >= bits.length) rewind(); const id = ++playing, n = bits.length; $('run').textContent = 'Pause'; $('say').setAttribute('aria-live', 'off');
+    if (reduce) { while (at < n) one(); narrate(); stop(); return; }
+    while (at < n) { one(); narrate(); if (at >= n) break;
+      await tick(at < 3 ? 900 : at < 14 ? 190 : at < n - 24 ? 62 : at === n - 24 ? 500 : 170); if (id !== playing) return; }
+    stop();
+  }
+  const playingNow = () => $('run').textContent === 'Pause';
+  $('run').addEventListener('click', () => playingNow() ? stop() : play());
+  $('step').addEventListener('click', () => { if (at >= bits.length) rewind(); one(); stop(); narrate(); });
+
+  // ---------- looking around ----------
+  const VIEWS = [['Whole block', { ...Stage.home }, 0], ['Close up', { th: -.3, ph: .74, r: .4, x: -.6, z: -2.4 }, 0], ['Layers apart', { th: -.62, ph: 1.08, r: 1.32, x: .3, z: .5 }, 1]];
+  $('views').innerHTML = VIEWS.map((v, i) => `<button type="button" aria-pressed="${!i}">${v[0]}</button>`).join('');
+  $('views').addEventListener('click', e => { const i = [...$('views').children].indexOf(e.target.closest('button')); if (i < 0) return;
+    [...$('views').children].forEach((b, j) => b.setAttribute('aria-pressed', i === j)); Stage.look(VIEWS[i][1]); Stage.pull(VIEWS[i][2]); });
+  { let p = null; const el = $('stage'), v = Stage.view;  // drag to turn it; a finger moving up or down still scrolls the page
+    el.addEventListener('pointerdown', e => { if (e.target.closest('.viewbar')) return; p = [e.clientX, e.clientY]; el.setPointerCapture(e.pointerId); });
+    el.addEventListener('pointermove', e => { if (!p || !Stage.ready) return; Stage.look({ th: v.th - (e.clientX - p[0]) * .006, ph: Math.min(1.35, Math.max(.12, v.ph - (e.pointerType === 'mouse' ? (e.clientY - p[1]) * .005 : 0))) }); p = [e.clientX, e.clientY]; });
+    ['pointerup', 'pointercancel'].forEach(t => el.addEventListener(t, () => { p = null; })); }
+  // the netlist drives everything here, so nothing runs until it has arrived
+  const ready = fetch('block.json?v=__BV__').then(r => r.json()).then(d => { Chip.setup(d); load(); return d; });
+  ready.catch(() => say('The block could not be loaded. Reload the page to try again.'));
+
+  // what each cell is for, from the name of the wire it drives: [color, kind (1 logic, 2 memory), stays dark]
+  function role(g) {
+    const kind = Chip.data.kinds[g[0]], n = Chip.data.names[g[4]] || '';
+    if (kind !== 'dfxtp') return /buf|dly|conb/.test(kind) ? ['#33506f', 1, kind === 'conb'] : ['#3d74b8', 1];
+    return [/^rem/.test(n) ? '#f5b041' : /^head/.test(n) ? '#4fd1c5' : /^count/.test(n) ? '#b69cff' : '#c6ced8', 2];
+  }
+  function labels(d) {
+    const tag = (html, at, layer, show, side) => { const el = document.createElement('div'); el.className = 'tag3' + (side ? ' side' : ''); el.setAttribute('aria-hidden', 'true'); el.innerHTML = '<span>' + html + '</span>'; $('stage').append(el); Stage.tag({ el, at, layer, show }); };
+    tag('Bits enter here', Stage.at(d.pins['ui_in[0]'], .75), 0, a => a < .2 && !(st && st.done));
+    tag('OK pin', Stage.at(d.pins['uo_out[1]'], .3), 0, a => a < .2 && st && st.ok);
+    tag('BAD pin', Stage.at(d.pins['uo_out[2]'], .3), 0, a => a < .2 && st && st.bad);
+    ['Cells <small>transistors</small>', 'Metal 1', 'Metal 2', 'Metal 3', 'Metal 4 <small>power and pins</small>'].forEach((t, i) => tag(t, [8.05, .1 + .19 * i, 5.57], i, a => a > .6, true));
+  }
+
+  // three.js is only fetched when the block is near the screen; without it (or WebGL) the flat drawing stays and the controls still work
+  const box = $('stage'), script = src => new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = no; document.head.append(s); });
+  const near = new IntersectionObserver(async es => { if (!es.some(e => e.isIntersecting)) return; near.disconnect();
+    try { const [d] = await Promise.all([ready, window.THREE || script('https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js')]);
+      Stage.init(THREE, Stage.rows(d, role), d.nets); labels(d); box.classList.add('live'); Stage.loadTrain(bits, colors); Stage.clear(Chip.values); Stage.feed(at); } catch (e) { console.warn('3D view unavailable', e); $('views').parentNode.hidden = true; }
+  }, { rootMargin: '400px' });
+  near.observe(box);
+  // the first time the block is properly in view it runs once by itself
+  const first = new IntersectionObserver(es => { if (!es.some(e => e.isIntersecting)) return; first.disconnect(); if (!reduce) setTimeout(() => { ready.then(() => { if (!at && !flipped.size && !playingNow()) play(); }); }, 1200); }, { threshold: .55 });
+  first.observe(box);
 
   // ---------- magnifier ----------
   const fig = $('layout'), lens = fig.querySelector('.lens'), Z = 3.2;
