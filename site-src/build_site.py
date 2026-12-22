@@ -29,13 +29,13 @@ DOCS = SRC.parent / "docs"
 
 HEAD = ('<!doctype html>\n<html lang="en">\n<meta charset="utf-8">\n'
         '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">\n'
-        '<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">\n'
+        '<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">\n<link rel="apple-touch-icon" href="../assets/touch-icon.png">\n'
         + '<link rel="stylesheet" href="../assets/site.css?v=__V_site.css__">\n'
         + ''.join(f'<script src="../assets/{n}.js?v=__V_{n}__" defer></script>\n' for n in ("analytics", "sitenav", "motion"))
         + '<style>@view-transition{navigation:auto}::view-transition-old(root),::view-transition-new(root){animation-duration:.32s}</style>\n'
         + ''.join(f'<meta {k}="{n}" content="{v}">\n' for k, n, v in [
             ("property", "og:image:width", "1200"), ("property", "og:image:height", "630"),
-            ("property", "og:site_name", "Fuel Horizon"), ("name", "twitter:card", "summary_large_image")]))
+            ("property", "og:site_name", "Fuel Horizon"), ("property", "og:type", "website"), ("name", "theme-color", "#0b0d10"), ("name", "twitter:card", "summary_large_image")]))
 LINKS = {  # the published artifact links become relative links inside the site
     "https://claude.ai/artifact/BPyUVxays1xfAfQw4hxFaD": "../globe/",
     "https://claude.ai/artifact/QikibNNyAbzssymtuLyMsT": "../model/",
@@ -59,21 +59,31 @@ def rep(s, a, b):
 
 
 SITE = "https://hzn1.com/"
-DESCRIPTIONS = {  # what search engines and link previews show for each page
-    "globe": "Every flight in the air on a 3D globe, at the latest snapshot, with an estimate of the fuel each plane has left, "
-             "its electric twin, airport boards and a 24-hour replay.",
-    "chip": "Explore HZN-1 in 3D: a design concept for a chip that decodes aircraft broadcasts, with its layers, its "
-            "floorplan and one real message followed through it step by step.",
-    "model": "How accurate Fuel Horizon's fuel estimates are: a per-aircraft model checked against 126 published "
-             "fuel-burn figures, within about 5% on figures it never saw.",
-    "silicon": "One block of HZN-1 built as a real SkyWater SKY130 chip layout: a Mode S CRC-24 checker tested on "
-               "real ADS-B messages, which you can run in your browser.",
-    "drivers": "An idea for ride-hail drivers: estimate fuel left from trips, predict the next fill-up and steer it "
-               "to a partner station that pays for the visit. Watch a simulated shift and the economics.",
-    "stats": "How much jet fuel the airliners in the sky were burning at the latest snapshot, which airlines and "
-             "aircraft burn it, and what SAF, batteries, hybrids or hydrogen could save.",
-    "about": "What Fuel Horizon is: a globe of every airliner with an estimate of the fuel it has left, which parts "
-             "run today, which part is built as a real chip layout, which are concepts, and who made it.",
+DESCRIPTIONS = {  # what search engines and link previews show for each page (search results cut them at about 155 characters)
+    "globe": "See every flight in the air on a 3D globe, with an estimate of the fuel each plane has left. Search a flight, "
+             "city or airport, or replay the last day.",
+    "chip": "Explore HZN-1 in 3D: a design concept for a chip that decodes aircraft broadcasts. Pull its layers apart and "
+            "follow one real message through it.",
+    "model": "How close Fuel Horizon's estimates are: a fuel model for each aircraft type, checked against 126 published "
+             "figures and about 5% off on ones it never saw.",
+    "silicon": "One block of the HZN-1 chip, built as a real SkyWater SKY130 layout: it checks aircraft messages for "
+               "damage, and you can run it in your browser.",
+    "drivers": "An idea for ride-hail drivers: estimate fuel from the miles driven, predict the next fill-up and suggest "
+               "a partner station. Watch a simulated shift.",
+    "stats": "How much jet fuel airliners were burning at the latest snapshot, which airlines and aircraft burn it, and "
+             "what cleaner fuels or batteries could save.",
+    "about": "What Fuel Horizon is and who made it: a globe of every airliner with the fuel it has left, and HZN-1, a "
+             "chip concept with one block built as a real layout.",
+}
+# each page's link-preview picture (tools/make_og.mjs draws them) and what it shows, for people who can't see it
+PREVIEWS = {
+    "globe": ("og-globe.jpg", "Planes over Europe on the Fuel Horizon globe, coloured by the fuel they have left."),
+    "stats": ("og-stats.jpg", "The globe with glowing arcs along the routes burning the most jet fuel."),
+    "model": ("og-model.jpg", "A chart of predicted against published fuel burn, with the dots close to the line."),
+    "chip": ("og-chip.jpg", "The HZN-1 chip concept in 3D, with its layers pulled apart."),
+    "silicon": ("og-silicon.jpg", "Part of a real chip layout: rows of logic cells in coloured metal layers."),
+    "drivers": ("og-drivers.jpg", "Drawings of a car, a phone, a fuel pump and a coin, joined by arrows."),
+    "about": ("og-about.jpg", "Drawings of a plane, radio receivers, a laptop and a globe, joined by arrows."),
 }
 
 
@@ -276,7 +286,7 @@ def stamp_landing():
     for n in SHARED + ("glossary", "tour"):
         s = re.sub(rf'src="assets/{n}\.js(\?v=[0-9a-f]+)?"', f'src="assets/{n}.js?v={version(DOCS / "assets" / f"{n}.js")}"', s)
     s = re.sub(r'href="assets/site\.css(\?v=[0-9a-f]+)?"', 'href="assets/site.css?v=' + version(DOCS / "assets" / "site.css") + '"', s)
-    s = re.sub(r'assets/(milkyway|moon)\.webp(\?v=[0-9a-f]+)?', lambda m: f'assets/{m.group(1)}.webp?v=' + version(DOCS / "assets" / f"{m.group(1)}.webp"), s)
+    s = re.sub(r'assets/(milkyway|milkyway-small|moon)\.webp(\?v=[0-9a-f]+)?', lambda m: f'assets/{m.group(1)}.webp?v=' + version(DOCS / "assets" / f"{m.group(1)}.webp"), s)
     s = re.sub(r'globe/lines\.bin(\?v=[0-9a-f]+)?', 'globe/lines.bin?v=' + version(DOCS / "globe" / "lines.bin"), s)
     s = re.sub(r'assets/stars\.bin(\?v=[0-9a-f]+)?', 'assets/stars.bin?v=' + version(DOCS / "assets" / "stars.bin"), s)
     s = re.sub(r'(<meta property="og:image" content="[^"]*/assets/og\.jpg)(\?v=[0-9a-f]+)?"', lambda m: m.group(1) + "?v=" + version(DOCS / "assets" / "og.jpg") + '"', s)
@@ -319,9 +329,9 @@ def write(name, html):
     out = DOCS / name / "index.html"
     out.parent.mkdir(parents=True, exist_ok=True)
     d = DESCRIPTIONS[name].replace('"', "&quot;")
-    img = {"globe": "og-globe.jpg", "stats": "og-stats.jpg", "model": "og-model.jpg", "chip": "og-chip.jpg", "silicon": "og-silicon.jpg", "drivers": "og-drivers.jpg"}.get(name, "og.jpg")  # share image for this page
-    img += "?v=" + version(DOCS / "assets" / img.split("?")[0])  # so link previews pick up a changed image
-    page = (f'<meta property="og:image" content="{SITE}assets/{img}">\n'
+    img, alt = PREVIEWS[name]  # share image for this page
+    img += "?v=" + version(DOCS / "assets" / img)  # so link previews pick up a changed image
+    page = (f'<meta property="og:image" content="{SITE}assets/{img}">\n<meta property="og:image:alt" content="{alt}">\n'
             f'<meta name="description" content="{d}">\n<meta property="og:description" content="{d}">\n'
             f'<link rel="canonical" href="{SITE}{name}/">\n<meta property="og:url" content="{SITE}{name}/">\n')
     t = re.search(r"<title>(.*?)</title>", html)
@@ -406,10 +416,19 @@ def globe_points(d):
 
 def write_globe_data(d):
     """Split a snapshot into static.js (outlines and place names, which never change) and data.js (the flights),
-    so the hourly refresh only changes the smaller file."""
+    so the hourly refresh only changes the smaller files."""
     static = {k: d.pop(k) for k in ("areas", "places") if k in d}
     if static:
         (DOCS / "globe" / "static.js").write_text("window.FH_STATIC=" + json.dumps(static, separators=(",", ":"), ensure_ascii=False).replace("</", "<\\/") + ";\n")
+    write_flights(d)
+
+
+def write_flights(d):
+    """The flights in two files: data.js has what the globe needs to draw them, and more.json the aircraft details and
+    flown paths, which the page fetches after the globe is up. Both carry the snapshot's time, so they can be matched."""
+    more = {"t": d["t"], **{k: d.pop(k) for k in ("trails", "info") if k in d}}
+    if len(more) > 1:
+        (DOCS / "globe" / "more.json").write_text(json.dumps(more, separators=(",", ":"), ensure_ascii=False))
     (DOCS / "globe" / "data.js").write_text("window.FH_DATA=" + json.dumps(d, separators=(",", ":"), ensure_ascii=False).replace("</", "<\\/") + ";\n")
 
 
@@ -465,6 +484,8 @@ const FH_OPEN=(function(){const tz=-new Date().getTimezoneOffset()/4;let lon=0,b
   const o=FH_OPEN,D=o.tall?4.52:3.2,size=1.2*innerHeight*Math.tan(Math.asin(1/o.d))/Math.tan(Math.asin(1/D));  // drawn 1.2x wider than its view
   const img=new Image();img.id='still';img.alt='';img.decoding='async';img.fetchPriority='high';
   img.width=img.height=Math.round(size);img.onerror=()=>img.remove();
+  // then the globe's first imagery, while the flights and three.js are still downloading
+  img.addEventListener('load',()=>['earth-west-1k.webp','earth-east-1k.webp'].forEach(f=>{new Image().src=f;}));
   img.src='still/'+(o.tall?'tall':'wide')+(o.lon<0?'w':'e')+Math.abs(o.lon)+'.webp?v=__STILL_V__';
   document.getElementById('globe').after(img);document.getElementById('loading').classList.add('imagery');
   let gl=null;try{gl=document.createElement('canvas').getContext('webgl');}catch(e){}
@@ -491,7 +512,10 @@ def build(data_json=None):
         d = json.loads(Path(data_json).read_text())
         globe_points(d)
         write_globe_data(d)
-        print("refreshed docs/globe/data.js and docs/assets/globe-points.json")
+        print("refreshed docs/globe/data.js, more.json and docs/assets/globe-points.json")
+    s = (DOCS / "globe" / "data.js").read_text()
+    if '"trails":' in s:  # a snapshot from before more.json: split it now
+        write_flights(json.loads(s[s.index("=") + 1:s.rindex("}") + 1]))
     # globe: data and imagery are separate files the browser can cache; phones get half-size imagery,
     # larger screens load it first and then swap in the full-resolution version
     g = (SRC / "globe.html").read_text()
@@ -499,7 +523,7 @@ def build(data_json=None):
             LOADING.replace("__STILL_V__", version(DOCS / "globe" / "data.js"))
             + f'<script src="data.js?v={version(DOCS / "globe" / "data.js")}"></script>')
     g = rep(g, '<script>const EARTH_WEST="data:image/jpeg;base64,__EARTH0__";</script>',
-            f'<script>const STATIC_JS="static.js?v={version(DOCS / "globe" / "static.js")}",LINES_BIN="lines.bin?v={version(DOCS / "globe" / "lines.bin")}";'
+            f'<script>const STATIC_JS="static.js?v={version(DOCS / "globe" / "static.js")}",LINES_BIN="lines.bin?v={version(DOCS / "globe" / "lines.bin")}",MORE_JSON="more.json?v={version(DOCS / "globe" / "more.json")}";'
             'const EARTH_FIRST=["earth-west-1k.webp","earth-east-1k.webp"],EARTH_WEST="earth-west-small.webp",EARTH_EAST="earth-east-small.webp";'
             'const EARTH_HI=Math.min(screen.width,screen.height)<820||(navigator.connection&&navigator.connection.saveData)?null:["earth-west.webp","earth-east.webp"];</script>')
     g = rep(g, '<script>const EARTH_EAST="data:image/jpeg;base64,__EARTH1__";</script>\n', '')
@@ -510,13 +534,13 @@ def build(data_json=None):
             # and, on larger screens, the full-resolution imagery
             "function buildEarth(){\n  setLoading(STILL?'Loading the 3D globe…':'Loading satellite imagery…');\n"
             "  loadEarth(EARTH_FIRST,()=>{hideLoading();earthShown=true;if(coverWanted)uncover();\n"
-            "    loadLights(()=>loadEarth(FH_LITE?[]:[EARTH_WEST,EARTH_EAST],()=>requestAnimationFrame(()=>requestAnimationFrame(()=>{uncover();loadStatic(()=>{loadSky();\n"
+            "    loadLights(()=>loadEarth(FH_LITE?[]:[EARTH_WEST,EARTH_EAST],()=>requestAnimationFrame(()=>requestAnimationFrame(()=>{uncover();loadMore();loadStatic(()=>{loadSky();\n"
             "      if(EARTH_HI)loadEarth(EARTH_HI,()=>{window.__stillReady=true;});else window.__stillReady=true;});}))));});\n}\n"
             "function loadEarth(srcs,done){let left=srcs.length;const finish=()=>{if(--left===0&&done)done();};if(!left)return done&&done();\n"
             "  srcs.forEach((src,i)=>{const img=new Image();img.onerror=finish;img.onload=()=>{")
     g = rep(g, "earthMats[i].uniforms.map.value=tex;earthMats[i].uniforms.hasMap.value=1;};img.src=src;});",
             "const old=earthMats[i].uniforms.map.value;earthMats[i].uniforms.map.value=tex;earthMats[i].uniforms.hasMap.value=1;if(old&&old.dispose)old.dispose();finish();};img.src=src;});")
-    for name, file in (("sky", "sky.js"), ("stars", "stars.bin"), ("milkyway", "milkyway.webp"), ("moon", "moon.webp")):
+    for name, file in (("sky", "sky.js"), ("stars", "stars.bin"), ("milkyway", "milkyway.webp"), ("milkyway-small", "milkyway-small.webp"), ("moon", "moon.webp")):
         g = rep(g, f"__V_{name}__", version(DOCS / "assets" / file))
     g = rep(g, "replay.json?v=__RV__", f"replay.json?v={version(DOCS / 'globe' / 'replay.json')}")
     write("globe", g)

@@ -3,8 +3,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="../assets/site.css?v=aae249219f">
-<link rel="stylesheet" href="../assets/pages.css?v=387d07dffe">
+<link rel="apple-touch-icon" href="../assets/touch-icon.png">
+<link rel="stylesheet" href="../assets/site.css?v=574ae0f363">
+<link rel="stylesheet" href="../assets/pages.css?v=0182dc042d">
 <script src="../assets/analytics.js?v=d8e57b82e5" defer></script>
 <script src="../assets/sitenav.js?v=43473671c5" defer></script>
 <script src="../assets/motion.js?v=fb35395351" defer></script>
@@ -12,18 +13,21 @@
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:site_name" content="Fuel Horizon">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#0b0d10">
 <meta name="twitter:card" content="summary_large_image">
 <script src="../assets/glossary.js?v=1ec3cdfa1b" defer></script>
-<meta property="og:image" content="https://hzn1.com/assets/og-silicon.jpg?v=dd821167bc">
-<meta name="description" content="One block of HZN-1 built as a real SkyWater SKY130 chip layout: a Mode S CRC-24 checker tested on real ADS-B messages, which you can run in your browser.">
-<meta property="og:description" content="One block of HZN-1 built as a real SkyWater SKY130 chip layout: a Mode S CRC-24 checker tested on real ADS-B messages, which you can run in your browser.">
+<meta property="og:image" content="https://hzn1.com/assets/og-silicon.jpg?v=94bcc4628e">
+<meta property="og:image:alt" content="Part of a real chip layout: rows of logic cells in coloured metal layers.">
+<meta name="description" content="One block of the HZN-1 chip, built as a real SkyWater SKY130 layout: it checks aircraft messages for damage, and you can run it in your browser.">
+<meta property="og:description" content="One block of the HZN-1 chip, built as a real SkyWater SKY130 layout: it checks aircraft messages for damage, and you can run it in your browser.">
 <link rel="canonical" href="https://hzn1.com/silicon/">
 <meta property="og:url" content="https://hzn1.com/silicon/">
 <meta property="og:title" content="One HZN-1 block as a real chip layout · Fuel Horizon">
 <title>One HZN-1 block as a real chip layout · Fuel Horizon</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@600&family=Figtree:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@600&family=Figtree:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;1,6..72,400&display=swap">
 <style>
 /* Night: what was built, the layout, the checker running in the browser, the tests. Paper: how it works and what comes next.
    The shared look (header, headline, figures, panels, buttons, sheets, footer) is in assets/pages.css. */
@@ -64,7 +68,7 @@
 @media (min-width:600px) and (max-width:980px){.say{min-height:3.1em}}
 @media (max-width:420px){.side .seg button{padding:7px 9px;font-size:14px}}
 @media (max-width:980px){.stack>.run{grid-template-columns:minmax(0,1fr)}.stage{min-height:0;height:min(92vw,520px);margin:0 calc(-1*clamp(20px,4vw,56px))}}
-.bits{display:grid;grid-template-columns:repeat(16,minmax(0,1fr));gap:3px}
+.bits{display:grid;grid-template-columns:repeat(auto-fill,minmax(21px,1fr));gap:3px}
 @media (min-width:600px) and (max-width:980px){.bits{grid-template-columns:repeat(28,minmax(0,1fr))}}
 .bit{all:unset;cursor:pointer;aspect-ratio:1/1.1;border-radius:3px;display:grid;place-items:center;font:500 12px/1 var(--f-mono);color:var(--muted);
   background:color-mix(in srgb,var(--f) 10%,var(--raise));border-bottom:2px solid color-mix(in srgb,var(--f) 70%,transparent);transition:background .12s,color .12s,transform .12s}
@@ -452,7 +456,7 @@ count <= count + <span class="n">7'd1</span>;
     at = 0; st = Chip.start(); stop(); Stage.loadTrain(bits, colors.map((c, i) => flipped.has(i) ? '#ff6b5e' : c)); Stage.clear(Chip.values); show(); if (text) say(text);
   }
   function show() {
-    [...$('bits').children].forEach((el, i) => { el.textContent = bits[i]; el.classList.toggle('one', bits[i] === 1); el.classList.toggle('flip', flipped.has(i)); el.classList.toggle('cur', i === at - 1 && at < bits.length); el.classList.toggle('past', i < at - 1); });
+    [...$('bits').children].forEach((el, i) => { el.textContent = bits[i]; el.setAttribute('aria-label', `Bit ${i + 1}, ${bits[i]}`); el.classList.toggle('one', bits[i] === 1); el.classList.toggle('flip', flipped.has(i)); el.classList.toggle('cur', i === at - 1 && at < bits.length); el.classList.toggle('past', i < at - 1); });
     regCells.forEach((c, i) => c.classList.toggle('one', (st.rem >> (23 - i)) & 1));
     $('r-n').textContent = at; $('r-icao').textContent = at >= 32 ? hex6(st.head & 0xFFFFFF) : '------';
     const v = $('r-v'), ok = st.ok; v.textContent = st.done ? (ok ? 'OK' : 'BAD') : '...'; v.className = st.done ? (ok ? 'good' : 'bad') : '';

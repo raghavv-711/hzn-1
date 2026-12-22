@@ -110,7 +110,7 @@ input[type=checkbox]{accent-color:var(--text);width:16px;height:16px}
 
 /* ---------- the paper sheet: explanations in dark ink on warm paper ---------- */
 .paper{
-  --text:var(--paper-ink); --muted:var(--paper-ink-2); --faint:#6b7077; --accent:var(--paper-ink); --accent-soft:rgba(22,24,27,.06);
+  --text:var(--paper-ink); --muted:var(--paper-ink-2); --faint:#5d6268; --accent:var(--paper-ink); --accent-soft:rgba(22,24,27,.06);
   --line:var(--paper-rule); --line-2:#b9b2a3; --line-strong:#b9b2a3; --surface:#f8f6ef; --raise:var(--paper-2); --bg:var(--paper);
 }
 .paper .seg button[aria-pressed="true"]{background:var(--paper-ink);color:var(--paper)}

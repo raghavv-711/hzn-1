@@ -3,8 +3,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="../assets/site.css?v=aae249219f">
-<link rel="stylesheet" href="../assets/pages.css?v=387d07dffe">
+<link rel="apple-touch-icon" href="../assets/touch-icon.png">
+<link rel="stylesheet" href="../assets/site.css?v=574ae0f363">
+<link rel="stylesheet" href="../assets/pages.css?v=0182dc042d">
 <script src="../assets/analytics.js?v=d8e57b82e5" defer></script>
 <script src="../assets/sitenav.js?v=43473671c5" defer></script>
 <script src="../assets/motion.js?v=fb35395351" defer></script>
@@ -12,20 +13,25 @@
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:site_name" content="Fuel Horizon">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#0b0d10">
 <meta name="twitter:card" content="summary_large_image">
 <script src="../assets/glossary.js?v=1ec3cdfa1b" defer></script>
 <script src="../assets/pencil.js?v=bfac4330f6"></script>
-<meta property="og:image" content="https://hzn1.com/assets/og-stats.jpg?v=1459ca2328">
-<meta name="description" content="How much jet fuel the airliners in the sky were burning at the latest snapshot, which airlines and aircraft burn it, and what SAF, batteries, hybrids or hydrogen could save.">
-<meta property="og:description" content="How much jet fuel the airliners in the sky were burning at the latest snapshot, which airlines and aircraft burn it, and what SAF, batteries, hybrids or hydrogen could save.">
+<meta property="og:image" content="https://hzn1.com/assets/og-stats.jpg?v=490be177ee">
+<meta property="og:image:alt" content="The globe with glowing arcs along the routes burning the most jet fuel.">
+<meta name="description" content="How much jet fuel airliners were burning at the latest snapshot, which airlines and aircraft burn it, and what cleaner fuels or batteries could save.">
+<meta property="og:description" content="How much jet fuel airliners were burning at the latest snapshot, which airlines and aircraft burn it, and what cleaner fuels or batteries could save.">
 <link rel="canonical" href="https://hzn1.com/stats/">
 <meta property="og:url" content="https://hzn1.com/stats/">
 <meta property="og:title" content="Fuel and CO₂ dashboard · Fuel Horizon">
 <title>Fuel and CO₂ dashboard · Fuel Horizon</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@600&family=Figtree:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@600&family=Figtree:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;1,6..72,400&display=swap">
 <style>
+/* room for the numbers while they load, so nothing below jumps when they arrive */
+#lede{min-height:3.1em}#tiles:empty{min-height:110px}@media (max-width:700px){#lede{min-height:4.7em}#tiles:empty{min-height:226px}}
 /* Night: the headline numbers, the last 24 hours, what that much fuel looks like, who burns it, then what could change.
    Paper: how it's measured and the sources. Every chart is drawn in pencil (assets/pencil.js) and drawn again when a new
    snapshot arrives while the page is open. The shared look is in assets/pages.css. */

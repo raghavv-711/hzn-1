@@ -3,7 +3,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="../assets/site.css?v=aae249219f">
+<link rel="apple-touch-icon" href="../assets/touch-icon.png">
+<link rel="stylesheet" href="../assets/site.css?v=574ae0f363">
 <script src="../assets/analytics.js?v=d8e57b82e5" defer></script>
 <script src="../assets/sitenav.js?v=43473671c5" defer></script>
 <script src="../assets/motion.js?v=fb35395351" defer></script>
@@ -11,17 +12,20 @@
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:site_name" content="Fuel Horizon">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#0b0d10">
 <meta name="twitter:card" content="summary_large_image">
-<meta property="og:image" content="https://hzn1.com/assets/og-chip.jpg?v=8cc00c8923">
-<meta name="description" content="Explore HZN-1 in 3D: a design concept for a chip that decodes aircraft broadcasts, with its layers, its floorplan and one real message followed through it step by step.">
-<meta property="og:description" content="Explore HZN-1 in 3D: a design concept for a chip that decodes aircraft broadcasts, with its layers, its floorplan and one real message followed through it step by step.">
+<meta property="og:image" content="https://hzn1.com/assets/og-chip.jpg?v=8e3be58a60">
+<meta property="og:image:alt" content="The HZN-1 chip concept in 3D, with its layers pulled apart.">
+<meta name="description" content="Explore HZN-1 in 3D: a design concept for a chip that decodes aircraft broadcasts. Pull its layers apart and follow one real message through it.">
+<meta property="og:description" content="Explore HZN-1 in 3D: a design concept for a chip that decodes aircraft broadcasts. Pull its layers apart and follow one real message through it.">
 <link rel="canonical" href="https://hzn1.com/chip/">
 <meta property="og:url" content="https://hzn1.com/chip/">
 <meta property="og:title" content="HZN-1, a chip concept · Fuel Horizon">
 <title>HZN-1, a chip concept · Fuel Horizon</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@600&family=Figtree:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@600&family=Figtree:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;1,6..72,400&display=swap">
 <style>
 /* Layout: the chip fills the screen as a 3D object; the wordmark, section switch and page title sit top left; one panel on the right
    explains whatever you're looking at; three view tabs at the bottom. Night only, like the globe. */
@@ -84,6 +88,7 @@ button{font:inherit;color:inherit}
 .ctrl button{all:unset;cursor:pointer;width:38px;height:38px;border-radius:6px;display:grid;place-items:center;background:rgba(255,255,255,.06)}
 .ctrl button:hover{background:rgba(255,255,255,.12)}
 .ctrl button:focus-visible{outline:2px solid var(--accent)}
+input[type=range]:focus-visible{outline:2px solid var(--accent);outline-offset:8px}
 .ctrl svg{width:15px;height:15px}
 .dots{display:flex;gap:6px}
 .dots button{all:unset;cursor:pointer;width:22px;height:4px;border-radius:2px;background:rgba(255,255,255,.14)}

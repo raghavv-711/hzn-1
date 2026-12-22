@@ -54,6 +54,11 @@ def main():
         milkyway(src / "starmap_2020_4k.exr")
 
 
+def small():
+    """The Milky Way for phones: under a third of the size, and as sharp as their screens show it."""
+    Image.open(OUT / "milkyway.webp").convert("RGB").resize((3072, 1536), Image.LANCZOS).save(OUT / "milkyway-small.webp", "WEBP", quality=60, method=6)
+
+
 def milkyway(path):
     """NASA publishes the Milky Way alone and the same map with every star added. The page draws the stars the eye can
     see itself, as sharp points, so here the bright ones are held down to faint smudges and only the countless dim ones
@@ -69,6 +74,7 @@ def milkyway(path):
     a = glow + cap * (1 - np.exp(-stars_only / cap))
     a = np.sqrt(np.clip((a - 0.004) / 0.6, 0, 1))
     Image.fromarray((a * 255 + 0.5).astype(np.uint8)).save(OUT / "milkyway.webp", "WEBP", quality=78, method=6)
+    small()
 
 
 if __name__ == "__main__":

@@ -1,8 +1,10 @@
 <title>Fuel and CO₂ dashboard · Fuel Horizon</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@600&family=Figtree:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@600&family=Figtree:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;1,6..72,400&display=swap">
 <style>
+/* room for the numbers while they load, so nothing below jumps when they arrive */
+#lede{min-height:3.1em}#tiles:empty{min-height:110px}@media (max-width:700px){#lede{min-height:4.7em}#tiles:empty{min-height:226px}}
 /* Night: the headline numbers, the last 24 hours, what that much fuel looks like, who burns it, then what could change.
    Paper: how it's measured and the sources. Every chart is drawn in pencil (assets/pencil.js) and drawn again when a new
    snapshot arrives while the page is open. The shared look is in assets/pages.css. */

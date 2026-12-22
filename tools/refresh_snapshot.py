@@ -3,7 +3,7 @@
     python3 tools/refresh_snapshot.py [--pulls 3] [--gap 240]
 
 Pulls OpenSky's global feed a few times (a few minutes apart, so each plane gets a short trail), runs the
-fuel model on every flight, and writes docs/globe/data.js and docs/assets/globe-points.json through
+fuel model on every flight, and writes docs/globe/data.js, more.json and docs/assets/globe-points.json through
 site-src/build_site.py. Recent paths are kept in .fuel-horizon-cache/history.json.gz between runs, so trails
 grow longer when this runs on a schedule. Country, state, city and airport shapes live in docs/globe/static.js,
 which this leaves alone since they don't change.
@@ -86,7 +86,14 @@ def carry_forward(rows, t):
         out.append(row)
     keep = {r[0] for r in out}
     ap = {c: prev["ap"][c] for r in out for c in (r[11], r[12]) if c in prev["ap"]}
-    info = {h: v for h, v in prev.get("info", {}).items() if h in keep}
+    info = prev.get("info")
+    if info is None:  # the details are in their own file, used only if it is from the same snapshot
+        try:
+            more = json.loads((ROOT / "docs" / "globe" / "more.json").read_text(encoding="utf-8"))
+            info = more["info"] if more.get("t") == prev["t"] else {}
+        except (OSError, ValueError, KeyError):
+            info = {}
+    info = {h: v for h, v in info.items() if h in keep}
     als = {k: v for k, v in prev.get("airlines", {}).items() if any(r[1][:3] == k for r in out)}
     return out, ap, info, als
 

@@ -4,6 +4,14 @@
    Headings are set in Newsreader (italic for the second half of a display line); everything else in Figtree.
    Pages keep their own layout CSS; this file owns the palette, the type, the sheets, the motion and the browser's
    own surfaces. */
+/* stand-ins for Newsreader while it downloads: the device's own serif, scaled to Newsreader's width, so headings keep
+   their line breaks and nothing below them jumps when the real one arrives */
+@font-face{font-family:"Wait Georgia";font-style:normal;src:local("Georgia");size-adjust:97%}
+@font-face{font-family:"Wait Georgia";font-style:italic;src:local("Georgia Italic"),local("Georgia-Italic");size-adjust:90%}
+@font-face{font-family:"Wait Noto";font-style:normal;src:local("Noto Serif"),local("NotoSerif");size-adjust:90%}
+@font-face{font-family:"Wait Noto";font-style:italic;src:local("Noto Serif Italic"),local("NotoSerif-Italic");size-adjust:83%}
+@font-face{font-family:"Wait Times";font-style:normal;src:local("Times New Roman"),local("Liberation Serif");size-adjust:106%}
+@font-face{font-family:"Wait Times";font-style:italic;src:local("Times New Roman Italic"),local("Liberation Serif Italic");size-adjust:98%}
 :root{
   --ground:#0b0d10; --disc:#0e1115; --surface:#111419; --raise:#161a20; --land:#1a1f25;
   --rule:#262c33; --rule-2:#3a434d;
@@ -11,7 +19,7 @@
   --paper:#f2efe6; --paper-2:#e9e5da; --paper-ink:#16181b; --paper-ink-2:#4b5158; --paper-rule:#d6d0c2;
   --deep:#15302c; --deep-2:#1c3b36; --deep-ink:#eef0ea; --deep-ink-2:#b5c3bd; --deep-rule:#2e4d47;
   --lo:#ff6b5e; --mid:#f5b041; --hi:#4fd1c5; --none:#5d6670;
-  --f-display:Newsreader,"Iowan Old Style",Georgia,serif;
+  --f-display:Newsreader,"Wait Georgia","Wait Noto","Wait Times",Georgia,serif;
   --f-sans:Figtree,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
   --f-mono:ui-monospace,"SF Mono",SFMono-Regular,Menlo,Consolas,monospace;
   --sheet-r:clamp(28px,5vw,72px);
@@ -136,7 +144,7 @@ input,textarea{caret-color:currentColor}
    group (--k), and a row of sketches (.flow) draws one step after another (--i); radio waves then pulse slowly and a
    gauge's needle swings into place. With reduced motion every sketch is simply there, already drawn. */
 :root{--f-hand:Caveat,"Bradley Hand","Segoe Print","Comic Sans MS",cursive;--sk-hi:var(--hi);--sk-mid:var(--mid);--sk-lo:var(--lo);--sk-faint:var(--ink-3);--sk-violet:#b69cff}
-.paper{--sk-hi:#0f8a80;--sk-mid:#b8740a;--sk-lo:#cf4436;--sk-faint:#8f897c;--sk-violet:#6a4fc9}
+.paper{--sk-hi:#0c776e;--sk-mid:#8f5a06;--sk-lo:#c03a2d;--sk-faint:#6f695d;--sk-violet:#6a4fc9}
 .sk{display:block;width:100%;height:auto;overflow:visible;fill:none;stroke-linecap:round;stroke-linejoin:round}
 .sk path{fill:none;stroke:currentColor}
 .sk .c-hi{stroke:var(--sk-hi)}.sk .c-mid{stroke:var(--sk-mid)}.sk .c-lo{stroke:var(--sk-lo)}.sk .c-faint{stroke:var(--sk-faint)}
@@ -215,7 +223,7 @@ input,textarea{caret-color:currentColor}
 .gl-pop.up .gl-caret{top:auto;bottom:-7px;rotate:225deg}
 .gl-pop.paper{background:#fbfaf5;color:var(--paper-ink);border-color:var(--paper-rule);box-shadow:0 16px 36px rgba(40,32,16,.2)}
 .gl-pop.paper .gl-caret{border-color:var(--paper-rule)}
-.gl-pop.paper .gl-full{color:#6b7077}.gl-pop.paper .gl-d{color:var(--paper-ink-2)}
+.gl-pop.paper .gl-full{color:#5d6268}.gl-pop.paper .gl-d{color:var(--paper-ink-2)}
 .gl-pop.paper .gl-more{color:var(--paper-ink);text-decoration-color:#b9b2a3}
 .gl-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 @media (prefers-reduced-motion:reduce){.gl-pop{transition:none;translate:none}}

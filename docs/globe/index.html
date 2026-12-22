@@ -3,7 +3,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="../assets/site.css?v=aae249219f">
+<link rel="apple-touch-icon" href="../assets/touch-icon.png">
+<link rel="stylesheet" href="../assets/site.css?v=574ae0f363">
 <script src="../assets/analytics.js?v=d8e57b82e5" defer></script>
 <script src="../assets/sitenav.js?v=43473671c5" defer></script>
 <script src="../assets/motion.js?v=fb35395351" defer></script>
@@ -11,17 +12,20 @@
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:site_name" content="Fuel Horizon">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#0b0d10">
 <meta name="twitter:card" content="summary_large_image">
-<meta property="og:image" content="https://hzn1.com/assets/og-globe.jpg?v=92c0db344e">
-<meta name="description" content="Every flight in the air on a 3D globe, at the latest snapshot, with an estimate of the fuel each plane has left, its electric twin, airport boards and a 24-hour replay.">
-<meta property="og:description" content="Every flight in the air on a 3D globe, at the latest snapshot, with an estimate of the fuel each plane has left, its electric twin, airport boards and a 24-hour replay.">
+<meta property="og:image" content="https://hzn1.com/assets/og-globe.jpg?v=95633ad883">
+<meta property="og:image:alt" content="Planes over Europe on the Fuel Horizon globe, coloured by the fuel they have left.">
+<meta name="description" content="See every flight in the air on a 3D globe, with an estimate of the fuel each plane has left. Search a flight, city or airport, or replay the last day.">
+<meta property="og:description" content="See every flight in the air on a 3D globe, with an estimate of the fuel each plane has left. Search a flight, city or airport, or replay the last day.">
 <link rel="canonical" href="https://hzn1.com/globe/">
 <meta property="og:url" content="https://hzn1.com/globe/">
-<meta property="og:title" content="Fuel Horizon">
-<title>Fuel Horizon</title>
+<meta property="og:title" content="Flight globe: every plane and its fuel · Fuel Horizon">
+<title>Flight globe: every plane and its fuel · Fuel Horizon</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;1,6..72,400&display=swap">
 <style>
 /* Layout: the globe fills the screen. Search is the main control, top centre. A flight card opens on the left when a plane
    is picked, a small colour key sits bottom left, and one toolbar runs along the bottom. One sentence under the search
@@ -157,6 +161,7 @@ kbd{font:500 11px/1 var(--f-mono);color:var(--muted);border:1px solid var(--line
   -webkit-mask-image:linear-gradient(to bottom,#000 calc(100% - 36px),transparent);mask-image:linear-gradient(to bottom,#000 calc(100% - 36px),transparent)}  /* rows fade out at the bottom instead of being sliced */
 .brow{all:unset;cursor:pointer;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;padding:8px;border-radius:8px}
 .brow:hover,.brow:focus-visible{background:rgba(255,255,255,.06)}
+.brow:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
 .brow .b1{display:flex;flex-direction:column;min-width:0}
 .brow .fw{font-weight:500;font-size:12.5px}.brow .fw.mid{color:#f5b041}.brow .fw.lo,.brow .fw.dead{color:#ff7a70}
 .brow .b1 b{font-weight:500;font-size:13.5px}
@@ -238,10 +243,14 @@ body.routes-on .city:not(.end){display:none}
 @media (hover:hover){.tool:hover .tl{opacity:1;visibility:visible}}
 .seg{display:flex;background:rgba(255,255,255,.05);border-radius:8px;padding:3px}
 .seg button{all:unset;cursor:pointer;padding:6px 12px;border-radius:6px;font-size:13px;color:var(--muted);white-space:nowrap}
+.seg button:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+#globe:focus-visible{outline:3px solid var(--accent);outline-offset:-3px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .seg button[aria-pressed="true"]{background:rgba(255,255,255,.1);color:var(--text)}
 .slider{display:flex;align-items:center;gap:10px;padding:4px 8px 2px;font-size:12.5px;color:var(--muted)}
 .slider output{font:500 13px var(--f-mono);color:var(--text);min-width:8.5ch}
 input[type=range]{-webkit-appearance:none;appearance:none;width:150px;height:4px;border-radius:2px;background:rgba(255,255,255,.14);outline:none}
+input[type=range]:focus-visible{outline:2px solid var(--accent);outline-offset:8px}
 input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;border-radius:50%;background:var(--text);cursor:pointer}
 input[type=range]::-moz-range-thumb{width:16px;height:16px;border:0;border-radius:50%;background:var(--text);cursor:pointer}
 .replay{position:fixed;left:50%;bottom:calc(var(--dock) + 10px);transform:translateX(-50%);width:min(640px,calc(100vw - 32px));display:flex;align-items:center;gap:12px;padding:10px 10px 10px 12px;z-index:6}
@@ -371,8 +380,12 @@ body.riding #card,body.riding #board,body.riding .bar,body.riding .key,body.ridi
 html.still-mode body>:not(#globe){display:none!important}
 </style>
 
-<canvas id="globe" tabindex="0" aria-label="Globe of aircraft in flight. Arrow keys turn it, plus and minus zoom, L lists the flights on screen, F follows the picked flight, slash opens the search."></canvas>
-<div id="labels"></div>
+<main>
+<h1 class="sr">Every flight in the air, with the fuel it has left</h1>
+<canvas id="globe" tabindex="0" role="application" aria-label="Globe of aircraft in flight. Arrow keys turn it, plus and minus zoom, L lists the flights on screen, F follows the picked flight, slash opens the search."></canvas>
+<div id="labels" aria-hidden="true"></div>
+</main>
+<p class="sr" id="say" role="status"></p>
 
 <!-- site header: written by site-src/build_site.py from SECTIONS -->
 <header class="sh sh-fixed" data-sh>
@@ -388,7 +401,7 @@ html.still-mode body>:not(#globe){display:none!important}
 </header>
 <!-- /site header -->
 
-<div class="finder">
+<div class="finder" role="region" aria-label="Search and what is shown">
   <div class="search" role="search">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
     <input id="q" type="text" enterkeyhint="search" placeholder="Search a flight, city or airport" autocomplete="off" autocapitalize="off" spellcheck="false" role="combobox" aria-expanded="false" aria-controls="results" aria-autocomplete="list" aria-label="Search for a flight, city, airport, view or tool, or ask a question like longest flight or A380s over Europe">
@@ -444,7 +457,7 @@ html.still-mode body>:not(#globe){display:none!important}
 </section>
 </div>
 
-<aside class="card glass" id="card" hidden aria-live="polite" data-fade></aside>
+<aside class="card glass" id="card" hidden aria-label="Flight details" data-fade></aside>
 <aside class="card glass board" id="board" hidden aria-label="Airport board" data-fade></aside>
 
 <aside class="key glass" id="key" aria-label="Color key"></aside>
@@ -464,7 +477,7 @@ html.still-mode body>:not(#globe){display:none!important}
     <div class="grp" role="group" aria-label="Find planes">
       <button class="tool" id="meBtn" type="button" aria-label="Planes over me"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="7.5"/></svg><span class="tl" aria-hidden="true">Planes over me</span><span class="ts" aria-hidden="true">Over me</span></button>
       <button class="tool" id="listBtn" type="button" aria-label="List the flights on screen" aria-pressed="false" aria-controls="board"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1" fill="currentColor"/><circle cx="4.5" cy="12" r="1" fill="currentColor"/><circle cx="4.5" cy="18" r="1" fill="currentColor"/></svg><span class="tl" aria-hidden="true">List the flights on screen<kbd>L</kbd></span><span class="ts" aria-hidden="true">List</span></button>
-      <button class="tool" id="wxBtn" type="button" aria-label="Clouds and storms" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 18.5a4.5 4.5 0 0 1-.6-8.96 6 6 0 0 1 11.5 1.5A3.8 3.8 0 0 1 17.5 18.5z"/></svg><span class="tl" aria-hidden="true">Clouds and storms</span><span class="ts" aria-hidden="true">Weather</span></button>
+      <button class="tool" id="wxBtn" type="button" aria-label="Weather: clouds and storms" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 18.5a4.5 4.5 0 0 1-.6-8.96 6 6 0 0 1 11.5 1.5A3.8 3.8 0 0 1 17.5 18.5z"/></svg><span class="tl" aria-hidden="true">Clouds and storms</span><span class="ts" aria-hidden="true">Weather</span></button>
     </div>
     <div class="grp" role="group" aria-label="Play">
       <button class="tool" id="replayBtn" type="button" aria-label="Replay the last 24 hours" aria-pressed="false" aria-controls="replay"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1L3.5 8.4"/><path d="M3.5 3.8v4.6h4.6M12 7.5V12l3 2"/></svg><span class="tl" aria-hidden="true">Replay the last 24 hours</span><span class="ts" aria-hidden="true">Replay</span></button>
@@ -473,7 +486,7 @@ html.still-mode body>:not(#globe){display:none!important}
     <div class="grp" role="group" aria-label="Zoom and help">
       <button class="tool" id="zOut" type="button" aria-label="Zoom out"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12h14"/></svg><span class="tl" aria-hidden="true">Zoom out<kbd>−</kbd></span><span class="ts" aria-hidden="true"></span></button>
       <button class="tool" id="zIn" type="button" aria-label="Zoom in"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span class="tl" aria-hidden="true">Zoom in<kbd>+</kbd></span><span class="ts" aria-hidden="true"></span></button>
-      <button class="tool" id="infoBtn" type="button" aria-label="How to read the globe" aria-expanded="false" aria-controls="info"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 1 1 3.6 2.3c-.8.4-1.2 1-1.2 1.9M12 16.8v.01"/></svg><span class="tl" aria-hidden="true">How to read the globe</span><span class="ts" aria-hidden="true">Help</span></button>
+      <button class="tool" id="infoBtn" type="button" aria-label="Help: how to read the globe" aria-expanded="false" aria-controls="info"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 1 1 3.6 2.3c-.8.4-1.2 1-1.2 1.9M12 16.8v.01"/></svg><span class="tl" aria-hidden="true">How to read the globe</span><span class="ts" aria-hidden="true">Help</span></button>
     </div>
   </div>
 </footer>
@@ -486,20 +499,20 @@ html.still-mode body>:not(#globe){display:none!important}
   <div class="track" id="rideTrack" aria-hidden="true"><div class="done" id="rideDone"></div><div class="me" id="rideMe"></div></div>
   <div class="ride-note" id="rideNote"></div>
 </section>
-<div class="replay glass" id="replay" hidden role="group" aria-label="24-hour replay">
+<div class="replay glass" id="replay" hidden role="region" aria-label="24-hour replay">
   <button class="rp-play" id="rpPlay" aria-label="Play"><svg viewBox="0 0 24 24" aria-hidden="true"><path id="rpIcon" d="M7 5l12 7-12 7z" fill="currentColor"/></svg></button>
   <div class="rp-main">
     <div class="rp-head"><span class="rp-time" id="rpTime">Loading the last 24 hours…</span><span class="rp-count" id="rpCount"></span></div>
     <input id="rpRange" type="range" min="0" max="1" step="1" value="0" aria-label="Time" disabled>
     <div class="rp-ticks" id="rpTicks" aria-hidden="true"></div>
   </div>
-  <button class="icon-btn" id="rpClose" aria-label="Back to the latest snapshot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+  <button class="icon-btn" id="rpClose" aria-label="Back to the latest snapshot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
 </div>
-<div class="wtour glass" id="tour" role="group" aria-label="Tour" hidden>
+<div class="wtour glass" id="tour" role="region" aria-label="Tour" hidden>
   <p id="tourText" class="out"></p>
   <button class="icon-btn" id="tourStop" type="button" aria-label="Stop the tour"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
 </div>
-<div id="attrib">
+<div id="attrib" role="region" aria-label="Credits">
   <div class="cred-pop glass" id="credPop" role="dialog" aria-label="Credits" hidden>
     <b>Credits</b>
     <p>Earth imagery: NASA Visible Earth and Black Marble.</p>
@@ -512,7 +525,7 @@ html.still-mode body>:not(#globe){display:none!important}
   <button class="cred-btn" id="credBtn" type="button" aria-expanded="false" aria-controls="credPop">Credits</button>
 </div>
 <div id="tip" class="glass" hidden></div>
-<div id="toast" class="toast glass" role="status" hidden></div>
+<div id="toast" class="toast glass" hidden></div>
 
 <style>
 #loading{position:fixed;inset:0;z-index:50;display:grid;place-items:center;background:radial-gradient(120% 90% at 50% 45%,#0c1420 0%,#060a10 62%);transition:opacity .45s,background .45s}
@@ -560,7 +573,9 @@ const FH_OPEN=(function(){const tz=-new Date().getTimezoneOffset()/4;let lon=0,b
   const o=FH_OPEN,D=o.tall?4.52:3.2,size=1.2*innerHeight*Math.tan(Math.asin(1/o.d))/Math.tan(Math.asin(1/D));  // drawn 1.2x wider than its view
   const img=new Image();img.id='still';img.alt='';img.decoding='async';img.fetchPriority='high';
   img.width=img.height=Math.round(size);img.onerror=()=>img.remove();
-  img.src='still/'+(o.tall?'tall':'wide')+(o.lon<0?'w':'e')+Math.abs(o.lon)+'.webp?v=02d2bb9f86';
+  // then the globe's first imagery, while the flights and three.js are still downloading
+  img.addEventListener('load',()=>['earth-west-1k.webp','earth-east-1k.webp'].forEach(f=>{new Image().src=f;}));
+  img.src='still/'+(o.tall?'tall':'wide')+(o.lon<0?'w':'e')+Math.abs(o.lon)+'.webp?v=8f3a783fdf';
   document.getElementById('globe').after(img);document.getElementById('loading').classList.add('imagery');
   let gl=null;try{gl=document.createElement('canvas').getContext('webgl');}catch(e){}
   if(gl)setLoading('Loading the 3D globe…');else{setLoading('This device can’t show the 3D globe, so this is a picture of the latest snapshot.');window.FH_NO3D=true;document.getElementById('loading').classList.add('nogl');}})();
@@ -576,8 +591,8 @@ function arrived(){const d=document.getElementById('arrive');if(!d||d.classList.
   setTimeout(()=>{d.remove();document.documentElement.classList.remove('arriving');},800);}
 setTimeout(arrived,8000);
 </script>
-<script src="data.js?v=02d2bb9f86"></script>
-<script>const STATIC_JS="static.js?v=8056029b1e",LINES_BIN="lines.bin?v=88fc06bb96";const EARTH_FIRST=["earth-west-1k.webp","earth-east-1k.webp"],EARTH_WEST="earth-west-small.webp",EARTH_EAST="earth-east-small.webp";const EARTH_HI=Math.min(screen.width,screen.height)<820||(navigator.connection&&navigator.connection.saveData)?null:["earth-west.webp","earth-east.webp"];</script>
+<script src="data.js?v=8f3a783fdf"></script>
+<script>const STATIC_JS="static.js?v=8056029b1e",LINES_BIN="lines.bin?v=88fc06bb96",MORE_JSON="more.json?v=3685fc8771";const EARTH_FIRST=["earth-west-1k.webp","earth-east-1k.webp"],EARTH_WEST="earth-west-small.webp",EARTH_EAST="earth-east-small.webp";const EARTH_HI=Math.min(screen.width,screen.height)<820||(navigator.connection&&navigator.connection.saveData)?null:["earth-west.webp","earth-east.webp"];</script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/lines/LineSegmentsGeometry.js"></script>
@@ -626,7 +641,7 @@ const planes=DATA.p.map((r,idx)=>{
   const [hex,cs,type,lat,lon,alt,gs,trk,vr,cls,inf,o,d,country,tpos,squawk,fuel,est]=r;
   const pf=PERF[cls];
   const p={idx,hex,cs,type,alt,gs,trk,vr,cls,inf:!!inf,country,sq:squawk,t0:tpos,est:!!est,fm:Array.isArray(fuel)&&fuel[8]?fuel:null,cap:Array.isArray(fuel)&&fuel[8]?fuel[6]:pf[0],burn:pf[1],ck:pf[2]*1.852,
-    P0:vec(lat,lon),pos:vec(lat,lon),T:new THREE.Vector3(),landed:false,o,d,info:DATA.info[hex]||null};
+    P0:vec(lat,lon),pos:vec(lat,lon),T:new THREE.Vector3(),landed:false,o,d,info:null};
   const f=frameAt(p.P0);p.T0=f.north.multiplyScalar(Math.cos(trk*D2R)).add(f.east.multiplyScalar(Math.sin(trk*D2R)));
   if(o&&d&&AP[o]&&AP[d]){
     p.A=vec(AP[o][2],AP[o][3]);p.B=vec(AP[d][2],AP[d][3]);p.Dk=ang(p.A,p.B)*R_E;p.rem0=ang(p.P0,p.B)*R_E;
@@ -637,10 +652,18 @@ const planes=DATA.p.map((r,idx)=>{
   // every plane flies a great circle: pos = P0·cos(a) + E·sin(a), where the angle a grows by w each second from t0 up to aMax
   p.w=gs*1.852/3600/R_E;p.aMax=Math.min(p.w*3600*(p.est?24:p.B?MAX_EXTRAP_H:MAX_DRIFT_H),p.B?p.rem0/R_E:Math.PI);p.E=p.T0;
   if(p.B){const e=p.B.clone().addScaledVector(p.P0,-p.P0.dot(p.B));if(e.lengthSq()>1e-12)p.E=e.normalize();}
-  const tr=DATA.trails[hex];
-  if(tr){p.hist=[];let t=0,la=0,lo=0,al=0;for(let i=0;i+3<tr.length;i+=4){t+=tr[i];la+=tr[i+1];lo+=tr[i+2];al+=tr[i+3];p.hist.push([la/1000,lo/1000,al*100,t*1000]);}}
   return p;
 });
+// more.json: each plane's registration, model and owner, and the path it has flown. No plane needs them to be drawn, so
+// they load once the globe is up, or at once when a flight is picked or the search is opened. whenMore(fn) waits for them.
+let moreIn=false;const moreWaits=[];
+function whenMore(fn){if(moreIn)fn();else{moreWaits.push(fn);loadMore();}}
+function loadMore(){if(loadMore.on||STILL_MODE)return;loadMore.on=1;
+  fetch(MORE_JSON).then(r=>{if(!r.ok)throw r.status;return r.json();}).then(m=>{if(m.t!==DATA.t)throw 'from another snapshot';
+    for(const p of planes){p.info=m.info[p.hex]||null;const tr=m.trails[p.hex];
+      if(tr){p.hist=[];let t=0,la=0,lo=0,al=0;for(let i=0;i+3<tr.length;i+=4){t+=tr[i];la+=tr[i+1];lo+=tr[i+2];al+=tr[i+3];p.hist.push([la/1000,lo/1000,al*100,t*1000]);}}}
+  }).catch(e=>console.warn('Aircraft details failed to load',e)).then(()=>{moreIn=true;moreWaits.splice(0).forEach(f=>f());
+    if(state.sel){buildRoute();recolor();renderCard();}else if(!$('results').hidden)suggest();});}
 const byHex=new Map(planes.map(p=>[p.hex,p]));
 // where a plane is now: along its route at its last speed until it arrives (planes out of receiver range, marked
 // estimated, for as long as that takes; heard ones for up to 90 minutes, the longest a snapshot is shown), and planes
@@ -752,11 +775,11 @@ scene.add(new THREE.Mesh(new THREE.SphereGeometry(1.08,96,96),new THREE.ShaderMa
     float sd=dot(vW,sun);c+=(vec3(1.,.55,.25)*exp(-(sd+.01)*(sd+.01)/0.0081)*.55+vec3(.80,.30,.50)*exp(-(sd+.13)*(sd+.13)/0.0081)*.28)*i;  // the air glows apricot, then rose, where day turns to night
     gl_FragColor=vec4(c*i*.95,i);}`})));
 // the sky: real stars, the Milky Way, the planets, the Moon and the sun, each where it was at the recorded moment (assets/sky.js)
-// It loads once the Earth is drawn (the Milky Way alone is 2 MB), and fades in.
+// It loads once the Earth is drawn (the Milky Way alone is 2 MB, or 0.6 MB on a phone), and fades in.
 let SKY=null;
 function loadSky(){if(loadSky.on||STILL_MODE||FH_LITE)return;loadSky.on=1;
 import('../assets/sky.js?v=d418de72d0').then(m=>{SKY=m.skyThree(THREE,scene,[vec(0,0),vec(0,90),vec(90,0)],
-  {stars:'../assets/stars.bin?v=6b3818f7d7',milky:'../assets/milkyway.webp?v=6af65d6bc3',moon:'../assets/moon.webp?v=d5f119dcdf'},dprNow());sunAt=-1;}).catch(e=>console.warn('Sky failed to load',e));}
+  {stars:'../assets/stars.bin?v=6b3818f7d7',milky:EARTH_HI?'../assets/milkyway.webp?v=6af65d6bc3':'../assets/milkyway-small.webp?v=4de4434d2b',moon:'../assets/moon.webp?v=d5f119dcdf'},dprNow());sunAt=-1;}).catch(e=>console.warn('Sky failed to load',e));}
 
 // ---------- close-up imagery: Sentinel-2 cloudless tiles (10 m per pixel), streamed in only for the area in view ----------
 // Zoomed out, the globe uses its two 6,144-pixel NASA images (about 3 km per pixel). Closer in, 256-pixel Web Mercator tiles
@@ -922,7 +945,7 @@ function loadLights(done){let left=2;const finish=()=>{if(--left===0&&done)done(
 function buildEarth(){
   setLoading(STILL?'Loading the 3D globe…':'Loading satellite imagery…');
   loadEarth(EARTH_FIRST,()=>{hideLoading();earthShown=true;if(coverWanted)uncover();
-    loadLights(()=>loadEarth(FH_LITE?[]:[EARTH_WEST,EARTH_EAST],()=>requestAnimationFrame(()=>requestAnimationFrame(()=>{uncover();loadStatic(()=>{loadSky();
+    loadLights(()=>loadEarth(FH_LITE?[]:[EARTH_WEST,EARTH_EAST],()=>requestAnimationFrame(()=>requestAnimationFrame(()=>{uncover();loadMore();loadStatic(()=>{loadSky();
       if(EARTH_HI)loadEarth(EARTH_HI,()=>{window.__stillReady=true;});else window.__stillReady=true;});}))));});
 }
 function loadEarth(srcs,done){let left=srcs.length;const finish=()=>{if(--left===0&&done)done();};if(!left)return done&&done();
@@ -1437,7 +1460,7 @@ function cardHTML(){
   if(p.est&&!p.landed)chips.push('<span class="chip" title="Out of range of the receivers since '+ct(p.t0)+'. Its position is worked out from its route and last speed.">Estimated position</span>');
   let h='<div class="card-head"><div><div class="cs">'+esc(p.cs)+'</div>'+(al?'<div class="airline">'+esc(al[0])+'</div>':'')+
     '<div class="sub">'+esc([ac.model||p.type,CLS[p.cls]].filter(Boolean).join(' · '))+'</div></div>'+
-    '<button class="icon-btn" id="closeCard" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>';
+    '<button class="icon-btn" id="closeCard" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>';
   if(chips.length)h+='<div class="chips">'+chips.join('')+'</div>';
   const fs=p.B?fuelState(p):null,e=p.B&&state.mode==='elec'?elecState(p,state.dens):null;
   if(!p.B)h+='<div class="metric"><div class="note">There\'s no route on file for this flight number, so there\'s nothing to estimate from. '+
@@ -1497,9 +1520,9 @@ function renderBoard(){
       '<span class="b2">'+when+'</span><span class="b3">'+esc(extra)+'</span></button>';};
   const st=el.querySelector('.blist')?el.querySelector('.blist').scrollTop:0;
   const html='<div class="card-head"><div><div class="cs">'+esc(code)+'</div><div class="sub">'+esc((area.full||'').replace(/^[A-Z0-9]{3,4} · /,''))+'</div></div>'+
-    '<button class="icon-btn" id="boardClose" aria-label="Close airport"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>'+apFuelHTML(code,arr,dep)+
-    '<div class="seg btabs" role="tablist"><button role="tab" data-tab="arr" aria-selected="'+(board.tab==='arr')+'" aria-pressed="'+(board.tab==='arr')+'"><i class="arr"></i>Arriving · '+arr.length+'</button>'+
-    '<button role="tab" data-tab="dep" aria-selected="'+(board.tab==='dep')+'" aria-pressed="'+(board.tab==='dep')+'"><i class="dep"></i>Departed · '+dep.length+'</button></div>'+
+    '<button class="icon-btn" id="boardClose" aria-label="Close airport"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>'+apFuelHTML(code,arr,dep)+
+    '<div class="seg btabs" role="group" aria-label="Flights to list"><button data-tab="arr" aria-pressed="'+(board.tab==='arr')+'"><i class="arr"></i>Arriving · '+arr.length+'</button>'+
+    '<button data-tab="dep" aria-pressed="'+(board.tab==='dep')+'"><i class="dep"></i>Departed · '+dep.length+'</button></div>'+
     '<div class="blist">'+(rows.length?rows.slice(0,80).map(row).join(''):'<p class="note">'+(board.tab==='arr'?'No flights on file are heading here right now.':'No flights on file left here in the last few hours.')+'</p>')+'</div>'+
     '<div class="foot">Known routes only; fuel and times (Central) are estimates. Very short hops can be missed.</div>';
   // rebuild only when something changed, so a click isn't lost to the once-a-second refresh
@@ -1531,7 +1554,7 @@ function renderList(el){
       '<span class="b2"><b class="fw '+w[0]+'">'+w[1]+'</b><small>'+(p.est?'estimated position':fmt(p.alt)+' ft')+'</small></span><span class="b3">'+esc(p.B?(p.type||CLS[p.cls]):'')+'</span></button>';};
   const st=el.querySelector('.blist')?el.querySelector('.blist').scrollTop:0;
   const html='<div class="card-head"><div><div class="cs">On screen</div><div class="sub">'+fmt(rows.length)+' plane'+(rows.length===1?'':'s')+(rows.length>60?' · the 60 nearest the middle':' · nearest the middle first')+'</div></div>'+
-    '<button class="icon-btn" id="boardClose" aria-label="Close the list"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>'+
+    '<button class="icon-btn" id="boardClose" aria-label="Close the list"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>'+
     '<div class="blist">'+(rows.length?rows.slice(0,60).map(row).join(''):'<p class="note">No planes on screen. Zoom out or turn the globe.</p>')+'</div>'+
     '<div class="foot">Pick a flight for its route and fuel. Turn or zoom the globe and the list follows.</div>';
   if(html===el._html&&!el.hidden)return;el._html=html;el._list=1;el.innerHTML=html;
@@ -1632,14 +1655,20 @@ function renderKey(){
 // ---------- interaction ----------
 const fitScale=()=>{const a=innerWidth/innerHeight;return a<1.1?Math.min(2.3,1.05/a):1;};
 function flyTo(dirV,dist){uncover();const q=ride.p||leave.p||fly&&fly.q?camera.quaternion.clone():null;if(ride.p)endRide();endLeave();const from=camera.position.clone();fly={q,from:from.clone().normalize(),to:dirV.clone().normalize(),d0:from.length(),d1:dist,t0:performance.now()};}
-function select(p,doFly){if(ride.p&&ride.p!==p)endRide(true);state.sel=p||null;buildRoute();recolor();renderCard();if(p&&doFly)flyTo(p.pos,Math.min(camera.position.length(),2.6));
+function select(p,doFly){if(p){loadMore();
+    if(p!==state.sel)speak((p.cs||p.hex.toUpperCase())+(p.B?', '+AP[p.o][1]+' to '+AP[p.d][1]+(p.landed?', arrived':', about '+Math.round(fuelState(p).tank*100)+'% of a full tank left, estimated'):', no route on file, so no fuel estimate')+'.');}
+  else if(card.contains(document.activeElement))canvas.focus({preventScroll:true});  // the card is going: keep the keyboard's place
+  if(ride.p&&ride.p!==p)endRide(true);state.sel=p||null;buildRoute();recolor();renderCard();if(p&&doFly)flyTo(p.pos,Math.min(camera.position.length(),2.6));
   if(p)setHash('flight/'+(p.cs||p.hex));else if(/^#(flight|follow)\//.test(location.hash))setHash(area.on&&area.id?'area/'+area.id:routes.on?'routes':'');}
 // links to a flight, place or the replay: the address bar always points at what you're looking at
 function setHash(h){if(booting)return;const want=h?'#'+h:'';if(location.hash!==want)history.replaceState(null,'',want||location.pathname+location.search);}
-function toast(msg){const t=$('toast');t.textContent=msg;t.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>{t.hidden=true;},5000);}
+// what a screen reader should hear, once: messages, and the flight just picked
+function speak(msg){const el=$('say');el.textContent='';setTimeout(()=>{el.textContent=msg;},60);}
+function toast(msg){speak(msg);const t=$('toast');t.textContent=msg;t.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>{t.hidden=true;},5000);}
 function applyHash(){
   const h=decodeURIComponent(location.hash.slice(1));
   if(/^(flight|follow)\//.test(h)){const id=h.slice(7),p=findFlights(id,1)[0];
+    if(!p&&!moreIn)return whenMore(applyHash);  // it may be a registration, which comes with the details
     if(p){if(typeof RP!=='undefined'&&RP.on)closeReplay();if(h[1]==='o'&&!p.landed){select(p);startRide(p);}else select(p,true);}else toast(id.toUpperCase()+' isn\'t in the air in the latest snapshot.');}
   else if(h.startsWith('area/')){const id=h.slice(5);whenStatic(()=>{if(DATA.areas.index.some(x=>x[0]===id))setArea(id);else toast('That place isn\'t on the map.');});}
   else if(h.startsWith('ask/'))runAsk(h.slice(4));
@@ -1693,12 +1722,16 @@ Object.keys(MODES).forEach(id=>$(id).addEventListener('click',()=>{closeRoutes()
   $('sliderWrap').hidden=state.mode!=='elec';renderKey();recolor();buildRoute();renderCard();summary();}));
 function applyTrails(){trails.visible=tails.visible=!(typeof RP!=='undefined'&&RP.on);if(typeof leave!=='undefined'&&(ride.p||leave.p))trails.visible=false;}
 const dens=$('dens');const sliderToDens=v=>Math.round(Math.pow(10,2+v/1000*1.5)/10)*10;
-function onDens(){state.dens=sliderToDens(+dens.value);$('densOut').textContent=fmt(state.dens)+' Wh/kg';recolor();summary();renderCard();buildRoute();renderKey();}
+function onDens(){state.dens=sliderToDens(+dens.value);$('densOut').textContent=fmt(state.dens)+' Wh/kg';dens.setAttribute('aria-valuetext',fmt(state.dens)+' watt-hours per kilogram');recolor();summary();renderCard();buildRoute();renderKey();}
 dens.addEventListener('input',onDens);
 const infoBtn=$('infoBtn'),info=$('info');
 $('liteBox').checked=FH_LITE;
 $('liteBox').addEventListener('change',e=>{try{localStorage.setItem('fh-lite',e.target.checked?'1':'0');}catch(err){}location.reload();});
-function setAbout(open){info.hidden=!open;infoBtn.setAttribute('aria-expanded',String(open));if(open)$('aboutClose').focus({preventScroll:true});}
+let aboutFrom=null;
+function setAbout(open){if(open===!info.hidden)return;if(open)aboutFrom=document.activeElement;info.hidden=!open;infoBtn.setAttribute('aria-expanded',String(open));
+  if(open)$('aboutClose').focus({preventScroll:true});else{(aboutFrom&&aboutFrom!==document.body&&aboutFrom.checkVisibility&&aboutFrom.checkVisibility()?aboutFrom:infoBtn).focus({preventScroll:true});aboutFrom=null;}}
+info.addEventListener('keydown',e=>{if(e.key!=='Tab')return;const f=[...info.querySelectorAll('button,a[href],input')],a=f[0],z=f[f.length-1];
+  if(e.shiftKey?document.activeElement===a:document.activeElement===z){e.preventDefault();(e.shiftKey?z:a).focus();}});
 infoBtn.addEventListener('click',()=>setAbout(info.hidden));
 $('aboutClose').addEventListener('click',()=>setAbout(false));
 info.addEventListener('click',e=>{if(e.target===info)setAbout(false);});
@@ -1826,6 +1859,7 @@ function askMatches(A){ // planes that pass every filter (and the area, if one w
   return list;}
 function runAsk(text){
   if(/\b(over|near|above|around|by)\s+me\b|\boverhead\b|\bmy (location|area|city)\b|\bnear(by| here)\b/i.test(text)){locateMe();return;}
+  if(!moreIn&&/\b(military|oldest|newest|youngest)\b/i.test(text)){whenMore(()=>runAsk(text));return;}  // answered from the details
   const A=parseAsk(text);if(!A){toast('Not sure how to answer that. Try “longest flight”, “A380s” or “flights to London”.');return;}
   if(typeof RP!=='undefined'&&RP.on)closeReplay();
   closeRoutes();
@@ -1852,8 +1886,9 @@ const I_NEAR='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-
 const closeSearch=()=>{res.hidden=true;q.value='';q.blur();};
 // every suggestion is one row; picking it (click, tap, or Enter on the highlighted row) closes the search and does `act`
 const sec=t=>{const d=document.createElement('div');d.className='sec';d.textContent=t;res.appendChild(d);};
-const opt=(html,cls,act)=>{const b=document.createElement('button');b.type='button';b.tabIndex=-1;b.setAttribute('role','option');b.className=cls;b.innerHTML=html;
-  b.addEventListener('click',()=>{closeSearch();act();});res.appendChild(b);};
+const opt=(html,cls,act)=>{const b=document.createElement('button');b.type='button';b.tabIndex=-1;b.setAttribute('role','option');b.id='opt'+res.children.length;b.className=cls;b.innerHTML=html;
+  b.addEventListener('click',()=>{const key=q.dataset.key;delete q.dataset.key;closeSearch();act();
+    if(key&&(document.activeElement===document.body||!document.activeElement)){const c=!card.hidden&&$('closeCard');(c||canvas).focus({preventScroll:true});}});res.appendChild(b);};  // picked with Enter: the keyboard goes on to the flight's card, or the globe
 const say=html=>{const d=document.createElement('p');d.className='none';d.innerHTML=html;res.appendChild(d);};
 // the same box jumps to any view or tool: “weather”, “replay”, “top routes”. Pressing / opens it with these listed first,
 // and typing / before a word looks through these alone. on: is it showing now (picking it again turns it off)?
@@ -1900,12 +1935,12 @@ function suggest(){
   else say('Nothing in this snapshot matches <b>“'+esc(raw)+'”</b>. Try a flight number like UA123, a city, an airport code or a view like “weather”.');
   res.hidden=false;
 }
-q.addEventListener('focus',suggest);
+q.addEventListener('focus',()=>{loadMore();suggest();});
 q.addEventListener('input',suggest);
 // Enter picks the highlighted row. With an empty box nothing is highlighted, so Enter does nothing; when nothing matches, the list says so.
 q.addEventListener('keydown',e=>{
   if(e.isComposing)return;  // (Enter stops here: the same press must not end a tour it has just started)
-  if(e.key==='Enter'){e.preventDefault();e.stopPropagation();if(res.hidden)suggest();const b=res.querySelector('button.on');if(b)b.click();return;}
+  if(e.key==='Enter'){e.preventDefault();e.stopPropagation();if(res.hidden)suggest();const b=res.querySelector('button.on');if(b){q.dataset.key='1';b.click();}return;}
   if(e.key!=='ArrowDown'&&e.key!=='ArrowUp')return;
   e.preventDefault();if(res.hidden){suggest();return;}
   const rows=[...res.querySelectorAll('button')];if(!rows.length)return;
@@ -1915,11 +1950,14 @@ q.addEventListener('keydown',e=>{
 // ways out of the search without picking anything: the ✕, Escape, a click or tap anywhere else, or tabbing away
 {const box=q.closest('.search');
   const sync=()=>{qx.hidden=res.hidden&&!q.value;q.setAttribute('aria-expanded',String(!res.hidden));};
+  const mark=()=>{const on=!res.hidden&&res.querySelector('button.on');res.querySelectorAll('button').forEach(b=>{const v=String(b===on);if(b.getAttribute('aria-selected')!==v)b.setAttribute('aria-selected',v);});
+    if(on)q.setAttribute('aria-activedescendant',on.id);else q.removeAttribute('aria-activedescendant');};
+  new MutationObserver(mark).observe(res,{childList:true,subtree:true,attributes:true,attributeFilter:['class','hidden']});
   q.addEventListener('input',sync);new MutationObserver(sync).observe(res,{attributes:true,attributeFilter:['hidden']});
   qx.addEventListener('click',closeSearch);
   document.addEventListener('pointerdown',e=>{if(!res.hidden&&!box.contains(e.target))res.hidden=true;},true);
   box.addEventListener('focusout',e=>{if(!box.contains(e.relatedTarget)&&e.relatedTarget)res.hidden=true;});}
-addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(!res.hidden){res.hidden=true;if(!q.value)q.blur();}else if(!info.hidden){info.hidden=true;infoBtn.setAttribute('aria-expanded','false');}else if(ride.p)stopRide();else if(state.sel){const back=board.list&&card.contains(document.activeElement);select(null);if(back){const r=$('board').querySelector('.brow');if(r)r.focus({preventScroll:true});}}else if(board.list&&!$('board').hidden){setList(false);$('listBtn').focus({preventScroll:true});}else if(state.q)clearAsk();else if(area.on)clearArea();});
+addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(!res.hidden){res.hidden=true;if(!q.value)q.blur();}else if(!info.hidden)setAbout(false);else if(ride.p)stopRide();else if(state.sel){const back=board.list&&card.contains(document.activeElement);select(null);if(back){const r=$('board').querySelector('.brow');if(r)r.focus({preventScroll:true});}}else if(board.list&&!$('board').hidden){setList(false);$('listBtn').focus({preventScroll:true});}else if(state.q)clearAsk();else if(area.on)clearArea();});
 
 // ---------- 24-hour replay: one frame per hour, recorded by the site's refresh job ----------
 // Planes seen in two neighbouring frames glide between them along a great circle; planes that take off or land in
@@ -1983,7 +2021,7 @@ function replayDraw(){
   const A=F[i],B=F[i+1]||A,f=B===A?0:clamp((RP.t-A.t)/(B.t-A.t),0,1);rU.uF.value=f;glowU.a.value=A.glow;glowU.b.value=B.glow;glowU.f.value=f;
   const planesNow=Math.round(lerp(A.n,B.n,f));
   const when=rWhen(RP.t),count=F.length<2?'First hour recorded · more each hour':fmt(planesNow)+' planes';
-  if($('rpTime').textContent!==when)$('rpTime').textContent=when;if($('rpCount').textContent!==count)$('rpCount').textContent=count;
+  if($('rpTime').textContent!==when){$('rpTime').textContent=when;$('rpRange').setAttribute('aria-valuetext',when);}if($('rpCount').textContent!==count)$('rpCount').textContent=count;
   if(+$('rpRange').value!==Math.round(RP.t))$('rpRange').value=String(Math.round(RP.t));
 }
 function replayTicks(){const F=RP.frames,t0=F[0].t,t1=F[F.length-1].t,el=$('rpTicks');el.textContent='';if(t1-t0<3*3600)return;
@@ -2126,7 +2164,7 @@ function renderRoutes(el){
   const row=(r,i)=>'<button class="brow" data-i="'+i+'" aria-pressed="'+(r===routes.sel)+'"><span class="b1"><b>'+esc(cityOf(r.a))+' ↔ '+esc(cityOf(r.b))+'</b><small>'+esc(AP[r.a][0])+' ↔ '+esc(AP[r.b][0])+' · '+planeCount(r.planes.length)+'</small></span>'+
     '<span class="b2"><b class="num">'+fmt(r.burn/1000)+' t</b><small>an hour</small></span><span class="share" aria-hidden="true"><i style="width:'+Math.round(r.k*100)+'%"></i></span></button>';
   const html='<div class="card-head"><div><div class="cs">Top routes</div><div class="sub">By fuel burned an hour, both directions together</div></div>'+
-    '<button class="icon-btn" id="boardClose" aria-label="Close top routes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>'+
+    '<button class="icon-btn" id="boardClose" aria-label="Close top routes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>'+
     '<div class="blist">'+routes.list.map(row).join('')+'</div>'+
     '<div class="foot">Fuel estimates for the planes in the air at this snapshot, so the order changes through the day. Flights with no route on file aren\'t counted.</div>';
   if(html===el._html&&!el.hidden)return;
@@ -2170,7 +2208,7 @@ function renderNear(el){
       '<span class="b2"><b class="num">'+fmt(x.d)+' km</b><small>'+fmt(p.alt)+' ft</small></span><span class="b3">'+esc((p.B&&p.type?p.type+' · ':'')+fuel)+'</span></button>';};
   const st=el.querySelector('.blist')?el.querySelector('.blist').scrollTop:0;
   const html='<div class="card-head"><div><div class="cs">Over you</div><div class="sub">'+rows.length+' plane'+(rows.length===1?'':'s')+' within '+km+' km · nearest first</div></div>'+
-    '<button class="icon-btn" id="boardClose" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>'+
+    '<button class="icon-btn" id="boardClose" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>'+
     '<div class="blist">'+(rows.length?rows.slice(0,60).map(row).join(''):'<p class="note">No planes on file within '+km+' km right now. Try a bigger circle with the “within” menu at the top.</p>')+'</div>'+
     '<div class="foot">Distances are along the ground from where your browser says you are. Positions are from the latest hourly snapshot, moved along at each plane’s speed.</div>';
   if(html===el._html&&!el.hidden)return;el._html=html;el._list=0;el.innerHTML=html;
@@ -2184,7 +2222,7 @@ $('meBtn').addEventListener('click',locateMe);
   const setCred=open=>{pop.hidden=!open;btn.setAttribute('aria-expanded',String(open));};
   btn.addEventListener('click',e=>{e.stopPropagation();setCred(pop.hidden);});
   document.addEventListener('pointerdown',e=>{if(!pop.hidden&&!$('attrib').contains(e.target))setCred(false);},true);
-  addEventListener('keydown',e=>{if(e.key==='Escape'&&!pop.hidden)setCred(false);});}
+  addEventListener('keydown',e=>{if(e.key==='Escape'&&!pop.hidden){const back=pop.contains(document.activeElement);setCred(false);if(back)btn.focus();}});}
 // ---------- follow a flight: the camera rides behind one plane while its fuel counts down ----------
 // The followed plane is drawn as a small 3D airliner (far larger than life, like the arrows). The camera sits behind and
 // above it, looking the way it's heading. Drag to look around the plane, scroll or pinch to move closer or away, tap

@@ -1,7 +1,7 @@
 <title>One HZN-1 block as a real chip layout · Fuel Horizon</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@600&family=Figtree:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@600&family=Figtree:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;1,6..72,400&display=swap">
 <style>
 /* Night: what was built, the layout, the checker running in the browser, the tests. Paper: how it works and what comes next.
    The shared look (header, headline, figures, panels, buttons, sheets, footer) is in assets/pages.css. */
@@ -42,7 +42,7 @@
 @media (min-width:600px) and (max-width:980px){.say{min-height:3.1em}}
 @media (max-width:420px){.side .seg button{padding:7px 9px;font-size:14px}}
 @media (max-width:980px){.stack>.run{grid-template-columns:minmax(0,1fr)}.stage{min-height:0;height:min(92vw,520px);margin:0 calc(-1*clamp(20px,4vw,56px))}}
-.bits{display:grid;grid-template-columns:repeat(16,minmax(0,1fr));gap:3px}
+.bits{display:grid;grid-template-columns:repeat(auto-fill,minmax(21px,1fr));gap:3px}
 @media (min-width:600px) and (max-width:980px){.bits{grid-template-columns:repeat(28,minmax(0,1fr))}}
 .bit{all:unset;cursor:pointer;aspect-ratio:1/1.1;border-radius:3px;display:grid;place-items:center;font:500 12px/1 var(--f-mono);color:var(--muted);
   background:color-mix(in srgb,var(--f) 10%,var(--raise));border-bottom:2px solid color-mix(in srgb,var(--f) 70%,transparent);transition:background .12s,color .12s,transform .12s}
@@ -413,7 +413,7 @@ count <= count + <span class="n">7'd1</span>;
     at = 0; st = Chip.start(); stop(); Stage.loadTrain(bits, colors.map((c, i) => flipped.has(i) ? '#ff6b5e' : c)); Stage.clear(Chip.values); show(); if (text) say(text);
   }
   function show() {
-    [...$('bits').children].forEach((el, i) => { el.textContent = bits[i]; el.classList.toggle('one', bits[i] === 1); el.classList.toggle('flip', flipped.has(i)); el.classList.toggle('cur', i === at - 1 && at < bits.length); el.classList.toggle('past', i < at - 1); });
+    [...$('bits').children].forEach((el, i) => { el.textContent = bits[i]; el.setAttribute('aria-label', `Bit ${i + 1}, ${bits[i]}`); el.classList.toggle('one', bits[i] === 1); el.classList.toggle('flip', flipped.has(i)); el.classList.toggle('cur', i === at - 1 && at < bits.length); el.classList.toggle('past', i < at - 1); });
     regCells.forEach((c, i) => c.classList.toggle('one', (st.rem >> (23 - i)) & 1));
     $('r-n').textContent = at; $('r-icao').textContent = at >= 32 ? hex6(st.head & 0xFFFFFF) : '------';
     const v = $('r-v'), ok = st.ok; v.textContent = st.done ? (ok ? 'OK' : 'BAD') : '...'; v.className = st.done ? (ok ? 'good' : 'bad') : '';

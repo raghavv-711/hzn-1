@@ -3,8 +3,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="../assets/site.css?v=aae249219f">
-<link rel="stylesheet" href="../assets/pages.css?v=387d07dffe">
+<link rel="apple-touch-icon" href="../assets/touch-icon.png">
+<link rel="stylesheet" href="../assets/site.css?v=574ae0f363">
+<link rel="stylesheet" href="../assets/pages.css?v=0182dc042d">
 <script src="../assets/analytics.js?v=d8e57b82e5" defer></script>
 <script src="../assets/sitenav.js?v=43473671c5" defer></script>
 <script src="../assets/motion.js?v=fb35395351" defer></script>
@@ -12,19 +13,22 @@
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:site_name" content="Fuel Horizon">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#0b0d10">
 <meta name="twitter:card" content="summary_large_image">
 <script src="../assets/glossary.js?v=1ec3cdfa1b" defer></script>
 <script src="../assets/pencil.js?v=bfac4330f6"></script>
-<meta property="og:image" content="https://hzn1.com/assets/og-model.jpg?v=d8577b313c">
-<meta name="description" content="How accurate Fuel Horizon's fuel estimates are: a per-aircraft model checked against 126 published fuel-burn figures, within about 5% on figures it never saw.">
-<meta property="og:description" content="How accurate Fuel Horizon's fuel estimates are: a per-aircraft model checked against 126 published fuel-burn figures, within about 5% on figures it never saw.">
+<meta property="og:image" content="https://hzn1.com/assets/og-model.jpg?v=1fd2e6a6cd">
+<meta property="og:image:alt" content="A chart of predicted against published fuel burn, with the dots close to the line.">
+<meta name="description" content="How close Fuel Horizon's estimates are: a fuel model for each aircraft type, checked against 126 published figures and about 5% off on ones it never saw.">
+<meta property="og:description" content="How close Fuel Horizon's estimates are: a fuel model for each aircraft type, checked against 126 published figures and about 5% off on ones it never saw.">
 <link rel="canonical" href="https://hzn1.com/model/">
 <meta property="og:url" content="https://hzn1.com/model/">
 <meta property="og:title" content="How accurate the fuel estimates are · Fuel Horizon">
 <title>How accurate the fuel estimates are · Fuel Horizon</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@600&family=Figtree:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@600&family=Figtree:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;1,6..72,400&display=swap">
 <style>
 /* Night: the verdict and its numbers, how well the planes in the air right now were checked (from the Dashboard's
    latest snapshot), then the evidence (two charts, the misses, the corrections, every figure). Charts are drawn in
@@ -259,7 +263,7 @@ tbody tr:hover{background:var(--surface)}
         <label class="sort-m">Sort <select id="sortSel"><option value="calE">Tuned error</option><option value="rawE">OpenAP error</option><option value="model">Aircraft A to Z</option><option value="nmi">Trip length</option><option value="pub">Published kg/km</option></select></label>
         <span class="count" id="count"></span>
       </div>
-      <div class="table-wrap"><table id="tbl"><thead><tr>
+      <div class="table-wrap" tabindex="0" role="region" aria-label="Every aircraft checked, as a table"><table id="tbl"><thead><tr>
         <th data-k="model" aria-sort="none"><button type="button">Aircraft</button></th>
         <th data-k="type" aria-sort="none"><button type="button">Type</button></th>
         <th data-k="nmi" aria-sort="none"><button type="button">Trip (nmi)</button></th>
@@ -381,7 +385,7 @@ function drawScatter(){
   const ax=nx+(narrow?112:176),ay=ny+(narrow?14:8),tx=ex-10,ty=ey-14;
   pc.path([[ax,ay],[ax+(tx-ax)*.55,ay+(ty-ay)*.16],[ax+(tx-ax)*.9,ay+(ty-ay)*.6],[tx,ty]],{cls:'hi',sw:1.8,after:1.7,took:.6,once:true});
   pc.path([[tx-9,ty-8],[tx,ty],[tx+4,ty-12]],{cls:'hi',sw:1.8,after:2.2,took:.3,once:true});
-  pts=held.map(f=>{const p=el('g',{class:'pt',tabindex:'0','aria-label':f.model+', '+f.nmi+' nautical miles'},g);
+  pts=held.map(f=>{const p=el('g',{class:'pt',tabindex:'0',role:'img','aria-label':f.model+', '+f.nmi+' nautical miles'},g);
     el('circle',{r:narrow?4:4.6},p);
     if(narrow)el('circle',{r:11,fill:'transparent',stroke:'none',class:'hit'},p); // bigger tap target
     p._f=f;return p;});

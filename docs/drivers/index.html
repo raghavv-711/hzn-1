@@ -3,8 +3,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="../assets/site.css?v=aae249219f">
-<link rel="stylesheet" href="../assets/pages.css?v=387d07dffe">
+<link rel="apple-touch-icon" href="../assets/touch-icon.png">
+<link rel="stylesheet" href="../assets/site.css?v=574ae0f363">
+<link rel="stylesheet" href="../assets/pages.css?v=0182dc042d">
 <script src="../assets/analytics.js?v=d8e57b82e5" defer></script>
 <script src="../assets/sitenav.js?v=43473671c5" defer></script>
 <script src="../assets/motion.js?v=fb35395351" defer></script>
@@ -12,19 +13,22 @@
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:site_name" content="Fuel Horizon">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#0b0d10">
 <meta name="twitter:card" content="summary_large_image">
 <script src="../assets/glossary.js?v=1ec3cdfa1b" defer></script>
 <script src="../assets/pencil.js?v=bfac4330f6"></script>
-<meta property="og:image" content="https://hzn1.com/assets/og-drivers.jpg?v=8c20fb0585">
-<meta name="description" content="An idea for ride-hail drivers: estimate fuel left from trips, predict the next fill-up and steer it to a partner station that pays for the visit. Watch a simulated shift and the economics.">
-<meta property="og:description" content="An idea for ride-hail drivers: estimate fuel left from trips, predict the next fill-up and steer it to a partner station that pays for the visit. Watch a simulated shift and the economics.">
+<meta property="og:image" content="https://hzn1.com/assets/og-drivers.jpg?v=6c1604d6e6">
+<meta property="og:image:alt" content="Drawings of a car, a phone, a fuel pump and a coin, joined by arrows.">
+<meta name="description" content="An idea for ride-hail drivers: estimate fuel from the miles driven, predict the next fill-up and suggest a partner station. Watch a simulated shift.">
+<meta property="og:description" content="An idea for ride-hail drivers: estimate fuel from the miles driven, predict the next fill-up and suggest a partner station. Watch a simulated shift.">
 <link rel="canonical" href="https://hzn1.com/drivers/">
 <meta property="og:url" content="https://hzn1.com/drivers/">
-<meta property="og:title" content="An idea: Fuel Horizon for ride-hail drivers · Fuel Horizon">
-<title>An idea: Fuel Horizon for ride-hail drivers · Fuel Horizon</title>
+<meta property="og:title" content="An idea for ride-hail drivers · Fuel Horizon">
+<title>An idea for ride-hail drivers · Fuel Horizon</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@600&family=Figtree:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@600&family=Figtree:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;1,6..72,400&display=swap">
 <style>
 /* An idea, not a product. Night: the pitch, a simulated shift you can watch, who pays whom.
    Paper: how the estimate works and what exists today. The city, the tank chart and the fee split are drawn in pencil
@@ -245,7 +249,7 @@ td.win{color:var(--good);font-weight:600}
             <dt>Stations</dt><dd>Partner locations, prices and current offers</dd>
           </dl>
         </div>
-        <div class="code"><span class="c">// fuel left, no sensor</span>
+        <div class="code" tabindex="0" role="region" aria-label="Example code"><span class="c">// fuel left, no sensor</span>
 fuel = <span class="h">tank</span>                    <span class="c">// at the last fill-up</span>
      − miles_city / <span class="h">mpg_city</span>
      − miles_hwy  / <span class="h">mpg_hwy</span>
