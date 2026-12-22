@@ -26,7 +26,7 @@ PIECE = 2048  # pixels per request (EOX allows up to 4,096)
 W, H = 12288, 6144  # whole globe
 URL = ("https://tiles.maps.eox.at/wms?service=WMS&request=GetMap&version=1.1.1&layers={layer}&styles=&srs=EPSG:4326"
        "&bbox={w},{s},{e},{n}&width={px}&height={px}&format=image/jpeg")
-SIZES = (("", 6144, 76), ("-small", 3072, 82), ("-1k", 1536, 80))  # suffix, pixels, WebP quality
+SIZES = (("", 6144, 76), ("-small", 3072, 68), ("-1k", 1536, 62))  # suffix, pixels, WebP quality
 
 
 def main():

@@ -258,7 +258,7 @@ def stamp_landing():
     for n in SHARED + ("glossary", "tour"):
         s = re.sub(rf'src="assets/{n}\.js(\?v=[0-9a-f]+)?"', f'src="assets/{n}.js?v={version(DOCS / "assets" / f"{n}.js")}"', s)
     s = re.sub(r'href="assets/site\.css(\?v=[0-9a-f]+)?"', 'href="assets/site.css?v=' + version(DOCS / "assets" / "site.css") + '"', s)
-    s = re.sub(r'assets/(milkyway|moon)\.webp(\?v=[0-9a-f]+)?', lambda m: f'assets/{m.group(1)}.webp?v=' + version(DOCS / "assets" / f"{m.group(1)}.webp"), s)
+    s = re.sub(r'assets/(milkyway|milkyway-small|moon)\.webp(\?v=[0-9a-f]+)?', lambda m: f'assets/{m.group(1)}.webp?v=' + version(DOCS / "assets" / f"{m.group(1)}.webp"), s)
     s = re.sub(r'globe/lines\.bin(\?v=[0-9a-f]+)?', 'globe/lines.bin?v=' + version(DOCS / "globe" / "lines.bin"), s)
     s = re.sub(r'assets/stars\.bin(\?v=[0-9a-f]+)?', 'assets/stars.bin?v=' + version(DOCS / "assets" / "stars.bin"), s)
     s = re.sub(r'(<meta property="og:image" content="[^"]*/assets/og\.jpg)(\?v=[0-9a-f]+)?"', lambda m: m.group(1) + "?v=" + version(DOCS / "assets" / "og.jpg") + '"', s)
@@ -307,6 +307,8 @@ def write(name, html):
             f'<meta name="description" content="{d}">\n<meta property="og:description" content="{d}">\n'
             f'<link rel="canonical" href="{SITE}{name}/">\n<meta property="og:url" content="{SITE}{name}/">\n')
     t = re.search(r"<title>(.*?)</title>", html)
+    if name == "globe":  # fetched while the flights and three.js download, not after them
+        page += "".join(f'<link rel="preload" as="image" href="earth-{s}-1k.webp">\n' for s in ("west", "east"))
     if t:
         page += f'<meta property="og:title" content="{t.group(1)}">\n'
     head = versioned(HEAD)
@@ -386,10 +388,19 @@ def globe_points(d):
 
 def write_globe_data(d):
     """Split a snapshot into static.js (outlines and place names, which never change) and data.js (the flights),
-    so the hourly refresh only changes the smaller file."""
+    so the hourly refresh only changes the smaller files."""
     static = {k: d.pop(k) for k in ("areas", "places") if k in d}
     if static:
         (DOCS / "globe" / "static.js").write_text("window.FH_STATIC=" + json.dumps(static, separators=(",", ":"), ensure_ascii=False).replace("</", "<\\/") + ";\n")
+    write_flights(d)
+
+
+def write_flights(d):
+    """The flights in two files: data.js has what the globe needs to draw them, and more.json the aircraft details and
+    flown paths, which the page fetches after the globe is up. Both carry the snapshot's time, so they can be matched."""
+    more = {"t": d["t"], **{k: d.pop(k) for k in ("trails", "info") if k in d}}
+    if len(more) > 1:
+        (DOCS / "globe" / "more.json").write_text(json.dumps(more, separators=(",", ":"), ensure_ascii=False))
     (DOCS / "globe" / "data.js").write_text("window.FH_DATA=" + json.dumps(d, separators=(",", ":"), ensure_ascii=False).replace("</", "<\\/") + ";\n")
 
 
@@ -471,7 +482,10 @@ def build(data_json=None):
         d = json.loads(Path(data_json).read_text())
         globe_points(d)
         write_globe_data(d)
-        print("refreshed docs/globe/data.js and docs/assets/globe-points.json")
+        print("refreshed docs/globe/data.js, more.json and docs/assets/globe-points.json")
+    s = (DOCS / "globe" / "data.js").read_text()
+    if '"trails":' in s:  # a snapshot from before more.json: split it now
+        write_flights(json.loads(s[s.index("=") + 1:s.rindex("}") + 1]))
     # globe: data and imagery are separate files the browser can cache; phones get half-size imagery,
     # larger screens load it first and then swap in the full-resolution version
     g = (SRC / "globe.html").read_text()
@@ -479,7 +493,7 @@ def build(data_json=None):
             LOADING.replace("__STILL_V__", version(DOCS / "globe" / "data.js"))
             + f'<script src="data.js?v={version(DOCS / "globe" / "data.js")}"></script>')
     g = rep(g, '<script>const EARTH_WEST="data:image/jpeg;base64,__EARTH0__";</script>',
-            f'<script>const STATIC_JS="static.js?v={version(DOCS / "globe" / "static.js")}",LINES_BIN="lines.bin?v={version(DOCS / "globe" / "lines.bin")}";'
+            f'<script>const STATIC_JS="static.js?v={version(DOCS / "globe" / "static.js")}",LINES_BIN="lines.bin?v={version(DOCS / "globe" / "lines.bin")}",MORE_JSON="more.json?v={version(DOCS / "globe" / "more.json")}";'
             'const EARTH_FIRST=["earth-west-1k.webp","earth-east-1k.webp"],EARTH_WEST="earth-west-small.webp",EARTH_EAST="earth-east-small.webp";'
             'const EARTH_HI=Math.min(screen.width,screen.height)<820||(navigator.connection&&navigator.connection.saveData)?null:["earth-west.webp","earth-east.webp"];</script>')
     g = rep(g, '<script>const EARTH_EAST="data:image/jpeg;base64,__EARTH1__";</script>\n', '')
@@ -490,13 +504,13 @@ def build(data_json=None):
             # and, on larger screens, the full-resolution imagery
             "function buildEarth(){\n  setLoading(STILL?'Loading the 3D globe…':'Loading satellite imagery…');\n"
             "  loadEarth(EARTH_FIRST,()=>{hideLoading();earthShown=true;if(coverWanted)uncover();\n"
-            "    loadLights(()=>loadEarth(FH_LITE?[]:[EARTH_WEST,EARTH_EAST],()=>requestAnimationFrame(()=>requestAnimationFrame(()=>{uncover();loadStatic(()=>{loadSky();\n"
+            "    loadLights(()=>loadEarth(FH_LITE?[]:[EARTH_WEST,EARTH_EAST],()=>requestAnimationFrame(()=>requestAnimationFrame(()=>{uncover();loadMore();loadStatic(()=>{loadSky();\n"
             "      if(EARTH_HI)loadEarth(EARTH_HI,()=>{window.__stillReady=true;});else window.__stillReady=true;});}))));});\n}\n"
             "function loadEarth(srcs,done){let left=srcs.length;const finish=()=>{if(--left===0&&done)done();};if(!left)return done&&done();\n"
             "  srcs.forEach((src,i)=>{const img=new Image();img.onerror=finish;img.onload=()=>{")
     g = rep(g, "earthMats[i].uniforms.map.value=tex;earthMats[i].uniforms.hasMap.value=1;};img.src=src;});",
             "const old=earthMats[i].uniforms.map.value;earthMats[i].uniforms.map.value=tex;earthMats[i].uniforms.hasMap.value=1;if(old&&old.dispose)old.dispose();finish();};img.src=src;});")
-    for name, file in (("sky", "sky.js"), ("stars", "stars.bin"), ("milkyway", "milkyway.webp"), ("moon", "moon.webp")):
+    for name, file in (("sky", "sky.js"), ("stars", "stars.bin"), ("milkyway", "milkyway.webp"), ("milkyway-small", "milkyway-small.webp"), ("moon", "moon.webp")):
         g = rep(g, f"__V_{name}__", version(DOCS / "assets" / file))
     g = rep(g, "replay.json?v=__RV__", f"replay.json?v={version(DOCS / 'globe' / 'replay.json')}")
     write("globe", g)
