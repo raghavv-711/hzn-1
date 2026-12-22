@@ -174,6 +174,12 @@ button{font:inherit;color:inherit}
 .key-list li{display:flex;align-items:center;gap:6px;color:var(--text);line-height:1.3;white-space:nowrap}
 .sw{width:13px;height:13px;flex-shrink:0;-webkit-mask:var(--plane) center/contain no-repeat;mask:var(--plane) center/contain no-repeat}
 
+/* the busiest routes: the list's share bars, the key's wedge and the city names at the ends of the arcs */
+.brow[aria-pressed="true"]{background:rgba(255,255,255,.09)}
+.brow .share{grid-column:1/-1;height:3px;border-radius:2px;background:rgba(255,255,255,.07);margin-top:4px}
+.brow .share i{display:block;height:100%;border-radius:2px;background:#ffc46b}
+.wedge{width:64px;height:9px;background:linear-gradient(90deg,#a8713a,#ffe2b0);clip-path:polygon(0 40%,100% 0,100% 100%,0 60%)}
+body.routes-on .city:not(.end){display:none}
 .bar{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);display:flex;align-items:center;gap:14px;padding:8px 10px 8px 8px;width:max-content;max-width:calc(100vw - 32px);flex-wrap:wrap;justify-content:center}
 .seg{display:flex;background:rgba(255,255,255,.05);border-radius:8px;padding:3px}
 .seg button{all:unset;cursor:pointer;padding:6px 12px;border-radius:6px;font-size:13px;color:var(--muted);white-space:nowrap}
@@ -246,7 +252,8 @@ body.replaying #card,body.replaying #tip{display:none!important}
   .summary{white-space:normal;text-align:center}
   .zoom{top:calc(208px + env(safe-area-inset-top,0px));transform:none}
   .zoom button{width:44px;height:44px}
-  .seg button{padding:10px 14px}
+  .seg button{padding:10px 8px}
+  .bar{column-gap:8px}
   .icon-btn{width:44px;height:44px}
   #attrib .cred-btn{padding:9px 12px}
   .results button{padding:12px 10px}
@@ -257,6 +264,7 @@ body.replaying #card,body.replaying #tip{display:none!important}
   .replay{left:16px;right:16px;transform:none;width:auto;bottom:calc(132px + env(safe-area-inset-bottom,0px))}
   body.replaying #attrib,body.replaying .key{display:none}
 }
+@media (max-width:385px){.seg button{padding:10px 5px;font-size:12.5px}.bar{column-gap:6px;padding:8px 6px}}
 @media (prefers-reduced-motion:reduce){.more-btn svg{transition:none}}
 @media (prefers-reduced-motion:no-preference){
   .sh,.finder,.key,.bar,.zoom{animation:enter .9s var(--ease-out) .15s both}
@@ -305,6 +313,7 @@ html.still-mode body>:not(#globe){display:none!important}
     <li><b>Search</b> a flight number (UA123 or “Delta 123”), a route (JFK to LHR), city or airport, or ask “longest flight” or “A380s over Europe”. Picking an airport lists every flight heading there.</li>
     <li><b>The glow between day and night</b> is where the sun is rising or setting. It moves with the real sun. Ask “flying through sunset” to see which planes are in it, or pick a plane to see when it meets the next one.</li>
     <li><b>If electric</b> asks whether each flight could be flown on batteries as heavy as its full fuel load: white makes it, red runs out. Drag the slider to try better batteries (today's best are about 300 Wh/kg).</li>
+    <li><b>Top routes</b> draws the 20 routes burning the most fuel right now. The thicker and brighter the arc, the more fuel an hour. Pick one to see it on its own.</li>
     <li><b>Replay 24h</b> plays back the last day of air traffic.</li>
     <li><b>On a keyboard</b>, the arrow keys turn the globe, + and − zoom, and L lists the flights on screen, so you can pick one without a mouse.</li>
     <li><b>To share</b> a view, copy the address bar. It links to the flight, place or replay on screen.</li>
@@ -328,9 +337,10 @@ html.still-mode body>:not(#globe){display:none!important}
 <aside class="key glass" id="key" aria-label="Color key"></aside>
 
 <footer class="bar glass">
-  <div class="seg" role="group" aria-label="Color planes by">
+  <div class="seg" role="group" aria-label="What the globe shows">
     <button id="mFuel" aria-pressed="true">Fuel left</button>
     <button id="mElec" aria-pressed="false">If electric</button>
+    <button id="mRoutes" aria-pressed="false">Top routes</button>
   </div>
   <div class="seg"><button id="replayBtn" aria-pressed="false" aria-controls="replay">Replay 24h</button></div>
   <div class="slider" id="sliderWrap" hidden>
@@ -478,6 +488,7 @@ function elecState(p,dens){const Eb=p.cap*dens*ETA;let xdead;
 
 // ---------- state ----------
 const state={mode:'fuel',dens:300,sel:null,hover:null,more:false};
+const routes={on:false,list:[],planes:new Map(),sel:null,labels:[],mesh:null,share:0,burn:0};  // the busiest routes view, further down
 
 // ---------- scene ----------
 const canvas=$('globe');
@@ -813,6 +824,7 @@ function drawArea(){
   for(const pts of loops)for(const s of [1,1.0012]){const l=new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(pts.map(v=>v.clone().multiplyScalar(s))),mat);l.renderOrder=4;area.lines.add(l);}
 }
 function setArea(id){
+  closeRoutes();
   if(!DATA.areas)return whenStatic(()=>setArea(id));
   const sh=DATA.areas.shapes[id],ci=DATA.areas.circles[id],meta=DATA.areas.index.find(x=>x[0]===id);if(!meta)return;
   const [,kind,name,detail]=meta;
@@ -843,8 +855,9 @@ const rgb=c=>'rgb('+c.map(v=>Math.round(v*255)).join(',')+')';
 const rgba=(c,a)=>'rgba('+c.map(v=>Math.round(v*255)).join(',')+','+a+')';
 function recolor(){
   for(const p of planes){const i=p.idx;let s=SIZE[p.cls],c=[0,0,0];
-    if(p.landed||(area.on&&!p.inA&&p!==state.sel)||(state.q&&!state.q.set.has(p)&&p!==state.sel)){aSize[i]=0;p.col=C_DIM;continue;}
-    if(!p.B){c=C_DIM.slice();s*=.85;}
+    if(p.landed||(area.on&&!p.inA&&p!==state.sel)||(state.q&&!state.q.set.has(p)&&p!==state.sel)||(routes.on&&!routes.planes.has(p)&&p!==state.sel)){aSize[i]=0;p.col=C_DIM;continue;}
+    if(routes.on&&p.B){const k=routes.sel&&routes.planes.get(p)!==routes.sel?.4:1;c=C_HI.map(v=>v*k);s*=.8;}  // there the arcs carry the colour
+    else if(!p.B){c=C_DIM.slice();s*=.85;}
     else if(state.mode==='fuel')ramp(fuelState(p).frac,c);
     else if(elecState(p,state.dens).feasible)c=C_HI.slice();else{c=C_DEAD.slice();s*=.85;}
     if(p.est&&p!==state.sel){c=[c[0]*.55+.06,c[1]*.55+.07,c[2]*.55+.09];s*=.85;}  // estimated: out of receiver range, moved along its route
@@ -902,6 +915,7 @@ function placeLabels(){
   for(const el of countryEls){const c=el._c;if(!c)continue;
     if(c.v.dot(camDir)<horizon+.05){el.hidden=true;continue;}
     const s=project(c.v);el.hidden=false;size(el);el.style.transform='translate('+Math.round(s[0]-el._w/2)+'px,'+Math.round(s[1]-el._h/2)+'px)';}
+  if(routes.on)placeRouteNames(cam,cl);
   for(const l of labels){const vis=l.v.clone().normalize().dot(camDir)>1/cl;l.el.hidden=!vis;if(!vis)continue;
     const s=project(l.v);size(l.el);l.el.style.transform='translate('+Math.round(s[0]-l.el._w/2)+'px,'+Math.round(s[1]-l.el._h*1.4)+'px)';}
 }
@@ -911,6 +925,7 @@ function summary(){
   if(typeof RP!=='undefined'&&RP.on&&RP.frames&&RP.frames.length){const F=RP.frames;let i=0;while(i<F.length-2&&F[i+1].t<=RP.t)i++;const A=F[i],B=F[i+1]||A,f=B===A?0:clamp((RP.t-A.t)/(B.t-A.t),0,1);
     $('snapTxt').innerHTML='Replay · <b class="num">'+esc(rWhen(RP.t))+'</b>';
     $('summary').innerHTML='<b class="num">'+fmt(Math.round(lerp(A.n,B.n,f)))+'</b> planes in the air · about <b class="num">'+fmt(lerp(A.burn,B.burn,f)/1000,0)+' t</b> of fuel an hour (modelled flights)';return;}
+  if(routes.on)$('summary').innerHTML='These <b class="num">'+routes.list.length+'</b> routes burn about <b class="num">'+fmt(routes.burn/1000)+' t</b> of fuel an hour, <b class="num">'+fmt(routes.share*100)+'%</b> of the total';
   let all=0,air=0,burn=0,rt=0,feas=0;
   for(const p of planes){if(p.landed)continue;all++;if(area.on&&!p.inA)continue;if(state.q&&!state.q.set.has(p))continue;air++;burn+=p.burnEff;if(p.B){rt++;if(elecState(p,state.dens).feasible)feas++;}}
   const mins=Math.round((Date.now()-LOADED)/60000);
@@ -920,6 +935,7 @@ function summary(){
   $('snapTxt').innerHTML=stale?'<span class="pl">Data from </span><b>'+age+' ago</b>'+(ageH<48?'<span class="pl"> · '+ct(SNAP)+'</span>':''):'<span class="pl">Snapshot · </span><b class="num">'+ct(SNAP).replace(/ (\S+)$/,'<span class="pl"> $1</span>')+'</b>'+(mins>=1?' <span class="num pl">+'+Math.min(mins,30)+' min</span>':'');  // .pl parts drop out on phones, so the pill never clips
   const asked=state.q?' matching “'+esc(state.q.label)+'”':'';
   const where=asked+(!area.on||(state.q&&/(^| · )over /.test(state.q.label))?'':area.circle?' within '+fmt(area.circle.km)+' km of '+esc(area.name):' over '+esc(area.name));
+  if(routes.on)return;
   const el=$('summary');
   if(state.mode==='fuel')el.innerHTML='<b class="num">'+fmt(air)+'</b> planes'+where+' · about <b class="num">'+fmt(burn/1000,burn<1e4?1:0)+' t</b> of fuel burned per hour';
   else el.innerHTML='<b class="num">'+fmt(feas)+'</b> of '+fmt(rt)+' flights'+where+' ('+fmt(rt?feas/rt*100:0,1)+'%) could finish on batteries';
@@ -990,8 +1006,9 @@ function fuelAtArrival(p){ // what should be left in the tanks on landing (reser
   if(p.fm&&p.fm[0])return Math.max(0,p.fm[0]-Math.min(p.fm[0],usedAt(p,p.Dk)));
   return Math.max(0,p.planned-p.burnEff*(p.Dk/p.ck+OVH_TO));}
 function renderBoard(){
-  const el=$('board'),byArea=area.on&&(area.kind==='Airport'||area.kind==='Near you'),show=(byArea||board.list)&&!state.sel&&!(typeof RP!=='undefined'&&RP.on);
+  const el=$('board'),byArea=area.on&&(area.kind==='Airport'||area.kind==='Near you'),show=(byArea||board.list||routes.on)&&!state.sel&&!(typeof RP!=='undefined'&&RP.on);
   if(!show){el.hidden=true;document.body.classList.toggle('card-open',!!state.sel);return;}
+  if(routes.on){renderRoutes(el);return;}
   if(!byArea){renderList(el);return;}
   if(area.kind==='Near you'){renderNear(el);return;}
   const code=area.id.split(':')[1],now=simNow();
@@ -1019,7 +1036,7 @@ function renderBoard(){
 }
 // the flights on screen as a list: the same planes as the globe, for screen readers, keyboards and anyone who'd rather
 // read than click dots. Nearest the middle of the view first; it follows the globe as you move it.
-function setList(on){board.list=on;$('listBtn').setAttribute('aria-pressed',on?'true':'false');if(on&&state.sel)select(null);renderCard();
+function setList(on){if(on)closeRoutes();board.list=on;$('listBtn').setAttribute('aria-pressed',on?'true':'false');if(on&&state.sel)select(null);renderCard();
   if(on){const b=$('board').querySelector('.brow')||$('boardClose');if(b)b.focus({preventScroll:true});}}
 function onScreen(){const cam=camera.position,d=cam.length(),cd=cam.clone().normalize(),out=[];
   for(const p of planes){if(p.landed||(area.on&&!p.inA)||(state.q&&!state.q.set.has(p)))continue;
@@ -1072,7 +1089,7 @@ function sheet(el,close){let y0=null,dy=0,top0=0;
     if(top0<=0&&el.scrollTop<=0&&dy>70){if(full)el.classList.remove('full');else close();}else if(!full&&dy<-30)el.classList.add('full');y0=null;sheet.held=false;};
   document.addEventListener('touchend',lift,{passive:true});document.addEventListener('touchcancel',lift,{passive:true});
   el.addEventListener('click',e=>{if(PHONE()&&e.clientY-el.getBoundingClientRect().top<24&&!e.target.closest('button'))el.classList.toggle('full');});}
-sheet(card,()=>select(null));sheet($('board'),()=>{if(area.on&&(area.kind==='Airport'||area.kind==='Near you'))clearArea();else if(board.list)setList(false);else{$('board').hidden=true;renderCard();}});
+sheet(card,()=>select(null));sheet($('board'),()=>{if(routes.on)closeRoutes();else if(area.on&&(area.kind==='Airport'||area.kind==='Near you'))clearArea();else if(board.list)setList(false);else{$('board').hidden=true;renderCard();}});
 const shift={cur:0,want:0};
 function updateShift(){const el=!card.hidden?card:!$('board').hidden?$('board'):null;
   shift.want=PHONE()&&el?Math.min(el.getBoundingClientRect().height,innerHeight*.6)/2:0;}
@@ -1126,7 +1143,7 @@ async function sharePicture(p){if(!p)return;const id=p.cs||p.hex.toUpperCase(),u
 // the key is one line: what the colours mean in the current mode
 function renderKey(){
   const sw=(c,t)=>'<li><span class="sw" style="background:'+rgb(c)+'"></span>'+t+'</li>';
-  $('key').innerHTML='<ul class="key-list">'+(state.mode==='elec'
+  $('key').innerHTML='<ul class="key-list">'+(routes.on?'<li>Less fuel <span class="wedge"></span> More fuel an hour</li>':state.mode==='elec'
     ?sw(C_HI,'Makes it on batteries')+sw(C_DEAD,'Runs out')
     :sw(C_HI,'Plenty of fuel')+sw(C_MID,'Low')+sw(C_LO,'Near reserve'))+'</ul>';
 }
@@ -1135,7 +1152,7 @@ function renderKey(){
 const fitScale=()=>{const a=innerWidth/innerHeight;return a<1.1?Math.min(2.3,1.05/a):1;};
 function flyTo(dirV,dist){uncover();const from=camera.position.clone();fly={from:from.clone().normalize(),to:dirV.clone().normalize(),d0:from.length(),d1:dist,t0:performance.now()};}
 function select(p,doFly){state.sel=p||null;buildRoute();recolor();renderCard();if(p&&doFly)flyTo(p.pos,Math.min(camera.position.length(),2.6));
-  if(p)setHash('flight/'+(p.cs||p.hex));else if(/^#flight\//.test(location.hash))setHash(area.on&&area.id?'area/'+area.id:'');}
+  if(p)setHash('flight/'+(p.cs||p.hex));else if(/^#flight\//.test(location.hash))setHash(area.on&&area.id?'area/'+area.id:routes.on?'routes':'');}
 // links to a flight, place or the replay: the address bar always points at what you're looking at
 function setHash(h){if(booting)return;const want=h?'#'+h:'';if(location.hash!==want)history.replaceState(null,'',want||location.pathname+location.search);}
 function toast(msg){const t=$('toast');t.textContent=msg;t.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>{t.hidden=true;},5000);}
@@ -1146,6 +1163,7 @@ function applyHash(){
   else if(h.startsWith('area/')){const id=h.slice(5);whenStatic(()=>{if(DATA.areas.index.some(x=>x[0]===id))setArea(id);else toast('That place isn\'t on the map.');});}
   else if(h.startsWith('ask/'))runAsk(h.slice(4));
   else if(h==='replay')openReplay();
+  else if(h==='routes')openRoutes();
   else if(h.startsWith('at/'))setHash('');  // the side to face was used on arrival; keep the address clean
 }
 addEventListener('hashchange',applyHash);
@@ -1160,7 +1178,8 @@ const tip=$('tip');let ptr=null,downAt=null;
 canvas.addEventListener('pointermove',e=>{ptr=[e.clientX,e.clientY,e.pointerType];});
 canvas.addEventListener('pointerleave',()=>{ptr=null;tip.hidden=true;if(state.hover){state.hover=null;recolor();}});
 canvas.addEventListener('pointerdown',e=>{downAt=[e.clientX,e.clientY];});
-canvas.addEventListener('pointerup',e=>{if(!downAt||RP.on)return;const moved=Math.hypot(e.clientX-downAt[0],e.clientY-downAt[1]);downAt=null;if(moved>(e.pointerType==='mouse'?6:12))return;select(pick(e.clientX,e.clientY,e.pointerType!=='mouse'));});
+canvas.addEventListener('pointerup',e=>{if(!downAt||RP.on)return;const moved=Math.hypot(e.clientX-downAt[0],e.clientY-downAt[1]);downAt=null;if(moved>(e.pointerType==='mouse'?6:12))return;const p=pick(e.clientX,e.clientY,e.pointerType!=='mouse');
+  if(!p&&routes.on&&!state.sel){focusRoute(pickRoute(e.clientX,e.clientY,e.pointerType!=='mouse'),false);return;}select(p);});
 // trackpad pinch arrives as Ctrl + wheel: zoom in proportion to the pinch
 canvas.addEventListener('wheel',e=>{if(!e.ctrlKey)return;e.preventDefault();e.stopImmediatePropagation();
   const d=camera.position.length(),nd=clamp(1+(d-1)*Math.exp(e.deltaY*.012),controls.minDistance,controls.maxDistance);camera.position.multiplyScalar(nd/d);},{passive:false,capture:true});
@@ -1179,7 +1198,7 @@ addEventListener('keydown',e=>{if(/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagN
 $('listBtn').addEventListener('click',()=>setList(!board.list));
 
 const MODES={mFuel:'fuel',mElec:'elec'};
-Object.keys(MODES).forEach(id=>$(id).addEventListener('click',()=>{state.mode=MODES[id];Object.keys(MODES).forEach(k=>$(k).setAttribute('aria-pressed',k===id?'true':'false'));
+Object.keys(MODES).forEach(id=>$(id).addEventListener('click',()=>{closeRoutes();state.mode=MODES[id];Object.keys(MODES).forEach(k=>$(k).setAttribute('aria-pressed',k===id?'true':'false'));
   $('sliderWrap').hidden=state.mode!=='elec';renderKey();recolor();buildRoute();renderCard();summary();}));
 function applyTrails(){trails.visible=tails.visible=!(typeof RP!=='undefined'&&RP.on);}
 const dens=$('dens');const sliderToDens=v=>Math.round(Math.pow(10,2+v/1000*1.5)/10)*10;
@@ -1318,6 +1337,7 @@ function runAsk(text){
   if(/\b(over|near|above|around|by)\s+me\b|\boverhead\b|\bmy (location|area|city)\b|\bnear(by| here)\b/i.test(text)){locateMe();return;}
   const A=parseAsk(text);if(!A){toast('Not sure how to answer that. Try “longest flight”, “A380s” or “flights to London”.');return;}
   if(typeof RP!=='undefined'&&RP.on)closeReplay();
+  closeRoutes();
   if(state.q){state.q=null;$('askChip').hidden=true;} // each question starts from the whole sky
   if(A.areaId){if(!area.on||area.id!==A.areaId)setArea(A.areaId);}else if(area.on)clearArea();
   const list=askMatches(A);
@@ -1447,6 +1467,7 @@ function replayTicks(){const F=RP.frames,t0=F[0].t,t1=F[F.length-1].t,el=$('rpTi
 function setPlaying(on){RP.playing=on&&RP.frames&&RP.frames.length>1;$('rpPlay').setAttribute('aria-label',RP.playing?'Pause':'Play');
   $('rpIcon').setAttribute('d',RP.playing?'M7 5h4v14H7zM13 5h4v14h-4z':'M7 5l12 7-12 7z');RP.last=performance.now();}
 async function openReplay(){
+  closeRoutes();
   RP.on=true;document.body.classList.add('replaying');$('replay').hidden=false;placeReplay();$('replayBtn').setAttribute('aria-pressed','true');
   clearAsk();select(null);renderCard();setHash('replay');ptsObj.visible=false;trails.visible=tails.visible=false;rObj.visible=true;
   if(!RP.frames&&!RP.loading){RP.loading=true;
@@ -1476,6 +1497,122 @@ function replayTick(now){
   replayDraw();
 }
 
+// ---------- top routes: glowing arcs for the 20 routes burning the most fuel ----------
+// A route is a pair of airports, both directions together, ranked by the fuel its planes in the air burn per hour (the
+// same modelled figure as the total in the bottom bar). It is worked out when the view opens and then holds still.
+const ROUTES_N=20;
+const cityOf=icao=>String(AP[icao][1]||AP[icao][0]).split(' / ')[0];
+function rankRoutes(){
+  const by=new Map();let all=0;
+  for(const p of planes){if(p.landed)continue;all+=p.burnEff;if(!p.B||p.o===p.d)continue;
+    const k=p.o<p.d?p.o+p.d:p.d+p.o;let r=by.get(k);
+    if(!r)by.set(k,r={a:p.o<p.d?p.o:p.d,b:p.o<p.d?p.d:p.o,burn:0,planes:[]});r.burn+=p.burnEff;r.planes.push(p);}
+  routes.list=[...by.values()].sort((x,y)=>y.burn-x.burn).slice(0,ROUTES_N);
+  routes.planes=new Map();routes.burn=0;
+  for(const r of routes.list){routes.burn+=r.burn;r.A=vec(AP[r.a][2],AP[r.a][3]);r.B=vec(AP[r.b][2],AP[r.b][3]);r.w=ang(r.A,r.B);
+    r.k=r.burn/routes.list[0].burn;r.pts=[];
+    // arcs rise with their length, so routes that share an airport fan out instead of lying on top of each other
+    for(let i=0;i<=72;i++){const f=i/72;r.pts.push(slerp(r.A,r.B,f,new THREE.Vector3()).multiplyScalar(1.003+Math.sin(Math.PI*f)*(.006+.045*r.w)));}
+    for(const p of r.planes)routes.planes.set(p,r);}
+  routes.share=all?routes.burn/all:0;
+}
+// every arc in one draw call: a ribbon that faces the screen, with a bright core and a soft glow either side
+const arcU={res:{value:new THREE.Vector2(1,1)},px:{value:1},grow:{value:0},sel:{value:-1}};
+const arcMat=new THREE.ShaderMaterial({uniforms:arcU,transparent:true,depthWrite:false,side:THREE.DoubleSide,
+  blending:THREE.CustomBlending,blendSrc:THREE.OneFactor,blendDst:THREE.OneMinusSrcAlphaFactor,
+  vertexShader:`attribute vec3 tan3;attribute vec4 arc;uniform vec2 res;uniform float px;uniform float sel;varying float vX;varying float vF;varying float vK;varying float vOn;varying float vRank;
+  void main(){vX=arc.x;vF=arc.y;vK=arc.z;vRank=arc.w;vOn=sel<-.5||abs(sel-arc.w)<.5?1.:.22;
+    vec4 a=projectionMatrix*modelViewMatrix*vec4(position,1.),b=projectionMatrix*modelViewMatrix*vec4(position+tan3*.004,1.);
+    vec2 d=(b.xy*a.w-a.xy*b.w)*sign(a.w*b.w)*res;d/=max(length(d),1e-6);
+    a.xy+=vec2(-d.y,d.x)*arc.x*(5.+13.*vK)*px/res*2.*a.w;gl_Position=a;}`,
+  fragmentShader:`uniform float grow;varying float vX;varying float vF;varying float vK;varying float vOn;varying float vRank;
+  void main(){float tip=clamp(grow*1.9-vRank*.045,0.,1.);if(vF>tip)discard;
+    float x=vX*vX,core=exp(-x*42.),glow=max(exp(-x*5.)-.0067,0.);
+    float lum=mix(.55,1.,vK)*vOn;vec3 c=mix(vec3(1.,.62,.24),vec3(1.,.90,.72),core*mix(.45,1.,vK));
+    float al=core*.95+glow*.38;gl_FragColor=vec4(c*al*lum,(core*.8+glow*.16)*lum);}`});
+function buildArcs(){
+  if(routes.mesh){scene.remove(routes.mesh);routes.mesh.geometry.dispose();routes.mesh=null;}
+  const pos=[],tan=[],arc=[],idx=[],t=new THREE.Vector3();
+  for(let q=routes.list.length-1;q>=0;q--){const r=routes.list[q],n=r.pts.length;  // the busiest last, so it lies on top
+    for(let i=0;i<n;i++){const p=r.pts[i],o=pos.length/3;t.copy(r.pts[Math.min(n-1,i+1)]).sub(r.pts[Math.max(0,i-1)]).normalize();
+      for(const side of [-1,1]){pos.push(p.x,p.y,p.z);tan.push(t.x,t.y,t.z);arc.push(side,i/(n-1),r.k,q);}
+      if(i<n-1)idx.push(o,o+1,o+2,o+1,o+3,o+2);}}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+  g.setAttribute('tan3',new THREE.Float32BufferAttribute(tan,3));g.setAttribute('arc',new THREE.Float32BufferAttribute(arc,4));g.setIndex(idx);
+  routes.mesh=new THREE.Mesh(g,arcMat);routes.mesh.frustumCulled=false;routes.mesh.renderOrder=2;scene.add(routes.mesh);
+}
+// the cities at the ends, each named once however many of the routes (or its airports) it has
+function nameRoutes(){
+  for(const r of routes.list)for(const [icao,v] of [[r.a,r.A],[r.b,r.B]]){const name=cityOf(icao);let l=routes.labels.find(x=>x.name===name);
+    if(!l){const el=document.createElement('div');el.className='city big end';el.innerHTML='<i></i><span></span>';el.lastChild.textContent=name;el.hidden=true;labelsEl.appendChild(el);
+      l={name,el,v:v.clone().multiplyScalar(1.003),routes:new Set()};routes.labels.push(l);}
+    l.routes.add(r);}
+}
+function placeRouteNames(cam,cl){ // busiest first; a name that would cover one already placed is left out
+  const dir=cam.clone().normalize(),put=[];
+  for(const l of routes.labels){
+    if(routes.sel&&!l.routes.has(routes.sel)||l.v.dot(dir)<1/cl+.02){l.el.hidden=true;continue;}
+    const s=project(l.v);l.el.hidden=false;size(l.el);const x=Math.round(s[0]-3),y=Math.round(s[1]-l.el._h/2),w=l.el._w,h=l.el._h;
+    if(put.some(b=>x<b[0]+b[2]+6&&x+w+6>b[0]&&y<b[1]+b[3]&&y+h>b[1])){l.el.hidden=true;continue;}
+    put.push([x,y,w,h]);l.el.style.transform='translate('+x+'px,'+y+'px)';}
+}
+const arcHit=new THREE.Vector3();
+function pickRoute(x,y,touch){
+  const cam=camera.position,c2=cam.lengthSq();let best=null,bd=(touch?26:12)**2;
+  for(const r of routes.list){let px=null;for(const v of r.pts){
+    // hidden by the globe? how close the line of sight passes to its centre before it reaches the point
+    arcHit.copy(v).sub(cam);const k=-arcHit.dot(cam)/arcHit.lengthSq();if(k<1&&c2+k*arcHit.dot(cam)<1){px=null;continue;}
+    const s=project(v);if(px){const dx=s[0]-px[0],dy=s[1]-px[1],f=clamp(((x-px[0])*dx+(y-px[1])*dy)/(dx*dx+dy*dy||1),0,1),d=(px[0]+dx*f-x)**2+(px[1]+dy*f-y)**2;if(d<bd){bd=d;best=r;}}
+    px=s;}}
+  return best;
+}
+const planeCount=n=>n+' plane'+(n===1?'':'s');
+function routesTick(t){
+  arcU.res.value.set(innerWidth,innerHeight);arcU.px.value=clamp(innerHeight/800,.75,1.25);
+  if(!routes.t0)routes.t0=t;arcU.grow.value=reduce?1:clamp((t-routes.t0)/1900,0,1);
+  if(ptr&&ptr[2]==='mouse'&&!state.hover){const r=pickRoute(ptr[0],ptr[1]);canvas.style.cursor=r?'pointer':'';
+    if(r){tip.hidden=false;tip.style.left=ptr[0]+'px';tip.style.top=ptr[1]+'px';
+      tip.innerHTML=esc(cityOf(r.a)+' ↔ '+cityOf(r.b))+' <span>'+fmt(r.burn/1000)+' t an hour · '+planeCount(r.planes.length)+'</span>';}}
+}
+// one route on its own (or all of them again): the others go faint, and the globe turns to face it
+function focusRoute(r,go){
+  routes.sel=r&&r!==routes.sel?r:null;arcU.sel.value=routes.sel?routes.list.indexOf(r):-1;recolor();renderCard();
+  if(routes.sel&&go)flyTo(slerp(r.A,r.B,.5,new THREE.Vector3()),1+clamp(r.w*1.7*fitScale(),.35,2.4*Math.min(fitScale(),1.6)));
+}
+function openRoutes(go){
+  if(routes.on)return;
+  if(RP.on)closeReplay();if(state.q)clearAsk();if(area.on)clearArea();if(state.sel)select(null);if(board.list)setList(false);
+  if(state.mode==='elec')$('mFuel').click();
+  rankRoutes();if(!routes.list.length){toast('No flights with a known route in this snapshot.');return;}
+  routes.on=true;routes.sel=null;routes.t0=0;arcU.sel.value=-1;arcU.grow.value=0;buildArcs();nameRoutes();
+  document.body.classList.add('routes-on');$('mRoutes').setAttribute('aria-pressed','true');$('mFuel').setAttribute('aria-pressed','false');
+  recolor();renderKey();renderCard();summary();setHash('routes');
+  const far=PHONE()?5.8:1+2.2*Math.min(fitScale(),1.6);if(go!==false&&camera.position.length()<far-.05)flyTo(camera.position,far);
+}
+function closeRoutes(){
+  if(!routes.on)return;routes.on=false;routes.sel=null;routes.planes=new Map();
+  scene.remove(routes.mesh);routes.mesh.geometry.dispose();routes.mesh=null;routes.labels.forEach(l=>l.el.remove());routes.labels=[];
+  document.body.classList.remove('routes-on');$('mRoutes').setAttribute('aria-pressed','false');$(state.mode==='elec'?'mElec':'mFuel').setAttribute('aria-pressed','true');
+  tip.hidden=true;canvas.style.cursor='';if(location.hash==='#routes')setHash('');recolor();renderKey();renderCard();summary();
+}
+function renderRoutes(el){
+  const st=el.querySelector('.blist')?el.querySelector('.blist').scrollTop:0;
+  const row=(r,i)=>'<button class="brow" data-i="'+i+'" aria-pressed="'+(r===routes.sel)+'"><span class="b1"><b>'+esc(cityOf(r.a))+' ↔ '+esc(cityOf(r.b))+'</b><small>'+esc(AP[r.a][0])+' ↔ '+esc(AP[r.b][0])+' · '+planeCount(r.planes.length)+'</small></span>'+
+    '<span class="b2"><b class="num">'+fmt(r.burn/1000)+' t</b><small>an hour</small></span><span class="share" aria-hidden="true"><i style="width:'+Math.round(r.k*100)+'%"></i></span></button>';
+  const html='<div class="card-head"><div><div class="cs">Top routes</div><div class="sub">By fuel burned an hour, both directions together</div></div>'+
+    '<button class="icon-btn" id="boardClose" aria-label="Close top routes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>'+
+    '<div class="blist">'+routes.list.map(row).join('')+'</div>'+
+    '<div class="foot">Fuel estimates for the planes in the air at this snapshot, so the order changes through the day. Flights with no route on file aren\'t counted.</div>';
+  if(html===el._html&&!el.hidden)return;
+  const at=el.contains(document.activeElement)?document.activeElement.dataset.i:null;
+  el._html=html;el._list=0;el.innerHTML=html;el.hidden=false;document.body.classList.add('card-open');el.querySelector('.blist').scrollTop=st;
+  $('boardClose').addEventListener('click',()=>{closeRoutes();$('mRoutes').focus({preventScroll:true});});
+  el.querySelectorAll('.brow').forEach(b=>b.addEventListener('click',()=>focusRoute(routes.list[+b.dataset.i],true)));
+  const on=el.querySelector('.brow[aria-pressed="true"]');
+  if(at!=null)el.querySelector('[data-i="'+at+'"]').focus({preventScroll:true});else if(on)on.scrollIntoView({block:'nearest'});
+}
+$('mRoutes').addEventListener('click',()=>routes.on?closeRoutes():openRoutes());
+
 // ---------- what's over me: your location (asked for, never stored or sent anywhere) becomes a 100 km circle ----------
 function locateMe(){
   const b=$('meBtn');
@@ -1486,6 +1623,7 @@ function locateMe(){
     {enableHighAccuracy:false,timeout:12000,maximumAge:600000});
 }
 function setNear(lat,lon){
+  closeRoutes();
   if(typeof RP!=='undefined'&&RP.on)closeReplay();
   if(state.q)clearAsk();
   area.on=true;area.id='near';area.kind='Near you';area.full='Over you';area.name='you';
@@ -1551,6 +1689,7 @@ function frame(t){
   if(ptr&&ptr[2]==='mouse'&&!RP.on){const p=pick(ptr[0],ptr[1]);if(p!==state.hover){state.hover=p;recolor();}
     canvas.style.cursor=p?'pointer':'';
     if(p){tip.hidden=false;tip.style.left=ptr[0]+'px';tip.style.top=ptr[1]+'px';tip.innerHTML=esc(p.cs)+' <span>'+esc(p.B?AP[p.o][0]+' → '+AP[p.d][0]:(p.type||CLS[p.cls]))+(p.est?' · estimated':'')+' · tap for details</span>';}else tip.hidden=true;}
+  if(routes.on)routesTick(t);
   if(t-lastCity>200){lastCity=t;updateCities();updateShift();}
   if(Math.abs(shift.cur-shift.want)>.5||shift.cur&&!shift.want){shift.cur+=(shift.want-shift.cur)*.18;if(Math.abs(shift.cur-shift.want)<.5)shift.cur=shift.want;
     if(shift.cur)camera.setViewOffset(innerWidth,innerHeight,0,shift.cur,innerWidth,innerHeight);else camera.clearViewOffset();}
@@ -1580,20 +1719,20 @@ booting=false;if(location.hash&&!STILL)applyHash();
   if(k&&Date.now()-k.t<30000){if(k.mode==='elec')$('mElec').click();
     if(k.sel){const p=findFlights(k.sel,1)[0];if(p)select(p,false);}
     if(k.area)whenStatic(()=>{if(DATA.areas.index.some(x=>x[0]===k.area))setArea(k.area);});
-    if(k.list)setList(true);}}
+    if(k.list)setList(true);if(k.routes)openRoutes(false);}}
 // newer flights: every 5 minutes, ask whether data.js has changed. When it has, update by itself if nobody is using
 // the page (hidden tab, or two minutes without a touch and nothing open); otherwise offer an Update button. An update
 // reloads in place: the page shows its last frame while the new data comes in, on the same view, flight and mode.
 let lastUse=Date.now();['pointerdown','keydown','wheel','touchstart'].forEach(n=>addEventListener(n,()=>{lastUse=Date.now();},{passive:true,capture:true}));
 function updateNow(){const [la,lo]=toLatLon(camera.position),d=camera.position.length();
   try{renderer.render(scene,camera);sessionStorage.setItem('fh-arrive',JSON.stringify({t:Date.now(),w:innerWidth,h:innerHeight,img:canvas.toDataURL('image/jpeg',.82)}));}catch(e){}
-  try{sessionStorage.setItem('fh-keep',JSON.stringify({t:Date.now(),sel:state.sel&&(state.sel.cs||state.sel.hex),mode:state.mode,area:area.on&&!/^near/.test(area.id||'')?area.id:null,list:board.list}));}catch(e){}
+  try{sessionStorage.setItem('fh-keep',JSON.stringify({t:Date.now(),sel:state.sel&&(state.sel.cs||state.sel.hex),mode:state.mode,area:area.on&&!/^near/.test(area.id||'')?area.id:null,list:board.list,routes:routes.on}));}catch(e){}
   history.replaceState(null,'',location.pathname+location.search+'#at/'+la.toFixed(3)+','+lo.toFixed(3)+','+d.toFixed(4));location.reload();}
 $('newer').addEventListener('click',updateNow);
 if(!STILL_MODE){let seen=null;
   const check=async()=>{try{const r=await fetch('data.js',{method:'HEAD',cache:'no-store'});const tag=r.headers.get('etag')||r.headers.get('last-modified');
       if(!r.ok||!tag)return;if(seen===null){seen=tag;return;}if(tag===seen)return;
-      const idle=document.hidden||(Date.now()-lastUse>120000&&!state.sel&&!board.list&&!(typeof RP!=='undefined'&&RP.on)&&$('info').hidden&&$('results').hidden);
+      const idle=document.hidden||(Date.now()-lastUse>120000&&!state.sel&&!board.list&&!routes.on&&!(typeof RP!=='undefined'&&RP.on)&&$('info').hidden&&$('results').hidden);
       if(idle)updateNow();else $('newer').hidden=false;}catch(e){}};
   setTimeout(check,4000);setInterval(check,5*60000);
   document.addEventListener('visibilitychange',()=>{if(document.hidden&&!$('newer').hidden)updateNow();});}
