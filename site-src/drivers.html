@@ -4,7 +4,8 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@600&family=Figtree:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;1,6..72,400&display=swap">
 <style>
 /* An idea, not a product. Night: the pitch, a simulated shift you can watch, who pays whom.
-   Paper: how the estimate works and what exists today. The shared look is in assets/pages.css. */
+   Paper: how the estimate works and what exists today. The city, the tank chart and the fee split are drawn in pencil
+   (assets/pencil.js). The shared look is in assets/pages.css. */
 .hero .cols{margin-top:clamp(44px,5.5vw,80px)}
 .hero .cols>*{border-top-color:var(--line-strong)}
 
@@ -15,11 +16,11 @@
 .sim{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:clamp(16px,2.4vw,32px);align-items:start}
 @media (max-width:900px){.sim{grid-template-columns:minmax(0,1fr)}}
 .map{position:relative;border-radius:8px;overflow:hidden;background:var(--disc);border:1px solid var(--line)}
-.map svg{display:block;width:100%;height:auto}
-.map .legend{position:absolute;left:10px;bottom:10px;display:flex;gap:6px 14px;flex-wrap:wrap;padding:8px 11px;border-radius:6px;background:var(--ground);font-size:14px;color:var(--muted)}
+.map svg{border-radius:8px}
+.map .pc text{fill:currentColor}
+.map .legend{display:flex;gap:6px 18px;flex-wrap:wrap;padding:10px 14px;border-top:1px solid var(--line);font-size:14px;color:var(--muted)}
 .map .legend span{display:inline-flex;align-items:center;gap:7px}
 .map .legend i{width:9px;height:9px;border-radius:50%;background:var(--c)}
-@media (max-width:640px){.map .legend{position:static;border-radius:0;background:none;border-top:1px solid var(--line)}}
 .hud{display:flex;flex-direction:column;gap:16px}
 .hud .row{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
 .clock{font:400 34px/1.1 var(--f-display);letter-spacing:-.01em;margin-top:4px}
@@ -55,14 +56,30 @@ td.win{color:var(--good);font-weight:600}
 .code .c{color:var(--ink-3)}.code .h{color:var(--amber)}
 .code{white-space:pre}
 
+/* the tank through the shift, drawn as it happens */
+.tank{border-top:1px solid var(--line);padding-top:16px}
+.tank .row{display:flex;justify-content:space-between;gap:6px 24px;flex-wrap:wrap;margin-bottom:6px;font-size:15px;color:var(--muted)}
+.tank .key{display:inline-flex;align-items:center;gap:8px}
+.tank .key i{width:22px;border-top:2.5px solid var(--text)}
+.tank .key i.g{border-top:2px dashed var(--faint)}
+.tank .pc text.hand{paint-order:stroke;stroke:var(--surface);stroke-width:6px}
+.runs{display:grid;grid-template-columns:110px minmax(0,1fr);gap:20px;align-items:center;margin-top:40px;max-width:44em;color:var(--ink-2)}
+.runs[hidden]{display:none}
+.runs strong{color:var(--ink);font-weight:600}
+@media (max-width:560px){.runs{grid-template-columns:76px minmax(0,1fr)}}
+
 /* money flow + calculator */
 .money{display:grid;grid-template-columns:1fr auto 1fr auto 1fr;gap:14px;align-items:center}
-.money .node{padding:16px 0;border-top:1px solid var(--line-strong);border-bottom:1px solid var(--line-strong);text-align:center;display:flex;flex-direction:column;gap:4px}
+.money .node{text-align:center;display:flex;flex-direction:column;align-items:center;gap:4px}
+.money .node .sk{width:min(100%,170px)}
 .money .node b{font-size:17px;font-weight:600}
 .money .node span{font-size:15px;color:var(--muted)}
-.money .arr{display:flex;flex-direction:column;align-items:center;gap:4px;font:500 14px/1.3 var(--f-sans);color:var(--good);text-align:center;min-width:110px}
-.money .arr svg{width:46px;height:12px}
-@media (max-width:760px){.money{grid-template-columns:1fr}.money .arr{flex-direction:row;justify-content:center;gap:10px}.money .arr svg{transform:rotate(90deg);width:28px}}
+.money .arr{display:flex;flex-direction:column;align-items:center;gap:4px;font:600 23px/1.1 var(--f-hand);color:var(--sk-hi);text-align:center;min-width:120px}
+.money .arr svg{width:72px}
+@media (max-width:760px){.money{grid-template-columns:1fr;gap:6px}.money .arr{flex-direction:row;justify-content:center;gap:12px;min-height:64px}.money .arr svg{transform:rotate(90deg);width:48px}
+  .money .node{display:grid;grid-template-columns:110px minmax(0,1fr);column-gap:18px;text-align:left;justify-items:start}.money .node .sk{grid-row:1/3;width:110px}.money .node b{align-self:end}.money .node span{align-self:start}}
+.split{grid-column:1/-1}
+.split p{font-size:15px;color:var(--muted);margin-bottom:6px}
 .calc{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(24px,4vw,64px)}
 @media (max-width:820px){.calc{grid-template-columns:minmax(0,1fr)}}
 .sliders{display:flex;flex-direction:column;gap:18px}
@@ -83,7 +100,7 @@ td.win{color:var(--good);font-weight:600}
 <main>
   <div class="hero night"><div class="wrap">
     <nav data-subnav aria-label="In this section"></nav>
-    <p class="state idea">An idea, with a simulated city and prices</p>
+    <p class="state idea" data-no-gloss>An idea, with a simulated city and prices</p>
     <h1 class="display">Fuel Horizon <em>for ride-hail drivers.</em></h1>
     <p class="lede">Ride-hail apps already know <strong>the car and every mile it drives</strong>. That's enough to know when a driver will need fuel.</p>
     <ol class="flow">
@@ -116,7 +133,7 @@ td.win{color:var(--good);font-weight:600}
         </div>
         <div class="sim">
           <div class="map">
-            <svg id="city" viewBox="0 0 960 600" role="img" aria-label="Map of a simulated city with a driver's car, trips and fuel stations"></svg>
+            <div id="city"></div>
             <div class="legend"><span style="--c:var(--good)"><i></i>Partner station</span><span style="--c:#5f6d7e"><i></i>Other station</span><span style="--c:var(--ink)"><i></i>On a trip</span><span style="--c:var(--amber)"><i></i>Heading to fuel</span></div>
           </div>
           <div class="hud">
@@ -135,6 +152,10 @@ td.win{color:var(--good);font-weight:600}
             </div>
           </div>
         </div>
+        <div class="tank">
+          <div class="row"><span>The tank through the shift</span><span class="key"><i></i><span id="k-now"></span></span><span class="key"><i class="g"></i><span id="k-other"></span></span></div>
+          <div id="tank"></div>
+        </div>
         <div class="cmp" id="cmp">
           <h3 id="cmp-title">Same shift, both ways</h3>
           <div class="tbl"><table><thead><tr><th></th><th>Today</th><th>With Fuel Horizon</th></tr></thead><tbody id="cmp-body"></tbody></table></div>
@@ -146,12 +167,12 @@ td.win{color:var(--good);font-weight:600}
     <section aria-labelledby="h-money">
       <div class="sec-head"><h2 id="h-money">Who pays whom</h2>
         <p>Stations pay a small fee only when a driver they were sent buys fuel. Part of it returns to the driver as a discount. The numbers are illustrative, not from any company.</p></div>
-      <div class="money" aria-label="Money flow">
-        <div class="node"><b>Partner station</b><span>gets a full-tank customer</span></div>
-        <div class="arr"><span id="f-fee">15¢/gal fee</span><svg viewBox="0 0 46 12" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 6h40M36 1l6 5-6 5"/></svg></div>
-        <div class="node"><b>Ride-hail app</b><span id="f-keep">keeps 5¢/gal</span></div>
-        <div class="arr"><span id="f-disc">10¢/gal discount</span><svg viewBox="0 0 46 12" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 6h40M36 1l6 5-6 5"/></svg></div>
-        <div class="node"><b>Driver</b><span>pays less at the pump</span></div>
+      <div class="money" data-draw aria-label="Money flow">
+        <div class="node">__SK_pump__<b>Partner station</b><span>gets a full-tank customer</span></div>
+        <div class="arr"><span id="f-fee">15¢/gal fee</span>__SK_arrow__</div>
+        <div class="node">__SK_phone__<b>Ride-hail app</b><span id="f-keep">keeps 5¢/gal</span></div>
+        <div class="arr"><span id="f-disc">10¢/gal discount</span>__SK_arrow__</div>
+        <div class="node">__SK_car__<b>Driver</b><span>pays less at the pump</span></div>
       </div>
       <div class="calc">
         <div class="sliders">
@@ -163,6 +184,7 @@ td.win{color:var(--good);font-weight:600}
           <div class="sl"><div class="row"><span>Discount passed to the driver</span><b id="v-dis"></b></div><input type="range" id="s-dis" min="0" max="40" step="1" value="10" aria-label="Discount passed to the driver"></div>
         </div>
         <div class="outs">
+          <div class="split"><p>Where each gallon's fee goes</p><div id="split"></div></div>
           <div class="out"><b id="o-gal"></b><span>Gallons steered to partners each month</span></div>
           <div class="out"><b id="o-rev"></b><span>Fuel sales for partner stations each month</span></div>
           <div class="out"><b id="o-app"></b><span>The app's net commission each month</span></div>
@@ -239,6 +261,7 @@ mpg ← mpg × (estimated gallons / actual gallons)</div>
     <h2 id="h-end" class="display" data-lines>See the version <em>that runs today.</em></h2>
     <p class="sub">The same estimate, for every airliner in the sky.</p>
     <div class="acts"><a class="btn" href="../globe/">Open the globe __ARROW__</a><a class="more" href="../model/">How accurate the fuel model is</a></div>
+    <div class="runs" id="runs" hidden>__SK_plane__<p id="runsText"></p></div>
     __FOOT__
   </div></section>
 </main>
@@ -278,8 +301,8 @@ mpg ← mpg × (estimated gallons / actual gallons)</div>
   // ---------- one driver's shift ----------
   function makeSim(seed, car, smart) {
     const S = { R: rng(seed), car, smart, t: 0, pos: [7, 4], path: [], state: 'idle', wait: 1.5, mph: 18, trips: 0, miles: 0, trip: null,
-      fills: [], detMi: 0, offMin: 0, hist: [], station: null, refuelLeft: 0, nudge: null, trail: [[7, 4]], ended: false };
-    S.fuel = car.tank * startFrac(car); S.minFrac = S.fuel / car.tank; return S;
+      fills: [], detMi: 0, offMin: 0, hist: [], station: null, refuelLeft: 0, nudge: null, trail: [[7, 4]], tank: [], ended: false };
+    S.fuel = car.tank * startFrac(car); S.minFrac = S.fuel / car.tank; S.tank.push([0, S.minFrac]); return S;
   }
   function minutesTo15(S) {
     const c = S.car, old = S.hist.find(h => S.t - h[0] <= 60);
@@ -331,6 +354,8 @@ mpg ← mpg × (estimated gallons / actual gallons)</div>
     }
     const last = S.hist[S.hist.length - 1]; if (!last || S.t - last[0] >= 3) { S.hist.push([S.t, S.fuel]); if (S.hist.length > 40) S.hist.shift(); }
     const tl = S.trail[S.trail.length - 1]; if (Math.hypot(tl[0] - S.pos[0], tl[1] - S.pos[1]) > .35) S.trail.push(S.pos.slice());
+    const lt = S.tank[S.tank.length - 1], fr = Math.max(0, S.fuel) / c.tank;  // the whole shift's fuel level, for the tank chart
+    if (S.t - lt[0] >= 4 || fr > lt[1] + .02) S.tank.push([S.t, fr]);
     S.minFrac = Math.min(S.minFrac, Math.max(0, S.fuel) / c.tank);
     if (S.t >= SHIFT) S.ended = true;
   }
@@ -338,52 +363,78 @@ mpg ← mpg × (estimated gallons / actual gallons)</div>
   if (/[?&]debug\b/.test(location.search)) window.__drv = { runAll, CARS };
 
   // ---------- drawing ----------
-  const NS = 'http://www.w3.org/2000/svg', svg = $('city');
+  const city = Pencil.on($('city'), 960, 600, "Map of a simulated city with a driver's car, trips and fuel stations", 21), svg = city.svg, NS = svg.namespaceURI;
+  const small = $('city').clientWidth < 560, LAB = small ? 36 : 21;  // the map shrinks on phones, so its writing grows
   const el = (tag, attrs, parent) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); (parent || svg).appendChild(e); return e; };
   (function drawCity() {
-    const R = rng(7);
-    el('rect', { x: 0, y: 0, width: 960, height: 600, fill: '#0e1115' });
-    el('path', { d: 'M0 452 C 120 430, 210 520, 330 600 L0 600Z', fill: '#141a21' });  // a bit of water
-    for (let i = 0; i < COLS - 1; i++) for (let j = 0; j < ROWS - 1; j++) {
-      const [x, y] = px([i, j]), park = (i === 5 && j === 1) || (i === 9 && j === 3);
-      el('rect', { x: x + 5, y: y + 5, width: DX - 10, height: DY - 10, rx: 4, fill: park ? '#18201c' : `rgb(${20 + R() * 7 | 0},${24 + R() * 7 | 0},${29 + R() * 7 | 0})` });
-    }
-    for (let i = 0; i < COLS; i++) { const [x] = px([i, 0]); el('line', { x1: x, y1: Y0, x2: x, y2: Y0 + (ROWS - 1) * DY, stroke: '#2b323a', 'stroke-width': i % 4 === 0 ? 5 : 3 }); }
-    for (let j = 0; j < ROWS; j++) { const [, y] = px([0, j]); el('line', { x1: X0, y1: y, x2: X0 + (COLS - 1) * DX, y2: y, stroke: '#2b323a', 'stroke-width': j % 4 === 0 ? 5 : 3 }); }
+    const [x0, y0] = px([0, 0]), [x1, y1] = px([COLS - 1, ROWS - 1]);
+    for (let i = 0; i < COLS; i++) { const [x] = px([i, 0]); city.line(x, y0, x, y1, { cls: 'rule', sw: i % 4 === 0 ? 3 : 1.6, once: i % 4 !== 0, after: i * .04, took: 1.1 }); }
+    for (let k = 0; k < ROWS; k++) { const [, y] = px([0, k]); city.line(x0, y, x1, y, { cls: 'rule', sw: k % 4 === 0 ? 3 : 1.6, once: k % 4 !== 0, after: .2 + k * .06, took: 1.1 }); }
+    // two parks, with trees, and a pond in the corner
+    for (const [i, k] of [[5, 1], [9, 3]]) { const [x, y] = px([i, k]); city.box(x + 9, y + 8, DX - 18, DY - 16, { cls: 'hi', sw: 1.4, after: 1 });
+      for (const [a, b] of [[.3, .42], [.62, .36], [.5, .7]]) { const tx = x + DX * a, ty = y + DY * b; el('circle', { cx: tx, cy: ty, r: 9, fill: '#0e1115' }); city.ring(tx, ty, 8, { cls: 'hi', sw: 1.6, after: 1.4 }); city.line(tx, ty + 8, tx, ty + 15, { cls: 'hi', sw: 1.6, once: true, after: 1.5 }); } }
+    const [wx, wy] = px([2, 6]); el('rect', { x: wx + 4, y: wy + 4, width: DX * 2 - 8, height: DY - 8, fill: '#0e1115' });
+    for (let r = 0; r < 4; r++) { const pts = []; for (let q = 0; q <= 8; q++) pts.push([wx + 16 + r * 3 + q * (DX * 2 - 38) / 8, wy + 15 + r * 12 + (q % 2 ? -3 : 3)]); city.path(pts, { cls: 'faint', sw: 1.6, once: true, after: 1.2 }); }
   })();
   const gTrail = el('polyline', { fill: 'none', stroke: 'rgba(236,238,241,.16)', 'stroke-width': 2.5, 'stroke-linejoin': 'round' });
   const gRoute = el('polyline', { fill: 'none', 'stroke-width': 4, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' });
   const gPins = el('g', {});
   const stationEls = STATIONS.map(st => {
     const [x, y] = px(st.g), g = el('g', { transform: `translate(${x},${y})` });
-    el('circle', { r: 15, fill: st.partner ? 'rgba(79,209,197,.16)' : 'rgba(95,109,126,.18)' }, g);
-    el('circle', { r: 9, fill: st.partner ? '#4fd1c5' : '#5f6d7e', stroke: '#0e1115', 'stroke-width': 2 }, g);
-    const t = el('text', { x: 0, y: 4, 'text-anchor': 'middle', 'font-size': 10, 'font-weight': 700, fill: '#0b0d10', 'font-family': 'Figtree, sans-serif' }, g); t.textContent = st.id;
-    const lab = el('text', { x: 14, y: -12, 'font-size': 14, fill: st.partner ? '#4fd1c5' : '#a7afb8', 'font-family': 'Figtree, sans-serif' }, g);
-    lab.textContent = '$' + st.price.toFixed(2) + (st.partner ? ' · −20¢' : '');
+    el('circle', { r: small ? 19 : 14, fill: '#0e1115' }, g);
+    for (let k = 0; k < 2; k++) city.ring(0, 0, (small ? 17 : 12.5) - k, { cls: st.partner ? 'hi' : 'faint', sw: 2.2, to: g, after: 1.2 });
+    const t = city.text(0, small ? 9 : 6, st.id, { hand: true, anchor: 'middle', size: small ? 26 : 19, to: g, after: 1.4 }); t.style.fill = st.partner ? '#4fd1c5' : '#a7afb8';
+    const left = st.g[0] > COLS - 4;  // near the right edge the price goes on the other side
+    const lab = city.text((small ? 20 : 15) * (left ? -1 : 1), -13, '$' + st.price.toFixed(2) + (st.partner && !small ? ', 20¢ off' : ''), { hand: true, anchor: left ? 'end' : 'start', size: LAB, to: g, after: 1.4 });
+    lab.style.fill = st.partner ? '#4fd1c5' : '#a7afb8'; lab.style.paintOrder = 'stroke'; lab.style.stroke = '#0e1115'; lab.style.strokeWidth = '6px';
     return g;
   });
+  // the car, seen from the side in a pencilled circle whose colour says what it is doing
   const car = el('g', {});
-  el('circle', { r: 16, fill: 'rgba(236,238,241,.18)' }, car);
-  const carDot = el('circle', { r: 8, fill: '#eceef1', stroke: '#0b0d10', 'stroke-width': 3 }, car);
+  el('circle', { r: 19, fill: '#0e1115' }, car);
+  const carRing = [0, 1].map(k => city.ring(0, 0, 18 - k, { sw: 2.2, to: car }));
+  el('path', { class: 'p', d: 'M-12 4L-11 -1C-10 -3 -8 -3 -6 -3L-2 -8L5 -8L9 -3C12 -2 12 0 12 4ZM-1 -3L7 -3', 'stroke-width': 1.7 }, car);
+  for (const x of [-6, 6]) el('circle', { cx: x, cy: 5, r: 2.8, fill: '#0e1115', stroke: 'currentColor', 'stroke-width': 1.7 }, car);
 
-  function pin(g, label, color) { const [x, y] = px(g), p = el('g', { transform: `translate(${x},${y})` }, gPins);
-    el('path', { d: 'M0 0 C -8 -9 -9 -14 -9 -18 a 9 9 0 0 1 18 0 c 0 4 -1 9 -9 18z', fill: color }, p);
-    const t = el('text', { x: 0, y: -15, 'text-anchor': 'middle', 'font-size': 10, 'font-weight': 700, fill: '#0b0d10', 'font-family': 'Figtree, sans-serif' }, p); t.textContent = label; }
+  function pin(g, label, color) { const [x, y] = px(g), p = el('g', { transform: `translate(${x},${y})` + (small ? ' scale(1.4)' : '') }, gPins);
+    el('path', { d: 'M0 0C-7 -9 -11 -14 -11 -21C-11 -28 -6 -32 0 -32C7 -32 11 -27 11 -21C11 -14 6 -8 0 0L1 1', fill: '#0e1115', stroke: color, 'stroke-width': 2.2 }, p);
+    const t = city.text(0, -15, label, { hand: true, anchor: 'middle', size: 18, to: p }); t.style.fill = color; }
+  Pencil.show(svg);
+
+  // ---------- the tank through the shift: this driver's line drawn as it happens, the other way of refuelling dashed ----------
+  let tk = null;
+  function drawTank(first) {
+    const box = $('tank'), W = Math.max(260, box.clientWidth), sm = W < 560, H = sm ? 170 : 190, m = { l: 40, r: 10, t: 14, b: 28 };
+    const X = t => m.l + t / SHIFT * (W - m.l - m.r), Y = f => H - m.b - f * (H - m.t - m.b), pts = a => a.map(p => X(p[0]).toFixed(1) + ',' + Y(p[1]).toFixed(1)).join(' ');
+    box.textContent = '';
+    const c = Pencil.on(box, W, H, 'Fuel level over the shift, with and without Fuel Horizon', 31);
+    for (const f of [.5, 1]) { c.make('line', { x1: m.l, x2: W - m.r, y1: Y(f), y2: Y(f), stroke: 'var(--line)' }, c.svg); c.text(m.l - 7, Y(f) + 4, f * 100 + '%', { anchor: 'end' }); }
+    for (let h = 0; h <= 8; h += sm ? 4 : 2) c.text(X(h * 60), H - 8, ((START_H + h + 11) % 12 + 1) + (START_H + h < 24 ? ' PM' : ' AM'), { anchor: h === 0 ? 'start' : h === 8 ? 'end' : 'middle' });
+    c.line(m.l, Y(0), W - m.r, Y(0), { cls: 'faint', sw: 1.8 }); c.line(m.l, Y(0), m.l, Y(1), { cls: 'faint', sw: 1.8 });
+    c.line(m.l, Y(.15), W - m.r, Y(.15), { cls: 'lo', sw: 1.6, once: true });
+    c.text(W - m.r, Y(.15) - 7, '15%, getting low', { hand: true, anchor: 'end', cls: 'lo', size: 19 });
+    const other = runAll(seed, CARS[carIdx], !smart);
+    c.make('polyline', { points: pts(other.tank), stroke: 'var(--faint)', 'stroke-width': 2, 'stroke-dasharray': '5 6' }, c.svg);
+    tk = { live: c.make('polyline', { stroke: 'currentColor', 'stroke-width': 2.8 }, c.svg), tip: c.make('circle', { r: 4.5, fill: 'currentColor' }, c.svg), pts, X, Y };
+    $('k-now').textContent = smart ? 'With Fuel Horizon' : 'Today'; $('k-other').textContent = smart ? 'Same shift, today' : 'Same shift, with Fuel Horizon';
+    if (first) Pencil.show(c.svg); liveTank();
+  }
+  function liveTank() { if (!tk) return; const f = Math.max(0, sim.fuel) / sim.car.tank;
+    tk.live.setAttribute('points', tk.pts(sim.tank.concat([[sim.t, f]]))); tk.tip.setAttribute('cx', tk.X(sim.t)); tk.tip.setAttribute('cy', tk.Y(f)); }
 
   // ---------- the live simulation ----------
-  let seed = 11, carIdx = 0, smart = true, speed = 1, playing = true, sim, lastFrame = 0, lastHud = 0, visible = false;
+  let again = false, seed = 11, carIdx = 0, smart = true, speed = 1, playing = true, sim, lastFrame = 0, lastHud = 0, visible = false;
   const carSel = $('car'); carSel.innerHTML = CARS.map((c, i) => `<option value="${i}">${c.name} · ${c.mpg} mpg</option>`).join('');
-  function reset() { sim = makeSim(seed, CARS[carIdx], smart); $('nudge').innerHTML = ''; draw(); hud(true); }
+  function reset() { sim = makeSim(seed, CARS[carIdx], smart); $('nudge').innerHTML = ''; tk = null; draw(); hud(true); drawTank(!again); again = true; }
   function clock(t) { const m = START_H * 60 + t, h = Math.floor(m / 60) % 24, mm = Math.floor(m % 60); return ((h + 11) % 12 + 1) + ':' + String(mm).padStart(2, '0') + (h < 12 ? ' AM' : ' PM'); }
   function draw() {
     const S = sim, [x, y] = px(S.pos);
-    car.setAttribute('transform', `translate(${x},${y})`);
+    car.setAttribute('transform', `translate(${x},${y})` + (small ? ' scale(1.35)' : ''));
     gTrail.setAttribute('points', S.trail.concat([S.pos]).map(p => px(p).join(',')).join(' '));
     const col = S.state === 'toStation' ? '#f5b041' : S.state === 'onTrip' ? '#eceef1' : 'rgba(230,237,245,.45)';
     gRoute.setAttribute('stroke', col); gRoute.setAttribute('stroke-dasharray', S.state === 'toPickup' ? '6 7' : '');
     gRoute.setAttribute('points', (S.path.length > 1 ? [S.pos].concat(S.path.slice(1)) : []).map(p => px(p).join(',')).join(' '));
-    carDot.setAttribute('stroke', col === 'rgba(230,237,245,.45)' ? '#0b0d10' : col);
+    carRing.forEach(r => { r.style.stroke = col; });
     while (gPins.firstChild) gPins.firstChild.remove();
     if (S.trip) { if (S.state === 'toPickup') pin(S.trip.pu, 'P', '#e6edf5'); pin(S.trip.dr, 'D', '#a7afb8'); }
     stationEls.forEach((g, i) => g.setAttribute('opacity', S.station && S.station !== STATIONS[i] ? .45 : 1));
@@ -407,6 +458,7 @@ mpg ← mpg × (estimated gallons / actual gallons)</div>
       $('nudge').innerHTML = !n ? '' : n.why === 'predicted'
         ? '<div class="nudge"><span class="k">Fuel Horizon nudge · ' + clock(n.at) + '</span><p>You\'ll hit 15% in about ' + Math.round(S.predMin || 45) + ' min. Partner station ' + n.st.id + ' is ' + n.mi.toFixed(1) + ' mi from your drop-off.</p><small>$' + (n.st.price - DISCOUNT).toFixed(2) + ' a gallon with the driver discount (20¢ off). Tank at ' + Math.round(n.frac * 100) + '% when planned.</small></div>'
         : '<div class="nudge warn"><span class="k">Low-fuel light · ' + clock(n.at) + '</span><p>Tank at ' + Math.round(n.frac * 100) + '%. Nearest station is ' + n.st.id + ', ' + n.mi.toFixed(1) + ' mi away.</p><small>$' + n.st.price.toFixed(2) + ' a gallon, no discount.</small></div>'; }
+    liveTank();
     const spent = S.fills.reduce((a, f) => a + f.cost, 0), saved = S.fills.reduce((a, f) => a + (f.st.partner && S.smart ? DISCOUNT * f.gal : 0), 0);
     $('t-mi').textContent = fmtInt(S.miles); $('t-spent').textContent = money(spent); $('t-det').textContent = S.detMi.toFixed(1) + ' mi'; $('t-saved').textContent = money(saved);
   }
@@ -457,20 +509,40 @@ mpg ← mpg × (estimated gallons / actual gallons)</div>
   $('compare').addEventListener('click', compare);
   new IntersectionObserver(es => { visible = es[0].isIntersecting; }, { threshold: .15 }).observe($('city'));
   reset(); requestAnimationFrame(frame);
+  let tw = $('tank').clientWidth;
+  new ResizeObserver(() => { const w = $('tank').clientWidth; if (Math.abs(w - tw) > 2) { tw = w; drawTank(); drawSplit(); } }).observe($('tank'));
 
   // ---------- the money calculator ----------
   const S_ = id => +$(id).value;
+  // the fee as one bar: what the app keeps, then what goes to the driver
+  let lastSplit = [15, 10];
+  function drawSplit(fee = lastSplit[0], dis = lastSplit[1]) {
+    const box = $('split'), was = box.childElementCount, W = Math.max(240, box.clientWidth), w = (W - 4) * fee / 40, cut = w * (fee - dis) / fee; lastSplit = [fee, dis]; box.textContent = '';
+    const c = Pencil.on(box, W, 62, `Of a ${fee} cent fee, the app keeps ${fee - dis} and the driver gets ${dis}`, 41);
+    if (cut > 1) c.bar(2, 2, cut, 28, { cls: 'mid', gap: 8 }); if (w - cut > 1) c.bar(2 + cut, 2, w - cut, 28, { cls: 'hi', gap: 8, after: .5 });
+    const a = fee - dis ? `app ${fee - dis}¢` : '', b = dis ? `driver ${dis}¢` : '', bx = Math.max(2 + cut, a ? a.length * 9 + 14 : 2);
+    if (a) c.text(2, 54, a, { hand: true, cls: 'mid', size: 22 }); if (b) c.text(bx, 54, b, { hand: true, cls: 'hi', size: 22 });
+    Pencil.show(c.svg, !was);
+  }
   function calc() {
     const drv = S_('s-drv'), fol = S_('s-fol') / 100, fil = S_('s-fil'), gal = S_('s-gal'), fee = S_('s-fee'), dis = Math.min(S_('s-dis'), fee);
     if (S_('s-dis') > fee) $('s-dis').value = fee;
     $('v-drv').textContent = fmtInt(drv); $('v-fol').textContent = Math.round(fol * 100) + '%'; $('v-fil').textContent = fil; $('v-gal').textContent = gal + ' gal';
     $('v-fee').textContent = fee + '¢'; $('v-dis').textContent = dis + '¢';
     $('f-fee').textContent = fee + '¢/gal fee'; $('f-keep').textContent = 'keeps ' + (fee - dis) + '¢/gal'; $('f-disc').textContent = dis + '¢/gal discount';
+    drawSplit(fee, dis);
     const gm = drv * fol * fil * gal * 4.33;
     $('o-gal').textContent = fmtInt(gm); $('o-rev').textContent = '$' + fmtInt(gm * BASE); $('o-app').textContent = '$' + fmtInt(gm * (fee - dis) / 100);
     $('o-drv').textContent = '$' + fmtInt(fil * 52 * gal * dis / 100);
   }
   ['s-drv', 's-fol', 's-fil', 's-gal', 's-fee', 's-dis'].forEach(id => $(id).addEventListener('input', calc)); calc();
+
+  // ---------- the version that runs today: how many airliners it covered at the latest snapshot ----------
+  fetch('../stats/stats.json?t=' + Math.floor(Date.now() / 60000)).then(r => r.json()).then(d => {
+    const m = (Date.now() / 1000 - d.t) / 60, age = m < 55 ? Math.max(1, Math.round(m)) + ' minutes ago' : m < 90 ? 'about an hour ago' : m < 2880 ? Math.round(m / 60) + ' hours ago' : Math.round(m / 1440) + ' days ago';
+    $('runsText').innerHTML = `At the latest snapshot, ${age}, it was estimating fuel for <strong>${fmtInt(d.modelled)} aircraft</strong>, together burning about <strong>${fmtInt(d.burn / 60000)} tonnes a minute</strong>.`;
+    $('runs').hidden = false;
+  }).catch(() => {});
 
 })();
 </script>

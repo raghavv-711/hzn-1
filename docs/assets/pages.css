@@ -94,6 +94,20 @@ select,input[type=search]{height:40px;border-radius:8px;border:1px solid var(--l
 input[type=range]{width:100%;accent-color:var(--text)}
 input[type=checkbox]{accent-color:var(--text);width:16px;height:16px}
 
+/* ---------- charts drawn in pencil (assets/pencil.js), in the same hand and colours as the sketches ---------- */
+.pc{display:block;width:100%;height:auto;overflow:visible;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.pc .p{fill:none;stroke:currentColor}
+.pc .d{fill:currentColor;stroke:none}
+.pc .p.hi{stroke:var(--sk-hi)}.pc .p.mid{stroke:var(--sk-mid)}.pc .p.lo{stroke:var(--sk-lo)}.pc .p.faint{stroke:var(--sk-faint)}.pc .p.rule{stroke:var(--line-strong)}
+.pc .d.hi,.pc text.hi{fill:var(--sk-hi)}.pc .d.mid,.pc text.mid{fill:var(--sk-mid)}.pc .d.lo,.pc text.lo{fill:var(--sk-lo)}.pc .d.faint{fill:var(--sk-faint)}
+.pc text{font:400 13px var(--f-sans);fill:var(--muted);stroke:none}
+.pc text.hand{font:600 21px/1 var(--f-hand);fill:currentColor}
+.pc text.hand.hi{fill:var(--sk-hi)}.pc text.hand.mid{fill:var(--sk-mid)}.pc text.hand.lo{fill:var(--sk-lo)}
+.pc.wait .p{stroke-dasharray:1 1;stroke-dashoffset:1}
+.pc.wait .hand,.pc.wait .d{opacity:0}
+.pc.wait.go .p{stroke-dashoffset:0;transition:stroke-dashoffset var(--t,.9s) cubic-bezier(.45,.1,.3,1) var(--w,0s)}
+.pc.wait.go .hand,.pc.wait.go .d{opacity:1;transition:opacity .5s ease var(--w,.6s)}
+
 /* ---------- the paper sheet: explanations in dark ink on warm paper ---------- */
 .paper{
   --text:var(--paper-ink); --muted:var(--paper-ink-2); --faint:#5d6268; --accent:var(--paper-ink); --accent-soft:rgba(22,24,27,.06);

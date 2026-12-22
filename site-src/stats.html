@@ -3,16 +3,16 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@600&family=Figtree:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;1,6..72,400&display=swap">
 <style>
-/* Night: the headline numbers, recent snapshots, who burns the fuel, routes and aircraft, then what could change.
-   Paper: how it's measured and the sources. The shared look is in assets/pages.css. */
+/* room for the numbers while they load, so nothing below jumps when they arrive */
+#lede{min-height:3.1em}#tiles:empty{min-height:110px}@media (max-width:700px){#lede{min-height:4.7em}#tiles:empty{min-height:226px}}
+/* Night: the headline numbers, the last 24 hours, what that much fuel looks like, who burns it, then what could change.
+   Paper: how it's measured and the sources. Every chart is drawn in pencil (assets/pencil.js) and drawn again when a new
+   snapshot arrives while the page is open. The shared look is in assets/pages.css. */
 .late{color:var(--warn)}
 .plain{border-top:1px solid var(--line-strong);padding-top:18px;min-width:0}
 .plain h3,.panel h3{margin-bottom:14px}
 .chart{position:relative;min-width:0}
-svg{display:block;width:100%;height:auto;overflow:visible}
-svg text{font-family:var(--f-sans);font-size:13px;fill:var(--muted)}
-.gridline{stroke:var(--line);stroke-width:1}
-.axis{stroke:var(--line-strong);stroke-width:1}
+.pc text.hand{paint-order:stroke;stroke:var(--bg);stroke-width:7px;stroke-linejoin:round}  /* handwriting stays readable over the shading */
 .empty{font-size:16px;color:var(--muted);max-width:34em}
 .tip{position:absolute;pointer-events:none;background:var(--ground);border:1px solid var(--line-strong);border-radius:6px;padding:8px 11px;font-size:14px;line-height:1.4;z-index:2;white-space:nowrap}
 .tip b{font-weight:600}
@@ -21,30 +21,47 @@ svg text{font-family:var(--f-sans);font-size:13px;fill:var(--muted)}
 .brow{display:grid;grid-template-columns:minmax(0,220px) minmax(0,1fr) 150px;gap:14px;align-items:center;padding:7px 0;font-size:15px}
 .brow .l{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .brow .l small{color:var(--faint);font:13px var(--f-mono);margin-right:8px}
-.brow .track{height:8px;position:relative}
-.brow .fill{position:absolute;left:0;top:0;bottom:0;border-radius:1px;background:var(--text);min-width:2px;transform-origin:left center}
-body:not(.settled) .brow .fill{animation:grow .9s var(--ease-out) both}
-@keyframes grow{from{transform:scaleX(0)}}
-body:not(.settled) .chart path.ln{stroke-dasharray:var(--len);stroke-dashoffset:var(--len);animation:draw 1.3s cubic-bezier(.3,.6,.2,1) forwards}
-body:not(.settled) .chart path.ar{opacity:0;animation:fade .9s .5s ease forwards}
-@keyframes draw{to{stroke-dashoffset:0}}
-@keyframes fade{to{opacity:1}}
-@media (prefers-reduced-motion:reduce){body .brow .fill,body .chart path{animation:none!important;stroke-dasharray:none;opacity:1}}
-.spark{display:block;width:100%;height:26px}
-.spark.empty{display:none}
+.brow .track{height:14px;min-width:0}
 .brow .v{text-align:right;font-variant-numeric:tabular-nums;color:var(--text);white-space:nowrap}
 .brow .v small{color:var(--faint);font-size:14px}
 .grid2 .brow{grid-template-columns:minmax(0,200px) minmax(0,1fr) 110px}
-@media (max-width:560px){.brow,.grid2 .brow{grid-template-columns:minmax(0,140px) minmax(0,1fr) auto;gap:10px}.brow .v small{display:none}}
+@media (max-width:560px){.brow,.grid2 .brow{grid-template-columns:minmax(0,140px) minmax(0,1fr) auto;gap:10px}.brow .v small,.brow .l small{display:none}}
 .routes{display:flex;flex-direction:column}
 .rrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;padding:10px 0;border-bottom:1px solid var(--line);font-size:16px}
 .rrow:last-child{border-bottom:0}
 .rrow b{font-weight:600}
 .rrow small{grid-column:1;color:var(--muted);font-size:14px}
 .rrow .n{grid-row:1 / span 2;grid-column:2;align-self:center;color:var(--muted);font-size:15px}
+.more-btn{align-self:flex-start;margin-top:14px}
+/* the last 24 hours: one wide drawing, with a switch for what it shows */
+.day-top{display:flex;justify-content:space-between;align-items:center;gap:14px 28px;flex-wrap:wrap}
+.when{display:flex;align-items:center;gap:10px;font-size:15px;color:var(--muted)}
+.when b{color:var(--text);font-weight:600}
+.when i{width:9px;height:9px;border-radius:50%;background:var(--sk-hi);flex:none}
+.when.late i{background:var(--warn)}
+.when.new{color:var(--sk-hi)}
+#cDay svg{touch-action:pan-y}
+#cDay svg:focus-visible{outline-offset:8px}
+/* the same fuel in things you can picture */
+.like .big{display:block;font:400 clamp(30px,3vw,42px)/1.05 var(--f-display);letter-spacing:-.01em;margin-bottom:10px;color:var(--text);font-variant-numeric:tabular-nums}
+.like .sk{width:min(100%,150px)}
+@media (max-width:860px){.like>div{display:grid;grid-template-columns:120px minmax(0,1fr);column-gap:18px}.like .sk{grid-row:1/3;width:120px;align-self:center;margin:0}.like .big{align-self:end}}
+.like a{color:var(--text);text-decoration-color:var(--line-strong)}
+/* flights against fuel, by size of plane: each drawn from above, to one scale */
+.sizes{display:flex;flex-direction:column;border-top:1px solid var(--line-strong)}
+.size{display:grid;grid-template-columns:108px minmax(0,230px) minmax(0,1fr);gap:clamp(14px,2.4vw,36px);align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
+.size>.sk{width:108px}
+.size b{display:block;font-weight:600}
+.size small{font-size:14px;color:var(--muted)}
+.duo{display:grid;grid-template-columns:52px minmax(0,1fr) 46px;gap:8px 12px;align-items:center;font-size:14px;color:var(--muted)}
+.duo .v{text-align:right;color:var(--text);font-size:15px}
+.duo .track{height:14px;min-width:0}
+@media (max-width:760px){.size{grid-template-columns:84px minmax(0,1fr);gap:4px 14px;padding:12px 0}.size>.sk{width:84px;grid-row:1/3}.size>div:nth-child(2){align-self:end}.duo{grid-template-columns:40px minmax(0,1fr) 40px;gap:6px 8px}}
 /* what-if scenarios */
 .sc{display:flex;flex-direction:column;gap:16px}
 .sc h3{margin:0}
+.sc .top{display:flex;justify-content:space-between;align-items:flex-start;gap:16px}
+.sc .top .sk{width:96px;margin:-4px 0 -8px;flex:none}
 .sc .big{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
 .sc .big b{font:400 clamp(34px,3.3vw,46px)/1 var(--f-display);letter-spacing:-.01em;color:var(--teal)}
 .sc .big span{font-size:15px;color:var(--muted)}
@@ -54,7 +71,6 @@ body:not(.settled) .chart path.ar{opacity:0;animation:fade .9s .5s ease forwards
 .facts{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;margin:0;font-size:15px}
 .facts dt{color:var(--muted)}
 .facts dd{margin:0;text-align:right;font-variant-numeric:tabular-nums}
-.compare .brow .fill{background:var(--teal)}
 .sources{columns:2;column-gap:clamp(24px,3.5vw,56px);padding:0;margin:0;list-style:none;font-size:15px}
 .sources li{padding:5px 0;break-inside:avoid}
 .sources a{text-decoration-color:var(--line-strong)}
@@ -66,7 +82,7 @@ body:not(.settled) .chart path.ar{opacity:0;animation:fade .9s .5s ease forwards
 <main>
   <div class="hero night"><div class="wrap">
     <nav data-subnav aria-label="In this section"></nav>
-    <p class="state">Running, from the latest snapshot</p>
+    <p class="state" data-no-gloss>Running, from the latest snapshot</p>
     <h1 class="display">Jet fuel burning in the sky, <em>at the last snapshot.</em></h1>
     <p class="lede">Every flight the network can see, run through a fuel model of its exact aircraft type.</p>
     <p class="lede" id="lede">Loading the latest numbers…</p>
@@ -75,23 +91,51 @@ body:not(.settled) .chart path.ar{opacity:0;animation:fade .9s .5s ease forwards
 
   <div class="band night"><div class="wrap stack">
     <section aria-labelledby="h-day">
-      <div class="sec-head"><h2 id="h-day">Recent snapshots</h2>
-        <p>Each point is one snapshot. Traffic rises and falls as the day moves around the world.</p></div>
-      <div class="grid2">
-        <div class="plain"><h3>Planes in the air</h3><div class="chart" id="cPlanes"></div></div>
-        <div class="plain"><h3>Fuel burned per hour <span class="muted" style="font-weight:400">(tonnes, modelled flights)</span></h3><div class="chart" id="cBurn"></div></div>
+      <div class="sec-head"><h2 id="h-day">The last 24 hours</h2>
+        <p>Each dot is one snapshot. Traffic rises and falls as the day moves around the world.</p></div>
+      <div class="day-top">
+        <div class="seg" id="metric" role="group" aria-label="What the chart shows">
+          <button type="button" data-m="planes" aria-pressed="true">Planes</button>
+          <button type="button" data-m="fuel" aria-pressed="false">Fuel an hour</button>
+          <button type="button" data-m="co2" aria-pressed="false">CO₂ an hour</button>
+        </div>
+        <p class="when" id="when" role="status"></p>
       </div>
+      <div class="chart" id="cDay"></div>
+    </section>
+
+    <section aria-labelledby="h-like">
+      <div class="sec-head"><h2 id="h-like">How much is that?</h2></div>
+      <div class="cols like">
+        <div>__SK_pool__<b class="big" id="poolOut">…</b><p>is how often those planes empty an Olympic pool of jet fuel (50 by 25 metres, 2 metres deep).</p></div>
+        <div>__SK_pump__<b class="big" id="sinceOut">…</b><p>burned since you opened this page, if every plane keeps its rate at the snapshot.</p></div>
+        <div>__SK_car__<b class="big" id="carsOut">…</b><p>could drive for a year on one hour of that CO₂ at the <a href="https://www.epa.gov/greenvehicles/greenhouse-gas-emissions-typical-passenger-vehicle" target="_blank" rel="noopener">US average of 4.6 tonnes a car</a>.</p></div>
+      </div>
+    </section>
+
+    <section aria-labelledby="h-size">
+      <div class="sec-head"><h2 id="h-size">Big planes, most of the fuel</h2>
+        <p id="sizeLede">Each size of plane's share of the flights, and of the fuel their trips take.</p></div>
+      <div class="sizes" id="sizes">
+        <div class="size" data-c="0">__SK_from-above-heavy__<div><b>Largest jets</b><small>Boeing 777-300ER, 747, A380</small></div><div class="duo"></div></div>
+        <div class="size" data-c="1">__SK_from-above-wide__<div><b>Other widebodies</b><small>Boeing 787, Airbus A350, A330</small></div><div class="duo"></div></div>
+        <div class="size" data-c="2">__SK_from-above-narrow__<div><b>Single-aisle jets</b><small>Boeing 737, Airbus A320</small></div><div class="duo"></div></div>
+        <div class="size" data-c="3">__SK_from-above-regional__<div><b>Regional jets</b><small>Embraer 175, CRJ900</small></div><div class="duo"></div></div>
+        <div class="size" data-c="4">__SK_from-above-turboprop__<div><b>Turboprops</b><small>ATR 72, Dash 8</small></div><div class="duo"></div></div>
+      </div>
+      <p class="note">Flights with a known route only. Planes are drawn to one scale.</p>
     </section>
 
     <section aria-labelledby="h-air">
       <div class="sec-head"><h2 id="h-air">Who's burning it</h2>
         <p>Fuel burned per hour at the snapshot. Long-haul fleets rank high even with fewer flights.</p></div>
-      <div class="plain"><div class="bars" id="bAirlines"></div></div>
+      <div class="plain"><div class="bars" id="bAirlines"></div><button class="btn sm ghost more-btn" id="moreAir" type="button" aria-expanded="false" aria-controls="bAirlines">Show 15 airlines</button></div>
     </section>
 
     <section aria-labelledby="h-eff">
-      <div class="sec-head"><h2 id="h-eff">Fuel per seat</h2>
-        <p>Grams of CO₂ per seat per kilometre, with typical seat counts, for airlines with at least 8 rated flights. Treat small gaps as noise.</p></div>
+      <div class="sec-head"><h2 id="h-eff">CO₂ per seat</h2>
+        <p>Grams per seat per kilometre, with typical seat counts. Each dot is an airline with at least 8 rated flights. Treat small gaps as noise.</p></div>
+      <div class="chart" id="cEff"></div>
       <div class="grid2">
         <div class="plain"><h3>Least CO₂ per seat-km</h3><div class="bars" id="bBest"></div></div>
         <div class="plain"><h3>Most CO₂ per seat-km</h3><div class="bars" id="bWorst"></div></div>
@@ -111,7 +155,7 @@ body:not(.settled) .chart path.ar{opacity:0;animation:fade .9s .5s ease forwards
         <p>Four ways to cut aviation's CO₂, applied to the snapshot's flights. Most of these aircraft are years away, so read them as rough upper bounds.</p></div>
       <div class="grid2">
         <div class="panel sc">
-          <h3>Sustainable aviation fuel</h3>
+          <div class="top"><h3>Sustainable aviation fuel</h3>__SK_leaf__</div>
           <div class="big"><b id="safOut">…</b><span>less lifecycle CO₂ across every flight</span></div>
           <label class="ctl"><span class="row"><span>Share of fuel that's SAF</span><output id="safBlendOut"></output></span>
             <input type="range" id="safBlend" min="0" max="50" step="1" value="6"></label>
@@ -127,20 +171,20 @@ body:not(.settled) .chart path.ar{opacity:0;animation:fade .9s .5s ease forwards
           <p class="note">Today SAF is about 0.6% of jet fuel. EU rules require 6% by 2030 and 70% by 2050; blends above 50% aren't certified yet.</p>
         </div>
         <div class="panel sc">
-          <h3>Battery-electric</h3>
+          <div class="top"><h3>Battery-electric</h3>__SK_battery__</div>
           <div class="big"><b id="batOut">…</b><span id="batSub">of flights could fly on batteries</span></div>
           <label class="ctl"><span class="row"><span>Battery pack energy</span><output id="batDensOut"></output></span>
             <input type="range" id="batDens" min="200" max="1500" step="50" value="250"></label>
           <p class="note">Each battery weighs as much as a full fuel tank. Certified aviation packs are near 200 Wh/kg today; lithium-based packs probably top out around 400 to 500. Lifecycle savings are 49 to 88% depending on how clean the grid is.</p>
         </div>
         <div class="panel sc">
-          <h3>Hybrid-electric regional aircraft</h3>
+          <div class="top"><h3>Hybrid-electric regional aircraft</h3>__SK_prop__</div>
           <div class="big"><b id="hybOut">…</b><span>less fuel CO₂ across every flight</span></div>
           <dl class="facts" id="hybFacts"></dl>
           <p class="note">Assumes every regional jet and turboprop flight up to 1,200 km (the Heart Aerospace ES-36's hybrid range) uses about 30% less fuel, the RTX demonstrator's target.</p>
         </div>
         <div class="panel sc">
-          <h3>Hydrogen aircraft</h3>
+          <div class="top"><h3>Hydrogen aircraft</h3>__SK_hydrogen__</div>
           <div class="big"><b id="h2Out">…</b><span>less lifecycle CO₂ across every flight</span></div>
           <label class="ctl">Hydrogen made from
             <select id="h2Src"><option value="86">Renewable electricity (green) · about −86%</option><option value="-3">Natural gas (grey) · about +3%</option></select></label>
@@ -192,64 +236,142 @@ const fmt=(n,d=0)=>n.toLocaleString('en-US',{maximumFractionDigits:d,minimumFrac
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const when=(t,o)=>new Date(t*1000).toLocaleString('en-US',o); // in the visitor's own time zone
 function age(t){ // how long ago a snapshot was taken, in plain words
-  const h=(Date.now()/1000-t)/3600;
-  return h<1.5?'about an hour ago':h<48?Math.round(h)+' hours ago':Math.round(h/24)+' days ago';
+  const m=(Date.now()/1000-t)/60,h=m/60;
+  return m<2?'a moment ago':m<55?Math.round(m)+' minutes ago':h<1.5?'about an hour ago':h<48?Math.round(h)+' hours ago':Math.round(h/24)+' days ago';
 }
-const NS='http://www.w3.org/2000/svg';
-const el=(tag,a,p)=>{const e=document.createElementNS(NS,tag);for(const k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e;};
 const CO2=3.16, CO2_WTW=3.84; // kg CO2 per kg fuel: burned; burned plus making the fuel
 let S=null;
 
 const REDUCE=matchMedia('(prefers-reduced-motion: reduce)').matches;
-let settled=false; // charts animate in on the first render only
-function spark(vals){ // a tiny trend line for a headline tile (needs at least two hours)
-  if(vals.length<2)return '';
-  const W=120,H=26,lo=Math.min(...vals),hi=Math.max(...vals),r=hi-lo||1;
-  const pts=vals.map((v,i)=>[(i/(vals.length-1))*W,H-2-(v-lo)/r*(H-4)]);
-  const d=pts.map((p,i)=>(i?'L':'M')+p[0].toFixed(1)+' '+p[1].toFixed(1)).join(' ');
-  return '<svg class="spark" viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="none" aria-hidden="true"><path d="'+d+' L'+W+' '+H+' L0 '+H+' Z" fill="var(--accent-soft)"/>'+
-    '<path d="'+d+'" fill="none" stroke="var(--accent)" stroke-width="1.6" vector-effect="non-scaling-stroke"/></svg>';
-}
+let settled=false; // numbers count up and charts draw themselves in the first time, and again when a new snapshot arrives
 function countUp(){
   const els=[...document.querySelectorAll('#tiles .cnt')],t0=performance.now(),dur=1100;
   const step=now=>{const k=Math.min(1,(now-t0)/dur),e=1-Math.pow(1-k,3);
     els.forEach(el=>{el.textContent=fmt(+el.dataset.v*e);});if(k<1)requestAnimationFrame(step);};
   requestAnimationFrame(step);
 }
-function bars(target,rows,opts){ // rows: [label, sublabel, value, valueText]
-  const max=Math.max(...rows.map(r=>r[2]),1e-9);
-  $(target).innerHTML=rows.map(r=>'<div class="brow" title="'+esc(r[0])+'"><span class="l">'+(r[1]?'<small>'+esc(r[1])+'</small>':'')+esc(r[0])+'</span>'+
-    '<span class="track"><span class="fill" style="width:'+(r[2]/max*100).toFixed(1)+'%"></span></span><span class="v">'+r[3]+'</span></div>').join('');
+const track=(box,share,cls,seed)=>Pencil.track(box,share,cls,seed,!settled);
+function bars(target,rows,cls){ // rows: [label, sublabel, value, valueText]
+  const max=Math.max(...rows.map(r=>r[2]),1e-9),box=$(target);
+  box.innerHTML=rows.map(r=>'<div class="brow" title="'+esc(r[0])+'"><span class="l">'+(r[1]?'<small>'+esc(r[1])+'</small>':'')+esc(r[0])+'</span>'+
+    '<span class="track"></span><span class="v">'+r[3]+'</span></div>').join('');
+  box.querySelectorAll('.track').forEach((t,i)=>track(t,rows[i][2]/max,cls,i+1));
 }
 
-function line(target,pts,unit,digits){ // a single-series line with a hover crosshair
-  const wrap=$(target);wrap.innerHTML='';
-  if(pts.length<2){wrap.innerHTML='<p class="empty">'+(pts.length?'One snapshot recorded so far: <b>'+fmt(pts[0][1],digits)+'</b>'+unit+' on '+when(pts[0][0],{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})+'. This chart fills in as each snapshot arrives.':'No snapshots yet.')+'</p>';return;}
-  const W=Math.max(280,wrap.clientWidth),H=220,M={l:52,r:12,t:12,b:30};
-  const t0=pts[0][0],t1=pts[pts.length-1][0],vs=pts.map(p=>p[1]);let lo=Math.min(...vs),hi=Math.max(...vs);
-  const pad=(hi-lo)*.15||hi*.1||1;lo=Math.max(0,lo-pad);hi=hi+pad;
-  const sx=t=>M.l+(t-t0)/(t1-t0||1)*(W-M.l-M.r),sy=v=>H-M.b-(v-lo)/(hi-lo)*(H-M.t-M.b);
-  const svg=el('svg',{viewBox:'0 0 '+W+' '+H,role:'img','aria-label':'Line chart'},wrap);
-  const step=Math.pow(10,Math.floor(Math.log10((hi-lo)/3))),nice=[1,2,5,10].map(k=>k*step).find(s=>(hi-lo)/s<=5)||step*10;
-  for(let v=Math.ceil(lo/nice)*nice;v<=hi;v+=nice){el('line',{class:'gridline',x1:M.l,x2:W-M.r,y1:sy(v),y2:sy(v)},svg);el('text',{x:M.l-6,y:sy(v)+4,'text-anchor':'end'},svg).textContent=fmt(v,digits>0&&nice<1?1:0);}
-  const hrs=(t1-t0)/3600,tstep=hrs>240?72:hrs>96?48:hrs>36?24:hrs>12?6:hrs>5?3:1; // snapshots can be many hours apart, so label days once they span more than a day and a half
-  for(let t=Math.ceil(t0/(tstep*3600))*tstep*3600;t<=t1;t+=tstep*3600)el('text',{x:sx(t),y:H-8,'text-anchor':'middle'},svg).textContent=when(t,tstep>=24?{month:'short',day:'numeric'}:{hour:'numeric'});
-  el('line',{class:'axis',x1:M.l,x2:W-M.r,y1:H-M.b,y2:H-M.b},svg);
-  const d=pts.map((p,i)=>(i?'L':'M')+sx(p[0]).toFixed(1)+' '+sy(p[1]).toFixed(1)).join(' ');
-  el('path',{class:'ar',d:d+' L'+sx(t1)+' '+(H-M.b)+' L'+sx(t0)+' '+(H-M.b)+' Z',fill:'var(--accent-soft)',stroke:'none'},svg);
-  const ln=el('path',{class:'ln',d,fill:'none',stroke:'var(--accent)','stroke-width':2,'stroke-linejoin':'round','stroke-linecap':'round'},svg);
-  ln.style.setProperty('--len',Math.ceil(ln.getTotalLength()));
-  const last=pts[pts.length-1];el('circle',{cx:sx(last[0]),cy:sy(last[1]),r:4,fill:'var(--accent)',stroke:'var(--bg)','stroke-width':2},svg);
-  const cross=el('line',{class:'axis',y1:M.t,y2:H-M.b,visibility:'hidden'},svg),dot=el('circle',{r:4,fill:'var(--accent)',stroke:'var(--bg)','stroke-width':2,visibility:'hidden'},svg);
+// ---------- the last 24 hours ----------
+const METRICS={planes:{of:h=>h[1],unit:' planes',name:'Planes in the air'},
+  fuel:{of:h=>h[2]/1000,unit:' t of fuel an hour',name:'Tonnes of fuel burned per hour'},
+  co2:{of:h=>h[2]*CO2/1000,unit:' t of CO₂ an hour',name:'Tonnes of CO₂ released per hour'}};
+let metric='planes';
+const GAP=2.25*3600; // longer than this between two snapshots and the line between them is only a guess, so it's dashed
+function drawDay(animate){
+  const wrap=$('cDay'),M=METRICS[metric],pts=S.history.map(h=>[h[0],M.of(h)]).filter(p=>isFinite(p[1]));
+  wrap.innerHTML='';
+  if(pts.length<2){wrap.innerHTML='<p class="empty">One snapshot recorded so far: <b>'+fmt(M.of([S.t,S.n,S.burn]))+'</b>'+M.unit+'. This chart fills in as each snapshot arrives.</p>';return;}
+  const W=Math.max(280,wrap.clientWidth),small=W<620,H=small?270:380,m={l:small?46:58,r:small?12:22,t:48,b:32};
+  const t0=pts[0][0],t1=pts[pts.length-1][0],top=Math.max(...pts.map(p=>p[1]))*1.04;
+  const X=t=>m.l+(t-t0)/(t1-t0||1)*(W-m.l-m.r),Y=v=>H-m.b-v/top*(H-m.t-m.b),xy=pts.map(p=>[X(p[0]),Y(p[1])]);
+  const at=t=>when(t,{weekday:'short',hour:'numeric',minute:'2-digit'});
+  const hi=pts.reduce((a,p,i)=>p[1]>pts[a][1]?i:a,0),lo=pts.reduce((a,p,i)=>p[1]<pts[a][1]?i:a,0),last=pts.length-1;
+  const c=Pencil.on(wrap,W,H,M.name+' over the last '+Math.round((t1-t0)/3600)+' hours, from '+pts.length+' snapshots. Most: '+fmt(pts[hi][1])+', '+at(pts[hi][0])+'. Fewest: '+fmt(pts[lo][1])+', '+at(pts[lo][0])+'. Latest: '+fmt(pts[last][1])+', '+at(t1)+'.',11);
+  // the axis, with a few plain numbers
+  const raw=top/(small?3:4),mag=10**Math.floor(Math.log10(raw)),step=[1,2,2.5,5,10].map(k=>k*mag).find(k=>k>=raw)||raw;
+  for(let v=step;v<=top;v+=step){c.make('line',{x1:m.l,x2:W-m.r,y1:Y(v),y2:Y(v),stroke:'var(--line)'},c.svg);c.text(m.l-8,Y(v)+4,fmt(v),{anchor:'end'});}
+  c.text(m.l-8,H-m.b+4,'0',{anchor:'end'});
+  const hrs=(t1-t0)/3600,ts=(hrs>96?48:hrs>36?24:hrs>12?(small?6:3):hrs>5?2:1)*3600,off=new Date(t1*1000).getTimezoneOffset()*60; // whole hours on the visitor's clock
+  for(let t=Math.ceil((t0-off)/ts)*ts+off;t<=t1;t+=ts)if(X(t)<W-m.r-14&&X(t)>m.l+8)c.text(X(t),H-8,when(t,ts>=86400?{month:'short',day:'numeric'}:{hour:'numeric'}),{anchor:'middle'});
+  // shading under the line, then the line itself: solid between snapshots an hour or two apart, dashed across longer gaps
+  const cp=c.make('clipPath',{id:'under'},c.svg);
+  c.make('path',{d:'M'+xy.map(p=>p.join(' ')).join('L')+'L'+xy[last][0]+' '+(H-m.b)+'L'+xy[0][0]+' '+(H-m.b)+'Z'},cp);
+  const g=c.make('g',{'clip-path':'url(#under)',opacity:.42},c.svg);
+  c.shade(m.l,m.t-6,W-m.l-m.r,H-m.b-m.t+6,{to:g,cls:'hi',gap:small?9:12,sw:1.4,took:2.6,after:.7});
+  c.line(m.l,H-m.b,W-m.r,H-m.b,{cls:'faint',sw:1.8});
+  let run=[xy[0]],n=0;const flush=()=>{if(run.length>1)c.path(run,{sw:2.6,took:1.6,after:.15*n});run=[];n++;};
+  for(let i=1;i<=last;i++){
+    if(pts[i][0]-pts[i-1][0]>GAP){flush();c.make('path',{class:'d gap',d:'M'+xy[i-1].join(' ')+'L'+xy[i].join(' '),style:'fill:none;stroke:currentColor;stroke-width:1.8;stroke-dasharray:2 8;--w:.9s'},c.svg);run=[xy[i]];}
+    else run.push(xy[i]);}
+  flush();
+  xy.forEach((p,i)=>{if(i<last)c.dot(p[0],p[1],small?3:3.6);});
+  c.dot(xy[last][0],xy[last][1],5,{cls:'hi'});c.ring(xy[last][0],xy[last][1],11,{cls:'hi',after:1.5,took:.7});
+  // handwriting: the busiest and quietest snapshots and the latest one, where there is room for them
+  const note=(i,txt,dy,cls)=>{const half=txt.length*(small?3.9:4.3),x=Math.min(W-m.r-half+(small?6:12),Math.max(m.l+half+4,xy[i][0]));c.text(x,xy[i][1]+dy,txt,{hand:true,anchor:'middle',cls,after:1.4,size:small?19:22});return [x-half,x+half,xy[i][1]+dy];};
+  const used=[];const free=(i,txt,dy,cls)=>{const half=txt.length*4.3,x=Math.min(W-m.r-half,Math.max(m.l+half,xy[i][0])),y=xy[i][1]+dy;
+    if(used.some(u=>x+half>u[0]&&x-half<u[1]&&Math.abs(y-u[2])<24))return;used.push(note(i,txt,dy,cls));};
+  free(last,'latest: '+fmt(pts[last][1]),pts[last][1]<pts[last-1][1]?40:-22,'hi'); // on the side the line doesn't come from
+  if(hi!==last)free(hi,'busiest: '+fmt(pts[hi][1]),-16);
+  if(lo!==last)free(lo,'quietest: '+fmt(pts[lo][1]),34);
+  Pencil.show(c.svg,animate);
+  // point at it, or focus it and use the arrow keys, to read any snapshot
+  const cross=c.make('line',{y1:m.t-6,y2:H-m.b,stroke:'var(--line-strong)',visibility:'hidden'},c.svg),spot=c.make('circle',{r:5,fill:'var(--text)',stroke:'var(--bg)','stroke-width':2,visibility:'hidden'},c.svg);
+  const tip=document.createElement('div');tip.className='tip';tip.hidden=true;tip.setAttribute('aria-live','polite');wrap.appendChild(tip);
+  let cur=last;
+  const show=i=>{cur=i;const k=W/c.svg.getBoundingClientRect().width,[x,y]=xy[i];
+    cross.setAttribute('x1',x);cross.setAttribute('x2',x);spot.setAttribute('cx',x);spot.setAttribute('cy',y);for(const e of [cross,spot])e.setAttribute('visibility','visible');
+    tip.innerHTML='<b>'+fmt(pts[i][1])+'</b>'+M.unit+'<br><span class="muted">'+when(pts[i][0],{weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})+'</span>';
+    tip.hidden=false;tip.style.left=Math.min(Math.max(0,x/k-tip.offsetWidth/2),W/k-tip.offsetWidth)+'px';tip.style.top=Math.max(0,y/k-tip.offsetHeight-14)+'px';};
+  const hide=()=>{tip.hidden=true;for(const e of [cross,spot])e.setAttribute('visibility','hidden');};
+  const near=e=>{const r=c.svg.getBoundingClientRect(),x=(e.clientX-r.left)*W/r.width;let b=0;xy.forEach((p,i)=>{if(Math.abs(p[0]-x)<Math.abs(xy[b][0]-x))b=i;});show(b);};
+  c.svg.setAttribute('tabindex','0');
+  c.svg.addEventListener('pointermove',near);c.svg.addEventListener('pointerdown',near);c.svg.addEventListener('pointerleave',hide);
+  c.svg.addEventListener('keydown',e=>{const d={ArrowLeft:-1,ArrowRight:1}[e.key];if(!d)return;e.preventDefault();show(tip.hidden?cur:Math.min(last,Math.max(0,cur+d)));});
+  c.svg.addEventListener('blur',hide);
+}
+$('metric').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!S)return;metric=b.dataset.m;
+  $('metric').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));drawDay(true);});
+
+// ---------- every airline's CO2 per seat, as dots on one line ----------
+function drawEff(animate){
+  const wrap=$('cEff'),E=S.efficiency;wrap.innerHTML='';if(E.length<3)return;
+  const W=Math.max(280,wrap.clientWidth),small=W<620,r=small?3.6:5,l=14,rt=14,v0=Math.floor(E[0][3]/10)*10,v1=Math.ceil(E[E.length-1][3]/10)*10;
+  const X=v=>l+(v-v0)/(v1-v0)*(W-l-rt),put=[];
+  for(const a of E){const x=X(a[3]);let k=0;while(put.some(p=>p.k===k&&Math.abs(p.x-x)<r*2.3))k++;put.push({a,x,k});} // stack dots that would overlap
+  const base=Math.max(...put.map(p=>p.k))*r*2.3+54,H=base+46,avg=E.reduce((t,a)=>t+a[3]*a[2],0)/E.reduce((t,a)=>t+a[2],0);
+  const c=Pencil.on(wrap,W,H,E.length+' airlines from '+fmt(E[0][3],1)+' to '+fmt(E[E.length-1][3],1)+' grams of CO₂ per seat-kilometre; the average rated flight is '+fmt(avg,1)+'.',5);
+  c.line(l-6,base+r+5,W-rt+6,base+r+5,{cls:'faint',sw:1.8});
+  for(let v=v0;v<=v1;v+=10)c.text(X(v),base+r+24,v+(v===v0?' g':''),{anchor:'middle'});
+  const rings=put.map((p,i)=>{const y=base-p.k*r*2.3,cls=p.a[3]<60?'hi':p.a[3]<80?'':'mid';p.y=y;c.ring(p.x,y,r*.85,{cls,sw:1.9,took:.5,after:i*.012});return p;});
+  // the two ends are named, above the pile, each with a line down to its dot
+  const lab=(p,t,anchor,cls)=>{c.text(p.x+(anchor==='start'?-r:r),18,t,{hand:true,anchor,cls,after:1.2,size:small?18:21});c.line(p.x,26,p.x,p.y-r-5,{cls,sw:1.4,once:true,after:1.1,took:.4});};
+  lab(rings[0],E[0][1].slice(0,24),'start','hi');lab(rings[rings.length-1],E[E.length-1][1].replace(/\s*\(.*/,'').slice(0,24),'end','mid');
+  Pencil.show(c.svg,animate);
   const tip=document.createElement('div');tip.className='tip';tip.hidden=true;wrap.appendChild(tip);
-  const show=x=>{const r=svg.getBoundingClientRect(),k=W/r.width,t=t0+((x-r.left)*k-M.l)/(W-M.l-M.r)*(t1-t0);
-    let best=pts[0];for(const p of pts)if(Math.abs(p[0]-t)<Math.abs(best[0]-t))best=p;
-    const X=sx(best[0]),Y=sy(best[1]);cross.setAttribute('x1',X);cross.setAttribute('x2',X);cross.setAttribute('visibility','visible');
-    dot.setAttribute('cx',X);dot.setAttribute('cy',Y);dot.setAttribute('visibility','visible');
-    tip.innerHTML='<b>'+fmt(best[1],digits)+'</b>'+unit+'<br><span class="muted">'+when(best[0],{weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})+'</span>';
-    tip.hidden=false;const px=X/k;tip.style.left=Math.min(Math.max(0,px-tip.offsetWidth/2),r.width-tip.offsetWidth)+'px';tip.style.top=Math.max(0,Y/k-tip.offsetHeight-12)+'px';};
-  svg.addEventListener('pointermove',e=>show(e.clientX));svg.addEventListener('pointerdown',e=>show(e.clientX));
-  svg.addEventListener('pointerleave',()=>{tip.hidden=true;cross.setAttribute('visibility','hidden');dot.setAttribute('visibility','hidden');});
+  const over=e=>{const b=c.svg.getBoundingClientRect(),k=W/b.width,x=(e.clientX-b.left)*k,y=(e.clientY-b.top)*k;
+    let q=null,d=26;for(const p of rings){const s=Math.hypot(p.x-x,p.y-y);if(s<d){d=s;q=p;}}
+    if(!q){tip.hidden=true;return;}
+    tip.innerHTML='<b>'+esc(q.a[1])+'</b><br><span class="muted">'+fmt(q.a[3],1)+' g · '+q.a[2]+' flights</span>';tip.hidden=false;
+    tip.style.left=Math.min(Math.max(0,q.x/k-tip.offsetWidth/2),b.width-tip.offsetWidth)+'px';tip.style.top=(q.y/k-tip.offsetHeight-14)+'px';};
+  c.svg.addEventListener('pointermove',over);c.svg.addEventListener('pointerdown',over);c.svg.addEventListener('pointerleave',()=>{tip.hidden=true;});
+}
+
+// ---------- flights against fuel, by size of plane ----------
+function drawSizes(){
+  const F=S.flights,n=[0,0,0,0,0],f=[0,0,0,0,0];let N=0,T=0;
+  for(let i=0;i<F.length;i+=5){const c=F[i+3];if(c>4)continue;n[c]++;f[c]+=F[i+1];N++;T+=F[i+1];}
+  if(!N)return;
+  const pc=v=>v>0&&v<.01?'<1%':fmt(v*100)+'%',max=Math.max(...n.map(v=>v/N),...f.map(v=>v/T));
+  document.querySelectorAll('#sizes .size').forEach(el=>{const c=+el.dataset.c,d=el.querySelector('.duo');
+    d.innerHTML='<span>Flights</span><span class="track"></span><span class="v">'+pc(n[c]/N)+'</span><span>Fuel</span><span class="track"></span><span class="v">'+pc(f[c]/T)+'</span>';
+    const [a,b]=d.querySelectorAll('.track');track(a,n[c]/N/max,'',c+20);track(b,f[c]/T/max,'mid',c+30);});
+  $('sizeLede').innerHTML='At this snapshot widebodies were <b>'+pc((n[0]+n[1])/N)+' of the flights</b> and took <b>'+pc((f[0]+f[1])/T)+' of the fuel</b>, because they are heavier and fly farther.';
+}
+
+// ---------- the same fuel in things you can picture ----------
+const POOL=2.5e6*.8, CAR=4600, opened=Date.now(); // kg of jet fuel in a 2,500 m3 pool at 0.8 kg a litre; kg of CO2 a year (EPA)
+function like(){
+  const min=POOL/S.burn*60;$('poolOut').textContent='Every '+(min<1.5?fmt(min*60)+' seconds':fmt(min)+' minutes');
+  $('carsOut').textContent=fmt(Math.round(S.burn*CO2/CAR/100)*100)+' cars';tick();
+}
+function tick(){if(S)$('sinceOut').textContent=fmt(S.burn/3600*(Date.now()-opened)/1000/1000)+' tonnes';}
+setInterval(()=>{if(!document.hidden)tick();},REDUCE?5000:500);
+
+// ---------- how fresh the snapshot is, and when to look for the next ----------
+const EVERY=64*60; // seconds between snapshots, as measured
+function fresh(isNew){
+  const e=$('when'),old=(Date.now()/1000-S.t)/3600,next=S.t+EVERY,hm={hour:'numeric',minute:'2-digit'};
+  e.className='when'+(isNew?' new':old>24?' late':'');
+  const words='<i></i><span>'+(isNew?'<b>A new snapshot just arrived.</b>':'Latest snapshot <b>'+age(S.t)+'</b>. '+
+    (old>3?'The next one is running late.':next*1000>Date.now()?'The next is due around '+when(next,hm)+' and will draw itself in here.':'The next is due any minute and will draw itself in here.'))+'</span>';
+  if(e._w!==words){e._w=words;e.innerHTML=words;}
 }
 
 // what-if scenarios on the routed, modelled flights: [km, fuel for taxi+trip kg, battery Wh/kg needed, class, seats]
@@ -276,7 +398,7 @@ function scenarios(){
   bars('bCompare',[['Sustainable aviation fuel','',saf,fmt(saf*100,1)+'% <small>· '+fmt(co2h*saf)+' t/h</small>'],
     ['Hydrogen aircraft','',Math.max(0,h2),(h2<0?'none':fmt(h2*100,1)+'%')+' <small>· '+fmt(co2h*Math.max(0,h2))+' t/h</small>'],
     ['Hybrid-electric regional','',hyb,fmt(hyb*100,1)+'% <small>· '+fmt(co2h*hyb)+' t/h</small>'],
-    ['Battery-electric','',bat,fmt(bat*100,2)+'% <small>· '+fmt(co2h*bat)+' t/h</small>']]);
+    ['Battery-electric','',bat,fmt(bat*100,2)+'% <small>· '+fmt(co2h*bat)+' t/h</small>']],'hi');
 }
 
 function render(){
@@ -284,25 +406,32 @@ function render(){
   // say when the snapshot was taken and how old it is; anything over a day old is flagged
   $('lede').innerHTML='Recorded <strong>'+when(S.t,{weekday:'long',month:'long',day:'numeric',hour:'numeric',minute:'2-digit',timeZoneName:'short'})+'</strong>, '+
     ((Date.now()/1000-S.t)/3600>24?'<strong class="late">'+age(S.t)+'</strong>. The refresh is running behind, so these numbers are older than usual.':age(S.t)+'. A new snapshot usually arrives about once an hour.');
-  const hist=S.history.length?S.history:[[S.t,S.n,S.burn,S.modelled]];
-  // headline tiles: the number counts up the first time, with a small line of its last 24 hours underneath
-  const T=[[S.n,'','Planes in the air',h=>h[1]],[S.burn/1000,'t','Jet fuel burned per hour (modelled flights)',h=>h[2]/1000],
-    [co2,'t','CO₂ released per hour',h=>h[2]*CO2/1000],[S.modelled/S.n*100,'%','Flights modelled by exact aircraft type',h=>h[3]&&h[1]?h[3]/h[1]*100:null]];
-  $('tiles').innerHTML=T.map(([v,u,k,fn],i)=>{const series=hist.map(fn).filter(x=>x!=null&&isFinite(x));
-    return '<div><div class="v"><span class="cnt" data-v="'+v+'">'+fmt(v)+'</span>'+(u?'<small>'+u+'</small>':'')+'</div>'+spark(series)+'<div class="k">'+k+'</div></div>';}).join('');
+  // headline tiles: the number counts up the first time and whenever a new snapshot arrives
+  const T=[[S.n,'','Planes in the air'],[S.burn/1000,'t','Jet fuel burned per hour (modelled flights)'],
+    [co2,'t','CO₂ released per hour'],[S.modelled/S.n*100,'%','Flights modelled by exact aircraft type']];
+  $('tiles').innerHTML=T.map(([v,u,k])=>'<div><div class="v"><span class="cnt" data-v="'+v+'">'+fmt(v)+'</span>'+(u?'<small>'+u+'</small>':'')+'</div><div class="k">'+k+'</div></div>').join('');
   if(!settled&&!REDUCE)countUp();
-  line('cPlanes',hist.map(h=>[h[0],h[1]]),' planes',0);
-  line('cBurn',hist.map(h=>[h[0],h[2]/1000]),' t of fuel an hour',0);
-  bars('bAirlines',S.airlines.map(a=>[a[1],a[0],a[3],fmt(a[3]/1000,1)+' t/h <small>· '+fmt(a[2])+'</small>']));
-  const eff=S.efficiency;
-  bars('bBest',eff.slice(0,8).map(a=>[a[1],a[0],a[3],fmt(a[3],1)+' g <small>· '+a[2]+'</small>']));
-  bars('bWorst',eff.slice(-8).reverse().map(a=>[a[1],a[0],a[3],fmt(a[3],1)+' g <small>· '+a[2]+'</small>']));
-  $('rRoutes').innerHTML=S.routes.map(r=>'<div class="rrow"><span><b>'+esc(r[0])+' → '+esc(r[1])+'</b></span><small>'+esc(r[2])+' to '+esc(r[3])+'</small><span class="n">'+r[4]+' in the air</span></div>').join('');
-  bars('bTypes',S.types.map(t=>[t[1],t[0],t[2],fmt(t[2])]));
+  drawDay(!settled);drawSizes();like();fresh();airlines();drawEff(!settled);
+  const eff=S.efficiency,g=a=>[a[1],a[0],a[3],fmt(a[3],1)+' g <small>· '+a[2]+'</small>'];
+  bars('bBest',eff.slice(0,5).map(g),'hi');bars('bWorst',eff.slice(-5).reverse().map(g),'mid');
+  $('rRoutes').innerHTML=S.routes.slice(0,8).map(r=>'<div class="rrow"><span><b>'+esc(r[0])+' → '+esc(r[1])+'</b></span><small>'+esc(r[2])+' to '+esc(r[3])+'</small><span class="n">'+r[4]+' in the air</span></div>').join('');
+  bars('bTypes',S.types.slice(0,10).map(t=>[t[1],t[0],t[2],fmt(t[2])]));
   scenarios();
 }
-['safBlend','safPath','batDens','h2Src'].forEach(id=>$(id).addEventListener('input',scenarios));
+let allAir=false;
+function airlines(){bars('bAirlines',S.airlines.slice(0,allAir?15:8).map(a=>[a[1],a[0],a[3],fmt(a[3]/1000,1)+' t/h <small>· '+fmt(a[2])+'</small>']));}
+$('moreAir').addEventListener('click',()=>{if(!S)return;allAir=!allAir;airlines();$('moreAir').textContent=allAir?'Show fewer':'Show 15 airlines';$('moreAir').setAttribute('aria-expanded',allAir);});
+['safBlend','safPath','batDens','h2Src'].forEach(id=>$(id).addEventListener('input',()=>S&&scenarios()));
 let rw=0;new ResizeObserver(()=>{const w=document.body.clientWidth;if(S&&Math.abs(w-rw)>20){rw=w;render();}}).observe(document.body);
-fetch('stats.json?v=__SV__').then(r=>r.json()).then(d=>{S=d;rw=document.body.clientWidth;render();setTimeout(()=>{settled=true;document.body.classList.add('settled');},1800);})
+let calm=0;
+function use(d){S=d;settled=false;rw=document.body.clientWidth;render();clearTimeout(calm);calm=setTimeout(()=>{settled=true;},1800);}
+fetch('stats.json?v=__SV__').then(r=>r.json()).then(use)
   .catch(()=>{$('lede').textContent='Couldn\'t load the latest numbers. Try reloading in a minute.';});
+// while the page is open, look for a newer snapshot every few minutes (and when the visitor comes back to it) and redraw
+let looked=Date.now();
+function look(){
+  if(document.hidden||Date.now()-looked<60000)return;looked=Date.now();
+  fetch('stats.json?t='+Math.floor(looked/60000)).then(r=>r.json()).then(d=>{if(!S||d.t>S.t){use(d);fresh(true);setTimeout(fresh,12000);}else fresh();}).catch(()=>{});
+}
+setInterval(look,240000);document.addEventListener('visibilitychange',look);
 </script>

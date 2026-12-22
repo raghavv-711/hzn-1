@@ -5,7 +5,7 @@
 <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="../assets/touch-icon.png">
 <link rel="stylesheet" href="../assets/site.css?v=574ae0f363">
-<link rel="stylesheet" href="../assets/pages.css?v=c3fc6055d4">
+<link rel="stylesheet" href="../assets/pages.css?v=0182dc042d">
 <script src="../assets/analytics.js?v=d8e57b82e5" defer></script>
 <script src="../assets/sitenav.js?v=43473671c5" defer></script>
 <script src="../assets/motion.js?v=fb35395351" defer></script>
@@ -17,6 +17,7 @@
 <meta name="theme-color" content="#0b0d10">
 <meta name="twitter:card" content="summary_large_image">
 <script src="../assets/glossary.js?v=1ec3cdfa1b" defer></script>
+<script src="../assets/pencil.js?v=bfac4330f6"></script>
 <meta property="og:image" content="https://hzn1.com/assets/og-drivers.jpg?v=6c1604d6e6">
 <meta property="og:image:alt" content="Drawings of a car, a phone, a fuel pump and a coin, joined by arrows.">
 <meta name="description" content="An idea for ride-hail drivers: estimate fuel from the miles driven, predict the next fill-up and suggest a partner station. Watch a simulated shift.">
@@ -30,7 +31,8 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@600&family=Figtree:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;1,6..72,400&display=swap">
 <style>
 /* An idea, not a product. Night: the pitch, a simulated shift you can watch, who pays whom.
-   Paper: how the estimate works and what exists today. The shared look is in assets/pages.css. */
+   Paper: how the estimate works and what exists today. The city, the tank chart and the fee split are drawn in pencil
+   (assets/pencil.js). The shared look is in assets/pages.css. */
 .hero .cols{margin-top:clamp(44px,5.5vw,80px)}
 .hero .cols>*{border-top-color:var(--line-strong)}
 
@@ -41,11 +43,11 @@
 .sim{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:clamp(16px,2.4vw,32px);align-items:start}
 @media (max-width:900px){.sim{grid-template-columns:minmax(0,1fr)}}
 .map{position:relative;border-radius:8px;overflow:hidden;background:var(--disc);border:1px solid var(--line)}
-.map svg{display:block;width:100%;height:auto}
-.map .legend{position:absolute;left:10px;bottom:10px;display:flex;gap:6px 14px;flex-wrap:wrap;padding:8px 11px;border-radius:6px;background:var(--ground);font-size:14px;color:var(--muted)}
+.map svg{border-radius:8px}
+.map .pc text{fill:currentColor}
+.map .legend{display:flex;gap:6px 18px;flex-wrap:wrap;padding:10px 14px;border-top:1px solid var(--line);font-size:14px;color:var(--muted)}
 .map .legend span{display:inline-flex;align-items:center;gap:7px}
 .map .legend i{width:9px;height:9px;border-radius:50%;background:var(--c)}
-@media (max-width:640px){.map .legend{position:static;border-radius:0;background:none;border-top:1px solid var(--line)}}
 .hud{display:flex;flex-direction:column;gap:16px}
 .hud .row{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
 .clock{font:400 34px/1.1 var(--f-display);letter-spacing:-.01em;margin-top:4px}
@@ -81,14 +83,30 @@ td.win{color:var(--good);font-weight:600}
 .code .c{color:var(--ink-3)}.code .h{color:var(--amber)}
 .code{white-space:pre}
 
+/* the tank through the shift, drawn as it happens */
+.tank{border-top:1px solid var(--line);padding-top:16px}
+.tank .row{display:flex;justify-content:space-between;gap:6px 24px;flex-wrap:wrap;margin-bottom:6px;font-size:15px;color:var(--muted)}
+.tank .key{display:inline-flex;align-items:center;gap:8px}
+.tank .key i{width:22px;border-top:2.5px solid var(--text)}
+.tank .key i.g{border-top:2px dashed var(--faint)}
+.tank .pc text.hand{paint-order:stroke;stroke:var(--surface);stroke-width:6px}
+.runs{display:grid;grid-template-columns:110px minmax(0,1fr);gap:20px;align-items:center;margin-top:40px;max-width:44em;color:var(--ink-2)}
+.runs[hidden]{display:none}
+.runs strong{color:var(--ink);font-weight:600}
+@media (max-width:560px){.runs{grid-template-columns:76px minmax(0,1fr)}}
+
 /* money flow + calculator */
 .money{display:grid;grid-template-columns:1fr auto 1fr auto 1fr;gap:14px;align-items:center}
-.money .node{padding:16px 0;border-top:1px solid var(--line-strong);border-bottom:1px solid var(--line-strong);text-align:center;display:flex;flex-direction:column;gap:4px}
+.money .node{text-align:center;display:flex;flex-direction:column;align-items:center;gap:4px}
+.money .node .sk{width:min(100%,170px)}
 .money .node b{font-size:17px;font-weight:600}
 .money .node span{font-size:15px;color:var(--muted)}
-.money .arr{display:flex;flex-direction:column;align-items:center;gap:4px;font:500 14px/1.3 var(--f-sans);color:var(--good);text-align:center;min-width:110px}
-.money .arr svg{width:46px;height:12px}
-@media (max-width:760px){.money{grid-template-columns:1fr}.money .arr{flex-direction:row;justify-content:center;gap:10px}.money .arr svg{transform:rotate(90deg);width:28px}}
+.money .arr{display:flex;flex-direction:column;align-items:center;gap:4px;font:600 23px/1.1 var(--f-hand);color:var(--sk-hi);text-align:center;min-width:120px}
+.money .arr svg{width:72px}
+@media (max-width:760px){.money{grid-template-columns:1fr;gap:6px}.money .arr{flex-direction:row;justify-content:center;gap:12px;min-height:64px}.money .arr svg{transform:rotate(90deg);width:48px}
+  .money .node{display:grid;grid-template-columns:110px minmax(0,1fr);column-gap:18px;text-align:left;justify-items:start}.money .node .sk{grid-row:1/3;width:110px}.money .node b{align-self:end}.money .node span{align-self:start}}
+.split{grid-column:1/-1}
+.split p{font-size:15px;color:var(--muted);margin-bottom:6px}
 .calc{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(24px,4vw,64px)}
 @media (max-width:820px){.calc{grid-template-columns:minmax(0,1fr)}}
 .sliders{display:flex;flex-direction:column;gap:18px}
@@ -119,7 +137,7 @@ td.win{color:var(--good);font-weight:600}
 <main>
   <div class="hero night"><div class="wrap">
     <nav class="subnav" aria-label="How it works"><a href="../model/">Accuracy</a><a href="../stats/">Dashboard</a><a href="../drivers/" aria-current="page">For drivers</a></nav>
-    <p class="state idea">An idea, with a simulated city and prices</p>
+    <p class="state idea" data-no-gloss>An idea, with a simulated city and prices</p>
     <h1 class="display">Fuel Horizon <em>for ride-hail drivers.</em></h1>
     <p class="lede">Ride-hail apps already know <strong>the car and every mile it drives</strong>. That's enough to know when a driver will need fuel.</p>
     <ol class="flow">
@@ -152,7 +170,7 @@ td.win{color:var(--good);font-weight:600}
         </div>
         <div class="sim">
           <div class="map">
-            <svg id="city" viewBox="0 0 960 600" role="img" aria-label="Map of a simulated city with a driver's car, trips and fuel stations"></svg>
+            <div id="city"></div>
             <div class="legend"><span style="--c:var(--good)"><i></i>Partner station</span><span style="--c:#5f6d7e"><i></i>Other station</span><span style="--c:var(--ink)"><i></i>On a trip</span><span style="--c:var(--amber)"><i></i>Heading to fuel</span></div>
           </div>
           <div class="hud">
@@ -171,6 +189,10 @@ td.win{color:var(--good);font-weight:600}
             </div>
           </div>
         </div>
+        <div class="tank">
+          <div class="row"><span>The tank through the shift</span><span class="key"><i></i><span id="k-now"></span></span><span class="key"><i class="g"></i><span id="k-other"></span></span></div>
+          <div id="tank"></div>
+        </div>
         <div class="cmp" id="cmp">
           <h3 id="cmp-title">Same shift, both ways</h3>
           <div class="tbl"><table><thead><tr><th></th><th>Today</th><th>With Fuel Horizon</th></tr></thead><tbody id="cmp-body"></tbody></table></div>
@@ -182,12 +204,12 @@ td.win{color:var(--good);font-weight:600}
     <section aria-labelledby="h-money">
       <div class="sec-head"><h2 id="h-money">Who pays whom</h2>
         <p>Stations pay a small fee only when a driver they were sent buys fuel. Part of it returns to the driver as a discount. The numbers are illustrative, not from any company.</p></div>
-      <div class="money" aria-label="Money flow">
-        <div class="node"><b>Partner station</b><span>gets a full-tank customer</span></div>
-        <div class="arr"><span id="f-fee">15¢/gal fee</span><svg viewBox="0 0 46 12" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 6h40M36 1l6 5-6 5"/></svg></div>
-        <div class="node"><b>Ride-hail app</b><span id="f-keep">keeps 5¢/gal</span></div>
-        <div class="arr"><span id="f-disc">10¢/gal discount</span><svg viewBox="0 0 46 12" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 6h40M36 1l6 5-6 5"/></svg></div>
-        <div class="node"><b>Driver</b><span>pays less at the pump</span></div>
+      <div class="money" data-draw aria-label="Money flow">
+        <div class="node"><svg class="sk sk-pump" viewBox="0 0 200 140" stroke-width="2.2" aria-hidden="true" focusable="false"><g class="sk-g" style="--k:0"><path d="M45 28 C64 25,84 24,112 28" pathLength="1"/><path d="M47 26 C69 26,93 26,109 25" pathLength="1"/><path d="M110 26 C110 52,111 82,109 125" pathLength="1"/><path d="M109 25 C109 48,109 69,110 124" pathLength="1"/><path d="M111 126 C93 125,74 126,44 122" pathLength="1"/><path d="M110 123 C93 124,75 124,47 123" pathLength="1"/><path d="M44 126 C44 89,46 57,44 26" pathLength="1"/><path d="M47 125 C48 91,48 57,46 25" pathLength="1"/><path class="c-faint" d="M54 39 C66 37,80 37,99 38" pathLength="1"/><path class="c-faint" d="M55 39 C74 38,90 38,99 37" pathLength="1"/><path class="c-faint" d="M100 38 C99 43,100 54,98 60" pathLength="1"/><path class="c-faint" d="M101 37 C100 46,101 53,100 62" pathLength="1"/><path class="c-faint" d="M99 61 C87 65,73 60,54 62" pathLength="1"/><path class="c-faint" d="M100 62 C88 61,78 62,57 62" pathLength="1"/><path class="c-faint" d="M56 61 C54 56,58 49,57 39" pathLength="1"/><path class="c-faint" d="M56 63 C57 55,55 47,55 37" pathLength="1"/><path d="M37 126 C60 127,84 125,122 125" pathLength="1"/><path d="M36 126 C55 126,73 127,122 127" pathLength="1"/><path d="M110 52 C138 52,143 70,143 86" pathLength="1"/><path d="M111 50 C139 50,144 71,143 90" pathLength="1"/><path d="M144 87 C144 92,145 95,144 101" pathLength="1"/><path d="M144 88 C145 91,144 93,144 100" pathLength="1"/><path d="M137 101 C141 100,145 100,151 99" pathLength="1"/><path d="M138 101 C141 100,146 99,153 100" pathLength="1"/><path d="M151 101 C152 105,150 108,150 115" pathLength="1"/><path d="M153 100 C151 103,150 108,150 114" pathLength="1"/><path d="M150 114 C147 114,143 115,141 114" pathLength="1"/><path d="M150 114 C146 114,143 114,140 114" pathLength="1"/><path d="M140 115 C139 110,138 107,138 99" pathLength="1"/><path d="M140 114 C139 108,138 103,138 100" pathLength="1"/></g><g class="sk-g" style="--k:1"><path class="c-mid" d="M170 40 C170 40,170 40,170 40" stroke-width="1.6" pathLength="1"/><path class="c-mid" d="M162 53 C165 52,169 48,173 43" stroke-width="1.6" pathLength="1"/><path class="c-mid" d="M158 63 C162 60,168 56,173 48" stroke-width="1.6" pathLength="1"/><path class="c-mid" d="M158 71 C167 65,170 60,180 53" stroke-width="1.6" pathLength="1"/><path class="c-mid" d="M160 74 C161 73,169 66,181 56" stroke-width="1.6" pathLength="1"/><path class="c-mid" d="M164 79 C168 73,177 68,183 62" stroke-width="1.6" pathLength="1"/><path class="c-mid" d="M167 80 C172 80,175 75,183 66" stroke-width="1.6" pathLength="1"/><path class="c-mid" d="M175 81 C178 79,181 77,185 73" stroke-width="1.6" pathLength="1"/><path class="c-mid" d="M170 40 C171 42,157 59,155 67" pathLength="1"/><path class="c-mid" d="M169 41 C172 39,155 58,156 67" pathLength="1"/><path class="c-mid" d="M156 68 C158 75,161 84,171 82" pathLength="1"/><path class="c-mid" d="M154 68 C154 78,163 81,172 84" pathLength="1"/><path class="c-mid" d="M170 82 C177 82,182 77,183 67" pathLength="1"/><path class="c-mid" d="M170 83 C179 80,183 73,184 68" pathLength="1"/><path class="c-mid" d="M184 68 C185 59,171 40,168 38" pathLength="1"/><path class="c-mid" d="M182 67 C183 60,168 41,171 40" pathLength="1"/><path class="c-mid" d="M170 40 C170 40,170 40,170 40" pathLength="1"/><path class="c-mid" d="M170 40 C170 40,170 40,170 40" pathLength="1"/></g></svg><b>Partner station</b><span>gets a full-tank customer</span></div>
+        <div class="arr"><span id="f-fee">15¢/gal fee</span><svg class="sk sk-arrow" viewBox="0 0 100 50" stroke-width="2.2" aria-hidden="true" focusable="false"><g class="sk-g arw" style="--k:0"><path d="M9 30 C14 28,30 22,40 21 C51 19,62 22,71 23 C79 25,87 28,91 29" stroke-width="2" pathLength="1"/><path d="M8 28 C13 27,29 20,39 18 C50 17,62 20,70 21 C79 23,88 25,91 26" stroke-width="2" pathLength="1"/><path d="M77 18 C80 20,83 23,90 28" stroke-width="2" pathLength="1"/><path d="M78 18 C83 22,87 25,91 28" stroke-width="2" pathLength="1"/><path d="M90 28 C86 31,82 33,76 35" stroke-width="2" pathLength="1"/><path d="M91 28 C87 30,84 32,77 36" stroke-width="2" pathLength="1"/></g></svg></div>
+        <div class="node"><svg class="sk sk-phone" viewBox="0 0 200 140" stroke-width="2.2" aria-hidden="true" focusable="false"><g class="sk-g" style="--k:0"><path d="M72 10 C82 7,96 9,132 9" pathLength="1"/><path d="M69 7 C86 8,103 7,131 9" pathLength="1"/><path d="M132 6 C131 43,130 81,132 131" pathLength="1"/><path d="M131 8 C131 51,132 96,130 132" pathLength="1"/><path d="M130 133 C109 133,88 130,69 130" pathLength="1"/><path d="M130 132 C108 133,88 133,70 132" pathLength="1"/><path d="M72 134 C71 90,72 48,69 10" pathLength="1"/><path d="M70 132 C70 103,70 74,70 8" pathLength="1"/><path class="c-faint" d="M79 21 C89 19,95 22,120 20" stroke-width="1.6" pathLength="1"/><path class="c-faint" d="M77 20 C90 19,103 20,121 21" stroke-width="1.6" pathLength="1"/><path class="c-faint" d="M124 19 C120 47,119 80,123 117" stroke-width="1.6" pathLength="1"/><path class="c-faint" d="M122 20 C123 41,123 62,121 115" stroke-width="1.6" pathLength="1"/><path class="c-faint" d="M121 115 C105 115,90 115,77 116" stroke-width="1.6" pathLength="1"/><path class="c-faint" d="M122 115 C108 115,93 115,78 117" stroke-width="1.6" pathLength="1"/><path class="c-faint" d="M76 115 C78 95,77 71,80 18" stroke-width="1.6" pathLength="1"/><path class="c-faint" d="M79 116 C79 78,79 40,78 20" stroke-width="1.6" pathLength="1"/></g><g class="sk-g" style="--k:1"><path class="c-faint" d="M83 106 C85 103,94 96,96 91 C98 87,92 81,93 78 C95 74,104 71,105 70" pathLength="1"/><path class="c-faint" d="M85 104 C87 102,93 97,95 93 C96 89,92 83,93 79 C94 76,100 72,102 71" pathLength="1"/><path class="c-hi" d="M104 34 C95 32,88 43,88 48" pathLength="1"/><path class="c-hi" d="M105 35 C95 35,92 41,88 49" pathLength="1"/><path class="c-hi" d="M90 48 C91 56,105 74,104 74" pathLength="1"/><path class="c-hi" d="M91 48 C92 59,103 74,105 72" pathLength="1"/><path class="c-hi" d="M104 72 C102 72,117 59,119 46" pathLength="1"/><path class="c-hi" d="M106 74 C102 71,115 58,120 50" pathLength="1"/><path class="c-hi" d="M118 48 C120 43,113 35,104 34" pathLength="1"/><path class="c-hi" d="M116 49 C120 40,113 34,103 35" pathLength="1"/><path class="c-hi" d="M104 34 C104 34,104 34,104 34" pathLength="1"/><path class="c-hi" d="M104 34 C104 34,104 34,104 34" pathLength="1"/><path class="c-hi" d="M100 46 C100 46,100 46,100 46" stroke-width="1.6" pathLength="1"/><path class="c-hi" d="M100 49 C103 48,104 46,106 44" stroke-width="1.6" pathLength="1"/><path class="c-hi" d="M102 50 C103 49,105 47,108 45" stroke-width="1.6" pathLength="1"/><path class="c-hi" d="M103 51 C105 50,106 50,108 48" stroke-width="1.6" pathLength="1"/><path class="c-hi" d="M105 52 C106 52,108 50,109 50" stroke-width="1.6" pathLength="1"/><path class="c-hi" d="M105 43 C106 43,106 45,107 46 C107 47,109 48,109 49 C108 50,106 52,105 52 C105 53,104 53,104 52 C103 52,103 51,102 50 C101 50,100 50,100 49 C100 48,100 47,101 46 C101 45,103 44,104 43 C105 43,106 44,107 44 C107 45,108 45,108 45" stroke-width="1.8" pathLength="1"/><path class="c-hi" d="M103 42 C104 42,105 42,106 42 C107 43,109 44,109 46 C109 47,108 50,107 51 C106 51,106 50,105 50 C104 50,103 52,102 52 C101 52,101 52,100 51 C100 51,100 49,100 48 C100 47,101 47,101 46 C101 45,102 43,102 42 C103 42,104 43,104 43" stroke-width="1.8" pathLength="1"/></g></svg><b>Ride-hail app</b><span id="f-keep">keeps 5¢/gal</span></div>
+        <div class="arr"><span id="f-disc">10¢/gal discount</span><svg class="sk sk-arrow" viewBox="0 0 100 50" stroke-width="2.2" aria-hidden="true" focusable="false"><g class="sk-g arw" style="--k:0"><path d="M9 30 C14 28,30 22,40 21 C51 19,62 22,71 23 C79 25,87 28,91 29" stroke-width="2" pathLength="1"/><path d="M8 28 C13 27,29 20,39 18 C50 17,62 20,70 21 C79 23,88 25,91 26" stroke-width="2" pathLength="1"/><path d="M77 18 C80 20,83 23,90 28" stroke-width="2" pathLength="1"/><path d="M78 18 C83 22,87 25,91 28" stroke-width="2" pathLength="1"/><path d="M90 28 C86 31,82 33,76 35" stroke-width="2" pathLength="1"/><path d="M91 28 C87 30,84 32,77 36" stroke-width="2" pathLength="1"/></g></svg></div>
+        <div class="node"><svg class="sk sk-car" viewBox="0 0 200 140" stroke-width="2.2" aria-hidden="true" focusable="false"><g class="sk-g" style="--k:0"><path d="M9 111 C51 112,91 111,191 113" pathLength="1"/><path d="M7 112 C73 113,137 112,192 113" pathLength="1"/><path d="M21 96 C24 90,23 85,26 73" pathLength="1"/><path d="M20 93 C22 87,24 78,26 74" pathLength="1"/><path d="M26 74 C32 66,40 61,52 64" pathLength="1"/><path d="M27 75 C32 64,39 63,50 60" pathLength="1"/><path d="M50 63 C56 63,65 63,71 62" pathLength="1"/><path d="M50 63 C59 61,68 61,72 62" pathLength="1"/><path d="M71 61 C78 56,85 49,95 43" pathLength="1"/><path d="M72 63 C79 55,87 48,95 42" pathLength="1"/><path d="M94 43 C106 44,120 42,140 43" pathLength="1"/><path d="M94 42 C109 41,128 41,140 43" pathLength="1"/><path d="M142 43 C148 49,157 58,163 62" pathLength="1"/><path d="M141 42 C148 49,156 57,165 61" pathLength="1"/><path d="M164 62 C167 63,171 64,177 67" pathLength="1"/><path d="M163 62 C168 63,171 64,177 66" pathLength="1"/><path d="M178 66 C185 70,187 74,188 82" pathLength="1"/><path d="M177 65 C185 66,188 74,188 80" pathLength="1"/><path d="M185 81 C186 86,185 91,187 95" pathLength="1"/><path d="M186 82 C186 86,186 89,186 94" pathLength="1"/><path d="M187 95 C149 94,112 92,22 95" pathLength="1"/><path d="M185 93 C150 91,112 92,21 93" pathLength="1"/><path d="M81 62 C86 59,91 57,101 51" pathLength="1"/><path d="M82 62 C88 57,96 52,100 49" pathLength="1"/><path d="M99 51 C101 49,107 50,118 47" pathLength="1"/><path d="M98 49 C105 49,110 50,116 49" pathLength="1"/><path d="M117 48 C117 55,117 60,117 61" pathLength="1"/><path d="M116 49 C116 52,116 54,116 62" pathLength="1"/><path d="M118 62 C105 63,94 64,80 63" pathLength="1"/><path d="M115 63 C109 62,101 62,82 62" pathLength="1"/><path d="M123 49 C128 48,129 50,137 49" pathLength="1"/><path d="M124 49 C128 49,130 49,139 49" pathLength="1"/><path d="M137 47 C143 51,145 56,153 61" pathLength="1"/><path d="M139 49 C143 54,147 58,151 62" pathLength="1"/><path d="M152 62 C141 61,132 60,126 62" pathLength="1"/><path d="M152 63 C142 62,130 62,124 63" pathLength="1"/><path d="M123 63 C123 58,124 52,125 50" pathLength="1"/><path d="M124 63 C124 58,124 52,124 49" pathLength="1"/></g><g class="sk-g" style="--k:1"><path d="M49 84 C52 82,56 80,59 81 C62 81,65 84,67 87 C69 90,70 94,70 98 C70 101,70 104,67 106 C65 109,61 111,58 111 C55 112,52 110,49 108 C47 106,43 103,42 100 C41 97,42 94,43 91 C45 88,49 83,51 81 C53 79,55 80,55 80" pathLength="1"/><path d="M58 81 C61 81,65 84,66 87 C68 89,69 93,69 96 C69 100,68 104,66 107 C65 109,63 112,60 112 C57 112,50 110,48 108 C45 106,44 104,43 101 C41 98,40 94,41 90 C42 87,46 83,49 82 C52 81,56 83,58 83 C60 83,59 83,59 83" pathLength="1"/><path d="M156 83 C159 84,162 87,163 89 C165 92,164 97,164 100 C163 103,162 105,160 107 C158 108,153 110,150 110 C146 111,142 109,140 107 C138 105,136 101,136 98 C135 95,135 91,137 88 C139 85,143 82,146 82 C150 81,155 82,157 83 C159 84,160 86,160 87" pathLength="1"/><path d="M149 81 C151 81,155 83,157 85 C160 87,164 91,165 94 C166 97,164 100,162 103 C160 105,158 109,155 110 C152 112,147 112,144 111 C141 110,139 105,138 102 C136 99,135 95,136 92 C136 89,137 85,139 84 C142 82,149 83,151 82 C152 82,149 82,149 82" pathLength="1"/><path d="M53 91 C53 91,53 91,53 91" stroke-width="1.6" pathLength="1"/><path d="M51 95 C52 94,53 94,55 92" stroke-width="1.6" pathLength="1"/><path d="M52 97 C54 95,57 93,58 92" stroke-width="1.6" pathLength="1"/><path d="M53 100 C55 98,57 96,60 93" stroke-width="1.6" pathLength="1"/><path d="M54 100 C55 100,55 98,61 95" stroke-width="1.6" pathLength="1"/><path d="M56 93 C57 93,57 92,58 92 C59 93,60 94,60 95 C60 96,61 97,60 98 C59 99,57 99,56 99 C55 100,54 101,54 101 C53 101,52 99,51 98 C51 97,51 96,51 95 C51 94,52 92,53 91 C54 91,57 91,58 91 C58 91,57 92,57 92" stroke-width="1.8" pathLength="1"/><path d="M57 92 C58 92,58 93,59 93 C59 94,59 95,60 96 C60 97,60 98,60 99 C60 99,58 99,57 99 C56 99,55 100,54 100 C54 100,53 101,53 100 C52 100,53 98,53 97 C53 96,53 93,53 92 C53 91,53 93,54 93 C54 93,55 92,56 92" stroke-width="1.8" pathLength="1"/><path d="M149 91 C149 91,149 91,149 91" stroke-width="1.6" pathLength="1"/><path d="M146 96 C148 94,149 94,150 92" stroke-width="1.6" pathLength="1"/><path d="M148 98 C148 96,151 95,151 94" stroke-width="1.6" pathLength="1"/><path d="M148 100 C149 99,150 98,153 95" stroke-width="1.6" pathLength="1"/><path d="M149 101 C150 100,153 99,154 96" stroke-width="1.6" pathLength="1"/><path d="M149 91 C150 90,151 92,152 93 C153 94,154 94,154 95 C154 96,154 96,154 97 C154 98,154 100,153 100 C152 101,149 101,149 100 C148 100,148 100,148 100 C147 99,147 97,147 96 C147 95,146 94,147 93 C147 93,150 91,151 91 C151 91,150 91,149 92" stroke-width="1.8" pathLength="1"/><path d="M149 93 C149 93,150 93,151 93 C151 94,151 95,152 95 C153 96,154 96,155 96 C155 97,155 97,154 98 C153 99,150 102,149 102 C148 103,148 101,147 100 C147 99,146 98,145 97 C145 96,144 94,145 93 C145 92,148 93,148 93 C148 92,146 91,147 92" stroke-width="1.8" pathLength="1"/></g></svg><b>Driver</b><span>pays less at the pump</span></div>
       </div>
       <div class="calc">
         <div class="sliders">
@@ -199,6 +221,7 @@ td.win{color:var(--good);font-weight:600}
           <div class="sl"><div class="row"><span>Discount passed to the driver</span><b id="v-dis"></b></div><input type="range" id="s-dis" min="0" max="40" step="1" value="10" aria-label="Discount passed to the driver"></div>
         </div>
         <div class="outs">
+          <div class="split"><p>Where each gallon's fee goes</p><div id="split"></div></div>
           <div class="out"><b id="o-gal"></b><span>Gallons steered to partners each month</span></div>
           <div class="out"><b id="o-rev"></b><span>Fuel sales for partner stations each month</span></div>
           <div class="out"><b id="o-app"></b><span>The app's net commission each month</span></div>
@@ -275,6 +298,7 @@ mpg ← mpg × (estimated gallons / actual gallons)</div>
     <h2 id="h-end" class="display" data-lines>See the version <em>that runs today.</em></h2>
     <p class="sub">The same estimate, for every airliner in the sky.</p>
     <div class="acts"><a class="btn" href="../globe/">Open the globe <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a><a class="more" href="../model/">How accurate the fuel model is</a></div>
+    <div class="runs" id="runs" hidden><svg class="sk sk-plane" viewBox="0 0 200 140" stroke-width="2.2" aria-hidden="true" focusable="false"><g class="sk-g" style="--k:0"><path d="M29 48 C58 48,83 44,150 48" pathLength="1"/><path d="M27 46 C73 45,120 46,147 45" pathLength="1"/><path d="M148 46 C165 46,181 50,184 57" pathLength="1"/><path d="M148 44 C165 46,181 49,186 59" pathLength="1"/><path d="M186 57 C179 64,167 70,150 69" pathLength="1"/><path d="M188 55 C181 63,164 67,146 67" pathLength="1"/><path d="M149 66 C118 70,90 70,39 68" pathLength="1"/><path d="M148 69 C105 67,63 66,39 68" pathLength="1"/><path d="M40 68 C32 66,25 63,27 56" pathLength="1"/><path d="M42 70 C33 68,25 62,26 55" pathLength="1"/><path d="M25 55 C27 53,27 47,27 46" pathLength="1"/><path d="M26 56 C26 53,27 51,28 46" pathLength="1"/><path d="M42 47 C38 39,35 30,27 16" pathLength="1"/><path d="M42 45 C40 40,36 33,27 15" pathLength="1"/><path d="M28 17 C30 15,34 16,45 17" pathLength="1"/><path d="M28 17 C35 16,40 16,44 16" pathLength="1"/><path d="M42 16 C49 25,55 33,69 46" pathLength="1"/><path d="M45 17 C54 28,62 40,68 46" pathLength="1"/><path d="M100 61 C98 69,93 75,78 90" pathLength="1"/><path d="M102 62 C97 68,92 74,78 91" pathLength="1"/><path d="M78 93 C83 91,87 93,92 93" pathLength="1"/><path d="M77 93 C81 92,84 93,92 92" pathLength="1"/><path d="M94 94 C102 82,108 74,125 64" pathLength="1"/><path d="M93 91 C103 80,115 69,124 63" pathLength="1"/><path d="M94 72 C97 71,101 72,104 72 C106 73,107 72,109 73 C110 74,113 77,113 78 C112 79,110 80,108 80 C106 81,103 81,100 82 C98 82,95 82,94 82 C92 81,91 79,90 78 C89 77,88 75,89 74 C90 73,95 71,97 71 C99 71,100 72,100 73" pathLength="1"/><path d="M100 73 C102 73,106 74,108 74 C109 75,110 76,110 76 C110 77,111 78,109 79 C108 79,105 80,103 80 C101 81,99 81,97 81 C95 81,93 81,91 81 C90 80,88 78,88 77 C88 76,91 73,92 73 C94 72,98 72,99 72 C100 72,99 73,98 73" pathLength="1"/><path d="M64 54 C65 54,66 54,68 54" stroke-width="2.4" pathLength="1"/><path d="M64 54 C65 54,66 54,68 54" stroke-width="2.4" pathLength="1"/><path d="M76 54 C77 54,78 54,80 54" stroke-width="2.4" pathLength="1"/><path d="M76 54 C77 54,78 54,80 54" stroke-width="2.4" pathLength="1"/><path d="M88 54 C89 54,90 54,92 54" stroke-width="2.4" pathLength="1"/><path d="M88 54 C89 54,91 54,92 54" stroke-width="2.4" pathLength="1"/><path d="M100 54 C101 54,102 54,104 54" stroke-width="2.4" pathLength="1"/><path d="M100 54 C101 54,103 54,104 54" stroke-width="2.4" pathLength="1"/><path d="M112 54 C113 54,114 54,116 54" stroke-width="2.4" pathLength="1"/><path d="M112 54 C113 54,115 54,116 54" stroke-width="2.4" pathLength="1"/><path d="M124 54 C125 54,126 54,128 54" stroke-width="2.4" pathLength="1"/><path d="M124 54 C126 54,127 54,128 54" stroke-width="2.4" pathLength="1"/><path d="M136 54 C137 54,138 54,140 54" stroke-width="2.4" pathLength="1"/><path d="M136 54 C138 54,139 54,140 54" stroke-width="2.4" pathLength="1"/><path d="M166 52 C169 54,171 55,177 56" pathLength="1"/><path d="M166 53 C168 54,171 54,177 56" pathLength="1"/></g><g class="sk-g waves" style="--k:1"><path class="c-hi" d="M127 94 C125 95,121 98,118 98 C115 99,113 97,110 97 C107 97,103 97,101 96 C99 95,98 94,98 94" pathLength="1"/><path class="c-hi" d="M127 93 C126 95,121 95,118 96 C115 97,114 99,111 99 C108 99,104 98,102 97 C100 96,99 94,98 94" pathLength="1"/><path class="c-hi" d="M138 106 C136 109,131 113,127 115 C122 117,117 117,113 117 C108 117,101 116,97 115 C93 113,89 109,87 108" pathLength="1"/><path class="c-hi" d="M140 105 C137 109,132 113,128 115 C124 117,119 117,114 117 C109 117,102 114,98 113 C93 111,89 109,87 108" pathLength="1"/><path class="c-hi" d="M144 125 C139 130,130 132,123 133 C116 134,109 133,103 132 C96 131,88 128,83 126 C79 124,78 123,77 122" pathLength="1"/><path class="c-hi" d="M143 123 C137 127,130 130,123 132 C117 134,112 134,105 133 C99 132,88 128,83 126 C79 124,78 123,77 122" pathLength="1"/></g></svg><p id="runsText"></p></div>
     <footer class="foot">
       <div><a class="mark" href="../">Fuel Horizon</a><p>A globe of every airliner with the fuel it has left, and HZN-1, a concept chip with one block built for real.</p></div>
       <div><h3>Globe</h3><ul><li><a href="../globe/">Every flight</a></li></ul></div>
@@ -321,8 +345,8 @@ mpg ← mpg × (estimated gallons / actual gallons)</div>
   // ---------- one driver's shift ----------
   function makeSim(seed, car, smart) {
     const S = { R: rng(seed), car, smart, t: 0, pos: [7, 4], path: [], state: 'idle', wait: 1.5, mph: 18, trips: 0, miles: 0, trip: null,
-      fills: [], detMi: 0, offMin: 0, hist: [], station: null, refuelLeft: 0, nudge: null, trail: [[7, 4]], ended: false };
-    S.fuel = car.tank * startFrac(car); S.minFrac = S.fuel / car.tank; return S;
+      fills: [], detMi: 0, offMin: 0, hist: [], station: null, refuelLeft: 0, nudge: null, trail: [[7, 4]], tank: [], ended: false };
+    S.fuel = car.tank * startFrac(car); S.minFrac = S.fuel / car.tank; S.tank.push([0, S.minFrac]); return S;
   }
   function minutesTo15(S) {
     const c = S.car, old = S.hist.find(h => S.t - h[0] <= 60);
@@ -374,6 +398,8 @@ mpg ← mpg × (estimated gallons / actual gallons)</div>
     }
     const last = S.hist[S.hist.length - 1]; if (!last || S.t - last[0] >= 3) { S.hist.push([S.t, S.fuel]); if (S.hist.length > 40) S.hist.shift(); }
     const tl = S.trail[S.trail.length - 1]; if (Math.hypot(tl[0] - S.pos[0], tl[1] - S.pos[1]) > .35) S.trail.push(S.pos.slice());
+    const lt = S.tank[S.tank.length - 1], fr = Math.max(0, S.fuel) / c.tank;  // the whole shift's fuel level, for the tank chart
+    if (S.t - lt[0] >= 4 || fr > lt[1] + .02) S.tank.push([S.t, fr]);
     S.minFrac = Math.min(S.minFrac, Math.max(0, S.fuel) / c.tank);
     if (S.t >= SHIFT) S.ended = true;
   }
@@ -381,52 +407,78 @@ mpg ← mpg × (estimated gallons / actual gallons)</div>
   if (/[?&]debug\b/.test(location.search)) window.__drv = { runAll, CARS };
 
   // ---------- drawing ----------
-  const NS = 'http://www.w3.org/2000/svg', svg = $('city');
+  const city = Pencil.on($('city'), 960, 600, "Map of a simulated city with a driver's car, trips and fuel stations", 21), svg = city.svg, NS = svg.namespaceURI;
+  const small = $('city').clientWidth < 560, LAB = small ? 36 : 21;  // the map shrinks on phones, so its writing grows
   const el = (tag, attrs, parent) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); (parent || svg).appendChild(e); return e; };
   (function drawCity() {
-    const R = rng(7);
-    el('rect', { x: 0, y: 0, width: 960, height: 600, fill: '#0e1115' });
-    el('path', { d: 'M0 452 C 120 430, 210 520, 330 600 L0 600Z', fill: '#141a21' });  // a bit of water
-    for (let i = 0; i < COLS - 1; i++) for (let j = 0; j < ROWS - 1; j++) {
-      const [x, y] = px([i, j]), park = (i === 5 && j === 1) || (i === 9 && j === 3);
-      el('rect', { x: x + 5, y: y + 5, width: DX - 10, height: DY - 10, rx: 4, fill: park ? '#18201c' : `rgb(${20 + R() * 7 | 0},${24 + R() * 7 | 0},${29 + R() * 7 | 0})` });
-    }
-    for (let i = 0; i < COLS; i++) { const [x] = px([i, 0]); el('line', { x1: x, y1: Y0, x2: x, y2: Y0 + (ROWS - 1) * DY, stroke: '#2b323a', 'stroke-width': i % 4 === 0 ? 5 : 3 }); }
-    for (let j = 0; j < ROWS; j++) { const [, y] = px([0, j]); el('line', { x1: X0, y1: y, x2: X0 + (COLS - 1) * DX, y2: y, stroke: '#2b323a', 'stroke-width': j % 4 === 0 ? 5 : 3 }); }
+    const [x0, y0] = px([0, 0]), [x1, y1] = px([COLS - 1, ROWS - 1]);
+    for (let i = 0; i < COLS; i++) { const [x] = px([i, 0]); city.line(x, y0, x, y1, { cls: 'rule', sw: i % 4 === 0 ? 3 : 1.6, once: i % 4 !== 0, after: i * .04, took: 1.1 }); }
+    for (let k = 0; k < ROWS; k++) { const [, y] = px([0, k]); city.line(x0, y, x1, y, { cls: 'rule', sw: k % 4 === 0 ? 3 : 1.6, once: k % 4 !== 0, after: .2 + k * .06, took: 1.1 }); }
+    // two parks, with trees, and a pond in the corner
+    for (const [i, k] of [[5, 1], [9, 3]]) { const [x, y] = px([i, k]); city.box(x + 9, y + 8, DX - 18, DY - 16, { cls: 'hi', sw: 1.4, after: 1 });
+      for (const [a, b] of [[.3, .42], [.62, .36], [.5, .7]]) { const tx = x + DX * a, ty = y + DY * b; el('circle', { cx: tx, cy: ty, r: 9, fill: '#0e1115' }); city.ring(tx, ty, 8, { cls: 'hi', sw: 1.6, after: 1.4 }); city.line(tx, ty + 8, tx, ty + 15, { cls: 'hi', sw: 1.6, once: true, after: 1.5 }); } }
+    const [wx, wy] = px([2, 6]); el('rect', { x: wx + 4, y: wy + 4, width: DX * 2 - 8, height: DY - 8, fill: '#0e1115' });
+    for (let r = 0; r < 4; r++) { const pts = []; for (let q = 0; q <= 8; q++) pts.push([wx + 16 + r * 3 + q * (DX * 2 - 38) / 8, wy + 15 + r * 12 + (q % 2 ? -3 : 3)]); city.path(pts, { cls: 'faint', sw: 1.6, once: true, after: 1.2 }); }
   })();
   const gTrail = el('polyline', { fill: 'none', stroke: 'rgba(236,238,241,.16)', 'stroke-width': 2.5, 'stroke-linejoin': 'round' });
   const gRoute = el('polyline', { fill: 'none', 'stroke-width': 4, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' });
   const gPins = el('g', {});
   const stationEls = STATIONS.map(st => {
     const [x, y] = px(st.g), g = el('g', { transform: `translate(${x},${y})` });
-    el('circle', { r: 15, fill: st.partner ? 'rgba(79,209,197,.16)' : 'rgba(95,109,126,.18)' }, g);
-    el('circle', { r: 9, fill: st.partner ? '#4fd1c5' : '#5f6d7e', stroke: '#0e1115', 'stroke-width': 2 }, g);
-    const t = el('text', { x: 0, y: 4, 'text-anchor': 'middle', 'font-size': 10, 'font-weight': 700, fill: '#0b0d10', 'font-family': 'Figtree, sans-serif' }, g); t.textContent = st.id;
-    const lab = el('text', { x: 14, y: -12, 'font-size': 14, fill: st.partner ? '#4fd1c5' : '#a7afb8', 'font-family': 'Figtree, sans-serif' }, g);
-    lab.textContent = '$' + st.price.toFixed(2) + (st.partner ? ' · −20¢' : '');
+    el('circle', { r: small ? 19 : 14, fill: '#0e1115' }, g);
+    for (let k = 0; k < 2; k++) city.ring(0, 0, (small ? 17 : 12.5) - k, { cls: st.partner ? 'hi' : 'faint', sw: 2.2, to: g, after: 1.2 });
+    const t = city.text(0, small ? 9 : 6, st.id, { hand: true, anchor: 'middle', size: small ? 26 : 19, to: g, after: 1.4 }); t.style.fill = st.partner ? '#4fd1c5' : '#a7afb8';
+    const left = st.g[0] > COLS - 4;  // near the right edge the price goes on the other side
+    const lab = city.text((small ? 20 : 15) * (left ? -1 : 1), -13, '$' + st.price.toFixed(2) + (st.partner && !small ? ', 20¢ off' : ''), { hand: true, anchor: left ? 'end' : 'start', size: LAB, to: g, after: 1.4 });
+    lab.style.fill = st.partner ? '#4fd1c5' : '#a7afb8'; lab.style.paintOrder = 'stroke'; lab.style.stroke = '#0e1115'; lab.style.strokeWidth = '6px';
     return g;
   });
+  // the car, seen from the side in a pencilled circle whose colour says what it is doing
   const car = el('g', {});
-  el('circle', { r: 16, fill: 'rgba(236,238,241,.18)' }, car);
-  const carDot = el('circle', { r: 8, fill: '#eceef1', stroke: '#0b0d10', 'stroke-width': 3 }, car);
+  el('circle', { r: 19, fill: '#0e1115' }, car);
+  const carRing = [0, 1].map(k => city.ring(0, 0, 18 - k, { sw: 2.2, to: car }));
+  el('path', { class: 'p', d: 'M-12 4L-11 -1C-10 -3 -8 -3 -6 -3L-2 -8L5 -8L9 -3C12 -2 12 0 12 4ZM-1 -3L7 -3', 'stroke-width': 1.7 }, car);
+  for (const x of [-6, 6]) el('circle', { cx: x, cy: 5, r: 2.8, fill: '#0e1115', stroke: 'currentColor', 'stroke-width': 1.7 }, car);
 
-  function pin(g, label, color) { const [x, y] = px(g), p = el('g', { transform: `translate(${x},${y})` }, gPins);
-    el('path', { d: 'M0 0 C -8 -9 -9 -14 -9 -18 a 9 9 0 0 1 18 0 c 0 4 -1 9 -9 18z', fill: color }, p);
-    const t = el('text', { x: 0, y: -15, 'text-anchor': 'middle', 'font-size': 10, 'font-weight': 700, fill: '#0b0d10', 'font-family': 'Figtree, sans-serif' }, p); t.textContent = label; }
+  function pin(g, label, color) { const [x, y] = px(g), p = el('g', { transform: `translate(${x},${y})` + (small ? ' scale(1.4)' : '') }, gPins);
+    el('path', { d: 'M0 0C-7 -9 -11 -14 -11 -21C-11 -28 -6 -32 0 -32C7 -32 11 -27 11 -21C11 -14 6 -8 0 0L1 1', fill: '#0e1115', stroke: color, 'stroke-width': 2.2 }, p);
+    const t = city.text(0, -15, label, { hand: true, anchor: 'middle', size: 18, to: p }); t.style.fill = color; }
+  Pencil.show(svg);
+
+  // ---------- the tank through the shift: this driver's line drawn as it happens, the other way of refuelling dashed ----------
+  let tk = null;
+  function drawTank(first) {
+    const box = $('tank'), W = Math.max(260, box.clientWidth), sm = W < 560, H = sm ? 170 : 190, m = { l: 40, r: 10, t: 14, b: 28 };
+    const X = t => m.l + t / SHIFT * (W - m.l - m.r), Y = f => H - m.b - f * (H - m.t - m.b), pts = a => a.map(p => X(p[0]).toFixed(1) + ',' + Y(p[1]).toFixed(1)).join(' ');
+    box.textContent = '';
+    const c = Pencil.on(box, W, H, 'Fuel level over the shift, with and without Fuel Horizon', 31);
+    for (const f of [.5, 1]) { c.make('line', { x1: m.l, x2: W - m.r, y1: Y(f), y2: Y(f), stroke: 'var(--line)' }, c.svg); c.text(m.l - 7, Y(f) + 4, f * 100 + '%', { anchor: 'end' }); }
+    for (let h = 0; h <= 8; h += sm ? 4 : 2) c.text(X(h * 60), H - 8, ((START_H + h + 11) % 12 + 1) + (START_H + h < 24 ? ' PM' : ' AM'), { anchor: h === 0 ? 'start' : h === 8 ? 'end' : 'middle' });
+    c.line(m.l, Y(0), W - m.r, Y(0), { cls: 'faint', sw: 1.8 }); c.line(m.l, Y(0), m.l, Y(1), { cls: 'faint', sw: 1.8 });
+    c.line(m.l, Y(.15), W - m.r, Y(.15), { cls: 'lo', sw: 1.6, once: true });
+    c.text(W - m.r, Y(.15) - 7, '15%, getting low', { hand: true, anchor: 'end', cls: 'lo', size: 19 });
+    const other = runAll(seed, CARS[carIdx], !smart);
+    c.make('polyline', { points: pts(other.tank), stroke: 'var(--faint)', 'stroke-width': 2, 'stroke-dasharray': '5 6' }, c.svg);
+    tk = { live: c.make('polyline', { stroke: 'currentColor', 'stroke-width': 2.8 }, c.svg), tip: c.make('circle', { r: 4.5, fill: 'currentColor' }, c.svg), pts, X, Y };
+    $('k-now').textContent = smart ? 'With Fuel Horizon' : 'Today'; $('k-other').textContent = smart ? 'Same shift, today' : 'Same shift, with Fuel Horizon';
+    if (first) Pencil.show(c.svg); liveTank();
+  }
+  function liveTank() { if (!tk) return; const f = Math.max(0, sim.fuel) / sim.car.tank;
+    tk.live.setAttribute('points', tk.pts(sim.tank.concat([[sim.t, f]]))); tk.tip.setAttribute('cx', tk.X(sim.t)); tk.tip.setAttribute('cy', tk.Y(f)); }
 
   // ---------- the live simulation ----------
-  let seed = 11, carIdx = 0, smart = true, speed = 1, playing = true, sim, lastFrame = 0, lastHud = 0, visible = false;
+  let again = false, seed = 11, carIdx = 0, smart = true, speed = 1, playing = true, sim, lastFrame = 0, lastHud = 0, visible = false;
   const carSel = $('car'); carSel.innerHTML = CARS.map((c, i) => `<option value="${i}">${c.name} · ${c.mpg} mpg</option>`).join('');
-  function reset() { sim = makeSim(seed, CARS[carIdx], smart); $('nudge').innerHTML = ''; draw(); hud(true); }
+  function reset() { sim = makeSim(seed, CARS[carIdx], smart); $('nudge').innerHTML = ''; tk = null; draw(); hud(true); drawTank(!again); again = true; }
   function clock(t) { const m = START_H * 60 + t, h = Math.floor(m / 60) % 24, mm = Math.floor(m % 60); return ((h + 11) % 12 + 1) + ':' + String(mm).padStart(2, '0') + (h < 12 ? ' AM' : ' PM'); }
   function draw() {
     const S = sim, [x, y] = px(S.pos);
-    car.setAttribute('transform', `translate(${x},${y})`);
+    car.setAttribute('transform', `translate(${x},${y})` + (small ? ' scale(1.35)' : ''));
     gTrail.setAttribute('points', S.trail.concat([S.pos]).map(p => px(p).join(',')).join(' '));
     const col = S.state === 'toStation' ? '#f5b041' : S.state === 'onTrip' ? '#eceef1' : 'rgba(230,237,245,.45)';
     gRoute.setAttribute('stroke', col); gRoute.setAttribute('stroke-dasharray', S.state === 'toPickup' ? '6 7' : '');
     gRoute.setAttribute('points', (S.path.length > 1 ? [S.pos].concat(S.path.slice(1)) : []).map(p => px(p).join(',')).join(' '));
-    carDot.setAttribute('stroke', col === 'rgba(230,237,245,.45)' ? '#0b0d10' : col);
+    carRing.forEach(r => { r.style.stroke = col; });
     while (gPins.firstChild) gPins.firstChild.remove();
     if (S.trip) { if (S.state === 'toPickup') pin(S.trip.pu, 'P', '#e6edf5'); pin(S.trip.dr, 'D', '#a7afb8'); }
     stationEls.forEach((g, i) => g.setAttribute('opacity', S.station && S.station !== STATIONS[i] ? .45 : 1));
@@ -450,6 +502,7 @@ mpg ← mpg × (estimated gallons / actual gallons)</div>
       $('nudge').innerHTML = !n ? '' : n.why === 'predicted'
         ? '<div class="nudge"><span class="k">Fuel Horizon nudge · ' + clock(n.at) + '</span><p>You\'ll hit 15% in about ' + Math.round(S.predMin || 45) + ' min. Partner station ' + n.st.id + ' is ' + n.mi.toFixed(1) + ' mi from your drop-off.</p><small>$' + (n.st.price - DISCOUNT).toFixed(2) + ' a gallon with the driver discount (20¢ off). Tank at ' + Math.round(n.frac * 100) + '% when planned.</small></div>'
         : '<div class="nudge warn"><span class="k">Low-fuel light · ' + clock(n.at) + '</span><p>Tank at ' + Math.round(n.frac * 100) + '%. Nearest station is ' + n.st.id + ', ' + n.mi.toFixed(1) + ' mi away.</p><small>$' + n.st.price.toFixed(2) + ' a gallon, no discount.</small></div>'; }
+    liveTank();
     const spent = S.fills.reduce((a, f) => a + f.cost, 0), saved = S.fills.reduce((a, f) => a + (f.st.partner && S.smart ? DISCOUNT * f.gal : 0), 0);
     $('t-mi').textContent = fmtInt(S.miles); $('t-spent').textContent = money(spent); $('t-det').textContent = S.detMi.toFixed(1) + ' mi'; $('t-saved').textContent = money(saved);
   }
@@ -500,20 +553,40 @@ mpg ← mpg × (estimated gallons / actual gallons)</div>
   $('compare').addEventListener('click', compare);
   new IntersectionObserver(es => { visible = es[0].isIntersecting; }, { threshold: .15 }).observe($('city'));
   reset(); requestAnimationFrame(frame);
+  let tw = $('tank').clientWidth;
+  new ResizeObserver(() => { const w = $('tank').clientWidth; if (Math.abs(w - tw) > 2) { tw = w; drawTank(); drawSplit(); } }).observe($('tank'));
 
   // ---------- the money calculator ----------
   const S_ = id => +$(id).value;
+  // the fee as one bar: what the app keeps, then what goes to the driver
+  let lastSplit = [15, 10];
+  function drawSplit(fee = lastSplit[0], dis = lastSplit[1]) {
+    const box = $('split'), was = box.childElementCount, W = Math.max(240, box.clientWidth), w = (W - 4) * fee / 40, cut = w * (fee - dis) / fee; lastSplit = [fee, dis]; box.textContent = '';
+    const c = Pencil.on(box, W, 62, `Of a ${fee} cent fee, the app keeps ${fee - dis} and the driver gets ${dis}`, 41);
+    if (cut > 1) c.bar(2, 2, cut, 28, { cls: 'mid', gap: 8 }); if (w - cut > 1) c.bar(2 + cut, 2, w - cut, 28, { cls: 'hi', gap: 8, after: .5 });
+    const a = fee - dis ? `app ${fee - dis}¢` : '', b = dis ? `driver ${dis}¢` : '', bx = Math.max(2 + cut, a ? a.length * 9 + 14 : 2);
+    if (a) c.text(2, 54, a, { hand: true, cls: 'mid', size: 22 }); if (b) c.text(bx, 54, b, { hand: true, cls: 'hi', size: 22 });
+    Pencil.show(c.svg, !was);
+  }
   function calc() {
     const drv = S_('s-drv'), fol = S_('s-fol') / 100, fil = S_('s-fil'), gal = S_('s-gal'), fee = S_('s-fee'), dis = Math.min(S_('s-dis'), fee);
     if (S_('s-dis') > fee) $('s-dis').value = fee;
     $('v-drv').textContent = fmtInt(drv); $('v-fol').textContent = Math.round(fol * 100) + '%'; $('v-fil').textContent = fil; $('v-gal').textContent = gal + ' gal';
     $('v-fee').textContent = fee + '¢'; $('v-dis').textContent = dis + '¢';
     $('f-fee').textContent = fee + '¢/gal fee'; $('f-keep').textContent = 'keeps ' + (fee - dis) + '¢/gal'; $('f-disc').textContent = dis + '¢/gal discount';
+    drawSplit(fee, dis);
     const gm = drv * fol * fil * gal * 4.33;
     $('o-gal').textContent = fmtInt(gm); $('o-rev').textContent = '$' + fmtInt(gm * BASE); $('o-app').textContent = '$' + fmtInt(gm * (fee - dis) / 100);
     $('o-drv').textContent = '$' + fmtInt(fil * 52 * gal * dis / 100);
   }
   ['s-drv', 's-fol', 's-fil', 's-gal', 's-fee', 's-dis'].forEach(id => $(id).addEventListener('input', calc)); calc();
+
+  // ---------- the version that runs today: how many airliners it covered at the latest snapshot ----------
+  fetch('../stats/stats.json?t=' + Math.floor(Date.now() / 60000)).then(r => r.json()).then(d => {
+    const m = (Date.now() / 1000 - d.t) / 60, age = m < 55 ? Math.max(1, Math.round(m)) + ' minutes ago' : m < 90 ? 'about an hour ago' : m < 2880 ? Math.round(m / 60) + ' hours ago' : Math.round(m / 1440) + ' days ago';
+    $('runsText').innerHTML = `At the latest snapshot, ${age}, it was estimating fuel for <strong>${fmtInt(d.modelled)} aircraft</strong>, together burning about <strong>${fmtInt(d.burn / 60000)} tonnes a minute</strong>.`;
+    $('runs').hidden = false;
+  }).catch(() => {});
 
 })();
 </script>
