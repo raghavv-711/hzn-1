@@ -4,7 +4,7 @@
 // Globe page", change it in both places.
 // The camera is the home page's: `geo` gives the Earth's centre and radius on the canvas and k, one over the camera's
 // distance in Earth radii (0 for the flat far-away view). horizon.js explains the layouts.
-import { skyGL } from './sky.js?v=d9c2321813';
+import { skyGL } from './sky.js?v=c0728cd40d';
 const D2R = Math.PI / 180, PI = Math.PI, TAN = Math.tan(19 * D2R);   // the Globe page's lens: 38 degrees top to bottom
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), mix = (a, b, t) => a + (b - a) * t;
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
