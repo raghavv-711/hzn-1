@@ -18,7 +18,7 @@
 <meta property="og:type" content="website">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="assets/site.css?v=aae249219f">
+<link rel="stylesheet" href="assets/site.css?v=574ae0f363">
 <script src="assets/analytics.js?v=d8e57b82e5" defer></script>
 <script src="assets/sitenav.js?v=43473671c5" defer></script>
 <script src="assets/motion.js?v=fb35395351" defer></script>
@@ -29,7 +29,7 @@
 <link rel="preload" as="image" href="globe/earth-east-1k.webp" fetchpriority="high">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@600&family=Figtree:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@600&family=Figtree:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;1,6..72,400&display=swap">
 <style>
 /* Home, short and centred: the horizon (night), from signal to fuel in three pinned steps (night),
    accuracy (deep), questions (paper), find a flight and the footer (night). */
@@ -47,7 +47,8 @@ a{color:inherit}
 .stage canvas.earth{pointer-events:none}
 .copy{position:absolute;z-index:2;left:20px;right:20px;top:clamp(96px,13vh,176px);text-align:center;pointer-events:none}
 .copy a{pointer-events:auto}
-.snap{font-size:15px;color:var(--ink-2);margin:0 0 22px}
+.snap{font-size:15px;color:var(--ink-2);margin:0 0 22px;min-height:1.55em}
+@media (max-width:480px){.snap{min-height:3.1em}}
 .snap b{color:var(--ink);font-weight:600}
 .hero h1{font-size:clamp(42px,5.6vw,80px);max-width:12em;margin:0 auto .32em}
 .lede{color:var(--ink-2);font-size:clamp(17px,1.35vw,20px);max-width:30em;margin:0 auto 28px;text-wrap:balance}
@@ -193,7 +194,7 @@ a{color:inherit}
 .cmp dd{margin:0;display:flex;align-items:center;gap:14px}
 .cmp .bar{height:10px;border-radius:2px;background:var(--deep-ink);width:calc(var(--v) / 25 * 100%);max-width:calc(100% - 8rem)}
 .cmp div:first-child .bar{background:var(--deep-ink-2);opacity:.55}
-.cmp b{font:500 clamp(24px,2.2vw,30px)/1 var(--f-display);white-space:nowrap}
+.cmp b{font:400 clamp(24px,2.2vw,30px)/1 var(--f-display);white-space:nowrap}
 .cmp b small{font:400 15px var(--f-sans);color:var(--deep-ink-2)}
 .motion .cmp .bar{transform:scaleX(0);transform-origin:0 50%;transition:transform 1.2s var(--ease-out) calc(300ms + var(--i,0) * 70ms)}
 .motion .cmp.in .bar{transform:none}
@@ -452,12 +453,13 @@ function seat(el, p, lift) {
   el.style.left = left + 'px'; el.style.top = top + 'px'; return [left, top];
 }
 const save = navigator.connection && navigator.connection.saveData, light = save || navigator.deviceMemory <= 2;  // on a data saver or a small device, just the first pictures
+const phone = Math.min(screen.width, screen.height) < 820;   // as on the Globe page: a lighter Milky Way
 const globe = mountGlobe($('g'), data, {
   lon0: 18, lat0: 2, spin: -0.5, feature: FEATURE, layouts,
   // the Globe page's own pictures, at the same addresses, so opening the globe finds them already loaded
   imagery: { first: ['globe/earth-west-1k.webp', 'globe/earth-east-1k.webp'], lights: ['globe/lights-west.webp', 'globe/lights-east.webp'],
              sharp: light ? null : ['globe/earth-west-small.webp', 'globe/earth-east-small.webp'], lines: 'globe/lines.bin?v=88fc06bb96', tiles: !light },
-  sky: { stars: 'assets/stars.bin?v=6b3818f7d7', milky: 'assets/milkyway.webp?v=6af65d6bc3', moon: 'assets/moon.webp?v=d5f119dcdf' },
+  sky: { stars: 'assets/stars.bin?v=6b3818f7d7', milky: phone ? 'assets/milkyway-small.webp?v=4de4434d2b' : 'assets/milkyway.webp?v=6af65d6bc3', moon: 'assets/moon.webp?v=d5f119dcdf' },
   style: { ocean: v('--disc'), land: v('--land'), coast: v('--rule-2'), landRes: '50m', planeSize: 3.2,
            ramp: RAMP, unknown: v('--none'), mark: v('--ink'), route: v('--ink'), font: v('--f-sans') },
   onFrame: ({ feature, mode }) => {

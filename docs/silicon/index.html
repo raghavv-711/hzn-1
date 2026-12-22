@@ -3,8 +3,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="../assets/site.css?v=aae249219f">
-<link rel="stylesheet" href="../assets/pages.css?v=db42d93c9b">
+<link rel="stylesheet" href="../assets/site.css?v=574ae0f363">
+<link rel="stylesheet" href="../assets/pages.css?v=c3fc6055d4">
 <script src="../assets/analytics.js?v=d8e57b82e5" defer></script>
 <script src="../assets/sitenav.js?v=43473671c5" defer></script>
 <script src="../assets/motion.js?v=fb35395351" defer></script>
@@ -23,7 +23,7 @@
 <title>One HZN-1 block as a real chip layout · Fuel Horizon</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@600&family=Figtree:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@600&family=Figtree:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;1,6..72,400&display=swap">
 <style>
 /* Night: what was built, the layout, the checker running in the browser, the tests. Paper: how it works and what comes next.
    The shared look (header, headline, figures, panels, buttons, sheets, footer) is in assets/pages.css. */
@@ -276,7 +276,7 @@ count <= count + <span class="n">7'd1</span>;
     bits = [...BigInt('0x' + msg.hex).toString(2).padStart(msg.hex.length * 4, '0')].map(Number);
     const fields = bits.length === 112 ? FIELDS_LONG : FIELDS_SHORT;
     const color = []; fields.forEach(([, n, c]) => { for (let i = 0; i < n; i++) color.push(c); });
-    $('bits').innerHTML = bits.map((b, i) => `<button type="button" class="bit" style="--f:${color[i]}" data-i="${i}" aria-label="Bit ${i + 1}">${b}</button>`).join('');
+    $('bits').innerHTML = bits.map((b, i) => `<button type="button" class="bit" style="--f:${color[i]}" data-i="${i}" aria-label="${b}, bit ${i + 1}">${b}</button>`).join('');
     $('fields').innerHTML = fields.map(([n, k, c]) => `<span style="--f:${c}"><i></i>${n} · ${k}</span>`).join('');
     draw(); idle(`<strong>${msg.label}</strong>: a real ${msg.what} message, ${bits.length} bits. Press Run.`);
   }
