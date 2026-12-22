@@ -274,12 +274,12 @@ export function skyThree(THREE, scene, axes, assets, dpr) {
   const A = new THREE.Matrix4().makeBasis(axes[0], axes[1], axes[2]);
   const m4 = F => new THREE.Matrix4().set(F[0][0], F[0][1], F[0][2], 0, F[1][0], F[1][1], F[1][2], 0, F[2][0], F[2][1], F[2][2], 0, 0, 0, 0, 1);
   const toScene = d => new THREE.Vector3(d[0], d[1], d[2]).applyMatrix4(A);
-  const FAR = 80, gain = { value: 0 };
+  const FAR = 80, gain = { value: 0 }, uDpr = { value: dpr };
   // each layer is laid over what is behind it, as see-through as it is dim, so the page's background shows between the stars
   const ADD = { blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor };
   const fixed = new THREE.Group(); fixed.matrixAutoUpdate = false; scene.add(fixed);   // turns with the stars
   const add = (o, order, parent = fixed) => { o.frustumCulled = false; o.renderOrder = order; parent.add(o); return o; };
-  const starMat = () => new THREE.ShaderMaterial({ uniforms: { uDpr: { value: dpr }, uGain: gain }, transparent: true, depthWrite: false, ...ADD,
+  const starMat = () => new THREE.ShaderMaterial({ uniforms: { uDpr, uGain: gain }, transparent: true, depthWrite: false, ...ADD,
     vertexShader: `attribute float mag;attribute vec3 tint;uniform float uDpr,uGain;varying vec3 vC;varying float vR;
       void main(){gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
         float r=uDpr*(.8+.36*max(0.,5.4-mag)+.05*pow(max(0.,1.5-mag),2.)),b=clamp(pow(10.,-.4*(mag-5.9)),0.,1.)*uGain;
@@ -317,6 +317,7 @@ export function skyThree(THREE, scene, axes, assets, dpr) {
   const sun = add(new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(cv), depthTest: false, depthWrite: false, transparent: true, sizeAttenuation: false })), 20, scene);
   let S = null, at = -1e15;
   return {
+    dpr(v) { uDpr.value = v; },   // when the picture's resolution changes, so stars keep their size
     update(ms) {
       if (Math.abs(ms - at) < 60000) return sunDir.value;
       at = ms; S = sky(ms);
@@ -334,6 +335,7 @@ export function skyThree(THREE, scene, axes, assets, dpr) {
     },
     frame(camera, show = 1, stars = 1) {   // stars: dims the stars alone, for a view from inside a daylit sky
       gain.value = show * stars * (born ? Math.min(1, (performance.now() - born) / 900) : 0);
+      fixed.visible = gain.value > 0;
       if (!S) return;
       // is the Earth between the camera and the sun? Fade the sun as it slips behind the edge, and redden it in the air there
       const c = camera.position, b = c.dot(sunDir.value), miss = Math.sqrt(Math.max(0, c.lengthSq() - b * b)), rs = .00465 * Math.max(0, -b), air = .012;
