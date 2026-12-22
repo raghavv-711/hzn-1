@@ -211,6 +211,16 @@ body.replaying #card,body.replaying #tip{display:none!important}
 #attrib .cred-pop b{color:var(--text);font-weight:600;font-size:12.5px}
 #attrib .cred-pop p{margin:0}
 
+/* the tour: the controls step aside for one caption at the bottom; any click, scroll or key brings them back */
+.finder,.key,.bar,.zoom{transition:opacity .5s}
+body.touring :is(.finder,.key,.bar,.zoom){opacity:0!important;visibility:hidden;transition:opacity .5s,visibility .5s}
+.wtour{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);width:max-content;max-width:min(760px,calc(100vw - 32px));display:flex;align-items:center;gap:8px;padding:8px 8px 8px 18px;z-index:7}
+.wtour p{margin:0;font-size:15px;line-height:1.45;color:var(--muted);text-wrap:balance;transition:opacity .5s}
+.wtour p.out{opacity:0}
+.wtour b{color:var(--text);font-weight:500}
+@media (max-width:760px){.wtour{left:16px;right:16px;width:auto;max-width:none;transform:none;justify-content:space-between;min-height:62px}body.touring #attrib{bottom:calc(112px + env(safe-area-inset-bottom,0px))}}
+@media (prefers-reduced-motion:reduce){.finder,.key,.bar,.zoom,.wtour p,body.touring :is(.finder,.key,.bar,.zoom){transition:none}}
+
 #labels{position:fixed;inset:0;pointer-events:none;overflow:hidden}
 .city{position:absolute;left:0;top:0;display:flex;align-items:center;gap:5px;font-size:12.5px;font-weight:500;color:#fff;white-space:nowrap;text-shadow:0 0 2px #000,0 1px 2px rgba(0,0,0,.85)}
 .country{position:absolute;left:0;top:0;font-size:11px;font-weight:600;letter-spacing:.18em;text-transform:uppercase;color:rgba(255,255,255,.7);white-space:nowrap;text-shadow:0 0 2px #000,0 1px 3px rgba(0,0,0,.8)}
@@ -304,7 +314,8 @@ html.still-mode body>:not(#globe){display:none!important}
     <li><b>Search</b> a flight number (UA123 or “Delta 123”), a route (JFK to LHR), city or airport, or ask “longest flight” or “A380s over Europe”. Picking an airport lists every flight heading there.</li>
     <li><b>If electric</b> asks whether each flight could be flown on batteries as heavy as its full fuel load: white makes it, red runs out. Drag the slider to try better batteries (today's best are about 300 Wh/kg).</li>
     <li><b>Replay 24h</b> plays back the last day of air traffic.</li>
-    <li><b>On a keyboard</b>, the arrow keys turn the globe, + and − zoom, and L lists the flights on screen, so you can pick one without a mouse.</li>
+    <li><b>Tour</b> (the play button on the right) flies slowly from region to region. It also starts by itself when the page is left alone for a minute. Click or scroll to take over.</li>
+    <li><b>On a keyboard</b>, the arrow keys turn the globe, + and − zoom, T starts the tour, and L lists the flights on screen, so you can pick one without a mouse.</li>
     <li><b>To share</b> a view, copy the address bar. It links to the flight, place or replay on screen.</li>
   </ul>
   <h3>Good to know</h3>
@@ -347,9 +358,14 @@ html.still-mode body>:not(#globe){display:none!important}
   </div>
   <button class="icon-btn" id="rpClose" aria-label="Back to the latest snapshot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
 </div>
+<div class="wtour glass" id="tour" role="group" aria-label="Tour" hidden>
+  <p id="tourText" class="out"></p>
+  <button class="icon-btn" id="tourStop" type="button" aria-label="Stop the tour"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+</div>
 <div class="zoom glass" role="group" aria-label="Map controls">
   <button id="meBtn" type="button" title="Planes over me" aria-label="Show the planes over where you are"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="7.5"/></svg></button>
   <button id="listBtn" type="button" title="List the flights on screen (L)" aria-label="List the flights on screen" aria-pressed="false" aria-controls="board"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1" fill="currentColor"/><circle cx="4.5" cy="12" r="1" fill="currentColor"/><circle cx="4.5" cy="18" r="1" fill="currentColor"/></svg></button>
+  <button id="tourBtn" type="button" title="Tour the world (T)" aria-label="Tour the world, region by region"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M10 8.5l5.5 3.5-5.5 3.5z" fill="currentColor"/></svg></button>
   <div class="sep"></div>
   <button id="zIn" title="Zoom in" aria-label="Zoom in"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
   <button id="zOut" title="Zoom out" aria-label="Zoom out"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12h14"/></svg></button>
@@ -1483,6 +1499,67 @@ $('meBtn').addEventListener('click',locateMe);
   btn.addEventListener('click',e=>{e.stopPropagation();setCred(pop.hidden);});
   document.addEventListener('pointerdown',e=>{if(!pop.hidden&&!$('attrib').contains(e.target))setCred(false);},true);
   addEventListener('keydown',e=>{if(e.key==='Escape'&&!pop.hidden)setCred(false);});}
+// ---------- the tour: region by region, each with one line about the planes there ----------
+// Started by its button or the T key, or by itself once the page has been left alone for a minute with nothing open.
+// Any click, scroll or key hands the globe back where it is. The captions are worked out from the planes on screen.
+const TOUR_IDLE=60000,TOUR_FLY=8,TOUR_HOLD=8,TOUR_DRIFT=.35*D2R;  // seconds, and radians a second of slow turning
+const near2=n=>n<100?fmt(n):'About '+fmt(+n.toPrecision(2));  // 1,234 → About 1,200
+const tonnes=s=>fmt(+(s.burn/1000).toPrecision(2))+' t';
+const planesAre=s=>'<b>'+near2(s.n)+(s.n===1?' plane</b> is':' planes</b> are');
+const longest=s=>s.far?' The longest trip here is '+esc(AP[s.far.o][1])+' to '+esc(AP[s.far.d][1])+', '+fmt(+s.far.Dk.toPrecision(2))+' km.':'';
+const typical=s=>s.mid?' A typical trip here is '+fmt(+s.mid.toPrecision(2))+' km.':'';
+// where to look (lat, lon, camera distance), the boxes whose planes are counted (south, north, west, east), the caption
+const TOUR=[
+  [39,-96,1.85,[[24,60,-130,-60]],s=>planesAre(s)+' over the US and Canada, burning about '+tonnes(s)+' of fuel an hour.'],
+  [49,-36,1.8,[[35,63,-52,-12]],s=>planesAre(s)+' over the North Atlantic.'+(s.est?' '+fmt(s.est)+(s.est===1?' is':' are')+' estimated, as few receivers reach mid-ocean.':longest(s))],
+  [49,11,1.6,[[36,71,-11,32]],s=>planesAre(s)+' over Europe, burning about '+tonnes(s)+' of fuel an hour.'],
+  [3,20,2,[[-35,31,-18,34],[-35,11,34,51]],s=>planesAre(s)+' shown over Africa. Few receivers listen there, so many more go unseen.'],
+  [26,50,1.6,[[12,38,36,62]],s=>planesAre(s)+' around the Gulf, '+fmt(s.wide/s.n*100)+'% of them wide-body jets.'],
+  [22,79,1.65,[[6,34,66,92]],s=>planesAre(s)+' over India and its neighbors.'+typical(s)],
+  [34,122,1.75,[[21,48,100,146]],s=>planesAre(s)+' shown over East Asia.'+longest(s)],
+  [4,110,1.7,[[-10,20,95,130]],s=>planesAre(s)+' over Southeast Asia.'+typical(s)],
+  [-29,146,1.85,[[-48,-10.5,112,179]],s=>planesAre(s)+' over Australia and New Zealand.'+longest(s)],
+  [18,-165,2.1,[[-30,50,-180,-128],[-10,50,150,180]],s=>planesAre(s)+' over the open Pacific.'+longest(s)],
+  [-16,-60,1.95,[[-56,12,-82,-34]],s=>planesAre(s)+' over South America, burning about '+tonnes(s)+' of fuel an hour.']];
+const tour={on:false,auto:false,i:0,s:0,last:0,said:false,from:null,d0:0,used:Date.now(),resume:null,focus:null};
+try{tour.mute=sessionStorage.getItem('fh-tour-off')==='1';}catch(e){}
+function tourStats(boxes){const s={n:0,burn:0,est:0,wide:0,far:null,mid:0},km=[];
+  for(const p of planes){if(p.landed)continue;const [la,lo]=toLatLon(p.pos);if(!boxes.some(b=>la>=b[0]&&la<=b[1]&&lo>=b[2]&&lo<=b[3]))continue;
+    s.n++;s.burn+=p.burnEff;if(p.est)s.est++;if(p.cls<2)s.wide++;if(p.B){km.push(p.Dk);if(!s.far||p.Dk>s.far.Dk)s.far=p;}}
+  s.mid=km.sort((a,b)=>a-b)[km.length>>1]||0;return s;}
+const tourBusy=()=>!!(fly||state.sel||state.q||area.on||board.list||RP.on||!info.hidden);
+const tourTurn=(v,s)=>v.clone().applyAxisAngle(UP,TOUR_DRIFT*s);
+// leave for stop i from wherever the camera is
+function tourLeg(i){for(let k=0;k<TOUR.length&&!tourStats(TOUR[i%TOUR.length][3]).n;k++)i++;  // nothing flying there in this snapshot
+  tour.i=i%TOUR.length;tour.s=0;tour.said=false;tour.d0=camera.position.length();tour.from=camera.position.clone().normalize();$('tourText').className='out';}
+function startTour(auto,i){if(tour.on||!earthShown)return;
+  if(RP.on)closeReplay();if(state.q)clearAsk();if(area.on)clearArea();if(board.list)setList(false);if(state.sel)select(null);setAbout(false);
+  uncover();fly=null;ptr=null;tip.hidden=true;if(state.hover){state.hover=null;recolor();}
+  tour.on=true;tour.auto=auto;tour.focus=document.activeElement;tour.last=performance.now();
+  if(i==null){const c=camera.position.clone().normalize();i=0;TOUR.forEach((r,k)=>{if(vec(r[0],r[1]).dot(c)>vec(TOUR[i][0],TOUR[i][1]).dot(c))i=k;});}  // the region already in view comes first
+  $('tourText').textContent='';$('tourText').setAttribute('aria-live',auto?'off':'polite');
+  tourLeg(i);$('tour').hidden=false;document.body.classList.add('touring');if(!auto)$('tourStop').focus({preventScroll:true});}
+function endTour(){if(!tour.on)return;tour.on=false;tour.used=Date.now();const had=$('tour').contains(document.activeElement)||document.activeElement===document.body;
+  $('tour').hidden=true;document.body.classList.remove('touring');if(had&&tour.focus&&tour.focus!==document.body)tour.focus.focus({preventScroll:true});}
+function tourTick(t){if(tourBusy())return endTour();
+  tour.s+=Math.min(t-tour.last,100)/1000;tour.last=t;  // a hidden tab picks up where it left off
+  const [la,lo,dist]=TOUR[tour.i],d1=1+(dist-1)*Math.min(fitScale(),1.9),k=reduce?1:clamp(tour.s/TOUR_FLY,0,1),e=k*k*k*(k*(6*k-15)+10);
+  // both ends of the leg keep turning, so the globe never stops dead; the camera rises a little on the way
+  const to=vec(la,lo),dir=reduce?to:slerp(tourTurn(tour.from,tour.s),tourTurn(to,tour.s-TOUR_FLY-TOUR_HOLD/2),e,new THREE.Vector3());
+  camera.position.copy(dir.normalize().multiplyScalar(lerp(tour.d0,d1,e)+Math.sin(Math.PI*e)*.25*ang(tour.from,to)));camera.lookAt(0,0,0);
+  if(!tour.said&&k>.7){tour.said=true;$('tourText').innerHTML=TOUR[tour.i][4](tourStats(TOUR[tour.i][3]));$('tourText').className='';}
+  if(tour.s>TOUR_FLY+TOUR_HOLD)tourLeg(tour.i+1);}
+$('tourBtn').addEventListener('click',()=>startTour(false));
+$('tourStop').addEventListener('click',()=>{if(tour.auto){tour.mute=true;try{sessionStorage.setItem('fh-tour-off','1');}catch(e){}}endTour();});  // closed when it came by itself: not again this visit
+['pointerdown','wheel','touchstart'].forEach(n=>addEventListener(n,e=>{tour.used=Date.now();if(!$('tour').contains(e.target))endTour();},{passive:true,capture:true}));
+addEventListener('pointermove',()=>{tour.used=Date.now();},{passive:true,capture:true});
+addEventListener('keydown',e=>{tour.used=Date.now();if(/^(Shift|Control|Alt|Meta)$/.test(e.key))return;
+  if(tour.on){if(!((e.key==='Enter'||e.key===' ')&&$('tour').contains(e.target)))endTour();}
+  else if((e.key==='t'||e.key==='T')&&!/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)&&!e.metaKey&&!e.ctrlKey&&!e.altKey&&info.hidden)startTour(false);});
+document.addEventListener('visibilitychange',()=>{tour.used=Date.now();});
+if(!STILL_MODE)setInterval(()=>{if(tour.on||document.hidden||!earthShown||!coverWanted)return;
+  if(tour.resume){const r=tour.resume;tour.resume=null;return startTour(r.auto,r.i);}  // the page reloaded for newer flights mid-tour
+  if(!tour.mute&&!reduce&&!FH_LITE&&!window.__hznCovered&&Date.now()-tour.used>TOUR_IDLE&&!tourBusy()&&!$('q').value&&$('results').hidden&&$('credPop').hidden)startTour(true);},1000);
 // ---------- resize + loop ----------
 function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();if(shift.cur)camera.setViewOffset(w,h,0,shift.cur,w,h);
   borderMat.resolution.set(w,h);stateMat.resolution.set(w,h);
@@ -1497,6 +1574,7 @@ function frame(t){
   if(t-lastStep>=50){lastStep=t;step();}
   if(fly){const k=clamp((t-fly.t0)/1300,0,1),e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;
     const dir=slerp(fly.from,fly.to,e,new THREE.Vector3()).normalize();camera.position.copy(dir.multiplyScalar(fly.d0+(fly.d1-fly.d0)*e));camera.lookAt(0,0,0);if(k>=1)fly=null;}
+  if(tour.on)tourTick(t);
   const d=camera.position.length();controls.rotateSpeed=clamp((d-1)*.6,.0012,.45);
   // the near plane follows the camera down, so the ground is never clipped when you're 16 km up
   {const nr=clamp((d-1)*.25,.0002,.005);if(Math.abs(camera.near-nr)>nr*.05){camera.near=nr;camera.updateProjectionMatrix();}}controls.zoomSpeed=clamp((d-1)*1.2,.25,.8);
@@ -1541,14 +1619,14 @@ booting=false;if(location.hash&&!STILL)applyHash();
   if(k&&Date.now()-k.t<30000){if(k.mode==='elec')$('mElec').click();
     if(k.sel){const p=findFlights(k.sel,1)[0];if(p)select(p,false);}
     if(k.area)whenStatic(()=>{if(DATA.areas.index.some(x=>x[0]===k.area))setArea(k.area);});
-    if(k.list)setList(true);}}
+    if(k.list)setList(true);if(k.tour)tour.resume=k.tour;}}
 // newer flights: every 5 minutes, ask whether data.js has changed. When it has, update by itself if nobody is using
 // the page (hidden tab, or two minutes without a touch and nothing open); otherwise offer an Update button. An update
 // reloads in place: the page shows its last frame while the new data comes in, on the same view, flight and mode.
 let lastUse=Date.now();['pointerdown','keydown','wheel','touchstart'].forEach(n=>addEventListener(n,()=>{lastUse=Date.now();},{passive:true,capture:true}));
 function updateNow(){const [la,lo]=toLatLon(camera.position),d=camera.position.length();
   try{renderer.render(scene,camera);sessionStorage.setItem('fh-arrive',JSON.stringify({t:Date.now(),w:innerWidth,h:innerHeight,img:canvas.toDataURL('image/jpeg',.82)}));}catch(e){}
-  try{sessionStorage.setItem('fh-keep',JSON.stringify({t:Date.now(),sel:state.sel&&(state.sel.cs||state.sel.hex),mode:state.mode,area:area.on&&!/^near/.test(area.id||'')?area.id:null,list:board.list}));}catch(e){}
+  try{sessionStorage.setItem('fh-keep',JSON.stringify({t:Date.now(),sel:state.sel&&(state.sel.cs||state.sel.hex),mode:state.mode,area:area.on&&!/^near/.test(area.id||'')?area.id:null,list:board.list,tour:tour.on?{i:tour.i,auto:tour.auto}:null}));}catch(e){}
   history.replaceState(null,'',location.pathname+location.search+'#at/'+la.toFixed(3)+','+lo.toFixed(3)+','+d.toFixed(4));location.reload();}
 $('newer').addEventListener('click',updateNow);
 if(!STILL_MODE){let seen=null;
