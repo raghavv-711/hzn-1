@@ -17,7 +17,7 @@ The public website lives in [`docs/`](docs/) and is plain static files, so GitHu
 
 The globe also has a 24-hour replay, search by flight number or registration, airport boards, "Ask the globe"
 (plain-English questions like "longest flight" or "United 787s to London", answered in the browser from the flight
-data with no AI service), and shareable links (`#flight/UAL123`, `#area/airport:ORD`, `#ask/longest%20flight`, `#replay`).
+data with no AI service), and shareable links (`#flight/UAL123`, `#follow/UAL123`, `#area/airport:ORD`, `#ask/longest%20flight`, `#replay`).
 
 ## Visitor counts
 
