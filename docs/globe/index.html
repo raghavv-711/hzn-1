@@ -359,6 +359,8 @@ body.riding #card,body.riding #board,body.riding .bar,body.riding .key,body.ridi
   .replay{left:16px;right:16px;transform:none;width:auto}
   body.replaying #attrib,body.replaying .key{display:none}
 }
+/* a phone on its side: an open card gets the height the key and the toolbar would take */
+@media (max-height:500px) and (min-width:761px){body.card-open :is(.key,.bar){display:none}.card{max-height:calc(100vh - var(--side-top) - 16px)}}
 @media (max-width:385px){.now{font-size:14px;padding:5px 6px}.key{padding:8px 9px;font-size:12px}.key-list{column-gap:9px}#attrib .cred-btn{padding:9px}.seg button{padding:10px 5px;font-size:12.5px}}
 @media (prefers-reduced-motion:reduce){.more-btn svg{transition:none}}
 @media (prefers-reduced-motion:no-preference){
