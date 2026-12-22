@@ -272,8 +272,8 @@ export function makeEarth(canvas, imagery, skyAssets, onReady) {
     get fading() { if ([dayT, litT, linesT].some(t => t && fade(t) < 1) || (stars && stars.fading)) return true;
       const now = performance.now(); for (const t of tiles.all.values()) if (t.map && now - t.born < 400) return true; return false; },
     get stats() { return { tiles: tiles.want.size, ready: [...tiles.want].filter(k => tiles.all.get(k).map).length, zooms: [...new Set([...tiles.want].map(k => k[0]))].join(), lines: lines && lines.borders.n + lines.states.n }; },
-    // shown: the flights to draw, as [flights(...), radians flown since the snapshot, opacity]
-    render(geo, B, S, dpr, W, H, moving, shown) {
+    // ahead: during a move, the view it ends on ({geo, B}), so that its tiles are already loading. shown: the flights to draw, as [flights(...), radians flown since the snapshot, opacity]
+    render(geo, B, S, dpr, W, H, ahead, shown) {
       if (lost) return;
       const sun = S.sun.dir, now = performance.now(), K = geo.k || 0, R = geo.R * dpr, cx = geo.cx * dpr, cy = geo.cy * dpr, d = distanceFor(R, H);
       gl.viewport(0, 0, W, H);
@@ -299,9 +299,10 @@ export function makeEarth(canvas, imagery, skyAssets, onReady) {
 
       const close = clamp((2.4 - d) / .25, 0, 1);   // the tiles are for close up; the whole Earth is sharp without them
       if (tiles.on && close > 0) {
-        if (!moving) choose({ cx, cy, R, K, B, W, H }, now);
+        const g = ahead ? ahead.geo : geo;
+        if (distanceFor(g.R * dpr, H) < 2.4) choose({ cx: g.cx * dpr, cy: g.cy * dpr, R: g.R * dpr, K: g.k || 0, B: ahead ? ahead.B : B, W, H }, now);
         let waiting = false; for (const key of tiles.want) { const t = tiles.all.get(key); if (t.state !== 'ready' && t.state !== 'failed') waiting = true; }
-        const show = []; for (const t of tiles.all.values()) { t.shown = !!t.map && (tiles.want.has(t.key) || (waiting || moving) && !!t.keep); if (t.shown) show.push(t); }
+        const show = []; for (const t of tiles.all.values()) { t.shown = !!t.map && (tiles.want.has(t.key) || (waiting || !!ahead) && !!t.keep); if (t.shown) show.push(t); }
         show.sort((p, q) => p.z - q.z); U = use(tileP); gl.bindVertexArray(gridV); gl.uniform1i(U.uMap, 6); gl.uniform1i(U.uNightW, 4); gl.uniform1i(U.uNightE, 5); gl.uniform1f(U.uLit, fade(litT));
         for (const t of show) { bind(6, t.map); gl.uniform3f(U.uT, t.x, t.y, 1 / (1 << t.z));
           gl.uniform1f(U.uFade, Math.min(1, (now - t.born) / 350) * close);
