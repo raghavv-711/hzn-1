@@ -13,6 +13,7 @@ Each page source marks where the shared parts go: <header data-site-header></hea
 the header beside the wordmark), <nav data-subnav></nav>, __FOOT__ and __ARROW__. __SK_name__ inlines a hand-drawn
 sketch from sketches.json (drawn by tools/make_sketches.mjs); the landing page takes them between
 <!-- sketch name --> and <!-- /sketch --> markers.
+The Dashboard, Accuracy and For drivers pages draw their charts in the same hand with assets/pencil.js (PENCIL).
 Every page but the globe and the chip explorer also loads assets/pages.css and assets/glossary.js (tap-to-explain
 words). The glossary's words live in glossary.json: this script stamps them into assets/glossary.js and lists them on
 the About page wherever its source says __GLOSSARY__.
@@ -97,6 +98,7 @@ PAGES = {pid: (sid, label, desc, freq) for sid, _, pages in SECTIONS for pid, la
 SECTION = {sid: (tab, pages) for sid, tab, pages in SECTIONS}
 GITHUB = "https://github.com/raghavv-711/hzn-1"
 PAGES_CSS = ("silicon", "stats", "model", "drivers", "about")
+PENCIL = ("stats", "model", "drivers")  # pages whose own scripts draw charts with assets/pencil.js
 FIXED = ("globe", "chip")  # full-screen pages: the header stays put over the 3D view instead of scrolling away
 LOGO = ('<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="12" r="9"/>'
         '<path d="M3 12h18M12 3c2.8 3 2.8 15 0 18M12 3c-2.8 3-2.8 15 0 18"/></svg>')
@@ -230,6 +232,22 @@ def glossary_list():
     return '<div class="words" data-no-gloss>' + "".join(out) + "</div>"
 
 
+def built_timeline(html):
+    """The About page's "how this was built" steps: __TL__ is a step's pencil line and knot, and __BA_name|what|when|when__
+    is a pair of pictures (docs/assets/built/<name>-before.webp and -after.webp) with a slider that wipes between them."""
+    html = html.replace("__TL__", '<svg class="stem" viewBox="0 0 20 100" preserveAspectRatio="none" aria-hidden="true"><path class="down" d="M10 0C12 22 8 41 10 60C11 75 9 88 10 100"/></svg>'
+                        '<svg class="knot" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2C15 2 18 6 18 10C18 15 14 18 10 18C5 18 2 14 2 10C2 5 6 2 11 2.5"/></svg>')
+
+    def pair(m):
+        name, what, t0, t1 = m.group(1).split("|")
+        src = [f"../assets/built/{name}-{k}.webp?v={version(DOCS / 'assets' / 'built' / f'{name}-{k}.webp')}" for k in ("before", "after")]
+        return (f'<figure class="ba"><div class="pics"><img src="{src[1]}" alt="{what} now" width="1200" height="750" loading="lazy" decoding="async">'
+                f'<img class="old" src="{src[0]}" alt="{what} on {t0}, 2026" width="1200" height="750" loading="lazy" decoding="async"><span class="edge"></span>'
+                f'<input type="range" min="0" max="100" value="50" aria-label="{what}: how much of the older version to show"></div>'
+                f'<figcaption><span><span class="hand">Before</span> {t0}</span><span><span class="hand">After</span> {t1}</span></figcaption></figure>')
+    return re.sub(r"__BA_(.+?)__", pair, html)
+
+
 def chrome(name, html, root="../"):
     """Fill in the shared header (keeping whatever the page put inside its header), sub-tabs, footer and arrow icon."""
     m = re.search(r"<header data-site-header>(.*?)</header>", html, re.S)
@@ -314,6 +332,8 @@ def write(name, html):
         css = '<link rel="stylesheet" href="../assets/pages.css?v=' + version(DOCS / "assets" / "pages.css") + '">\n'
         head = head.replace('<script src="../assets/analytics.js', css + '<script src="../assets/analytics.js', 1)
         head += '<script src="../assets/glossary.js?v=' + version(DOCS / "assets" / "glossary.js") + '" defer></script>\n'
+    if name in PENCIL:  # not deferred: the page's own script uses it straight away
+        head += '<script src="../assets/pencil.js?v=' + version(DOCS / "assets" / "pencil.js") + '"></script>\n'
     out.write_text(head + page + localize(chrome(name, html)))
     print(f"{out.relative_to(DOCS.parent)}  {out.stat().st_size / 1e3:.0f} kB")
 
@@ -516,7 +536,7 @@ def build(data_json=None):
         si = rep(si, f"?v=__{name}__", f"?v={version(DOCS / 'silicon' / file)}")
     write("silicon", si)
     write("drivers", (SRC / "drivers.html").read_text())
-    write("about", (SRC / "about.html").read_text())
+    write("about", built_timeline((SRC / "about.html").read_text()))
     write_404()
     write_sitemap()
     write_horizon()
