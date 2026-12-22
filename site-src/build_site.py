@@ -555,7 +555,10 @@ def build(data_json=None):
     m = rep(m, "__DATA__", (SRC / "model-data.json").read_text().replace("</", "<\\/"))
     write("model", m)
 
-    write("silicon", (SRC / "silicon.html").read_text())
+    si = (SRC / "silicon.html").read_text()
+    for name, file in (("BV", "block.json"), ("CV", "cells.webp")):  # the layout and netlist it draws and runs (tools/make_block.py)
+        si = rep(si, f"?v=__{name}__", f"?v={version(DOCS / 'silicon' / file)}")
+    write("silicon", si)
     write("drivers", (SRC / "drivers.html").read_text())
     write("about", built_timeline((SRC / "about.html").read_text()))
     write_404()

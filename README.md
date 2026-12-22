@@ -13,7 +13,7 @@ The public website lives in [`docs/`](docs/) and is plain static files, so GitHu
 | [`docs/stats/`](docs/stats/) | Hourly fuel & CO₂ dashboard with what-if scenarios (sources in [`site-src/scenario-sources.md`](site-src/scenario-sources.md)) |
 | [`docs/drivers/`](docs/drivers/) | Concept: Fuel Horizon for ride-hail drivers, with a simulated shift and the economics (source: `site-src/drivers.html`) |
 | [`docs/about/`](docs/about/) | About: what runs, what is built, what is a concept, the sources and the credit (source: `site-src/about.html`) |
-| [`docs/silicon/`](docs/silicon/) | Real silicon: the Mode S CRC-24 checker as a SKY130 layout, with an in-browser run. Design, tests and GDS live in [raghavv-711/hzn-1-silicon](https://github.com/raghavv-711/hzn-1-silicon); `layout.png` comes from its `gds_render` artifact |
+| [`docs/silicon/`](docs/silicon/) | Real silicon: the Mode S CRC-24 checker as a SKY130 layout, in 3D, running its real gate netlist in the browser (`block.json` and `cells.webp`, made by `tools/make_block.py` from the `GDS_logs` artifact of the hzn-1-silicon build). Design, tests and GDS live in [raghavv-711/hzn-1-silicon](https://github.com/raghavv-711/hzn-1-silicon); `layout.png` comes from its `gds_render` artifact |
 
 The globe also has a 24-hour replay, search by flight number or registration, airport boards, "Ask the globe"
 (plain-English questions like "longest flight" or "United 787s to London", answered in the browser from the flight
