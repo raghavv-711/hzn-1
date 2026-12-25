@@ -406,7 +406,7 @@ document.querySelector('.fig.layout').innerHTML = '<div class="img"><img src="si
   addEventListener('scroll', update, { passive: true }); addEventListener('resize', update); update();
 }
 
-let data = await loadData('assets/horizon.json?v=586ad6c567');
+let data = await loadData('assets/horizon.json?v=31abe50835');
 let raw = data.raw, FEATURE = pickFeature(raw), flagged = FEATURE, over = false;   // flagged: the flight the pinned label is on; over: another flight's label is showing
 // the featured flight: of the long-haul flights the snapshot suggests, the one furthest north, so it sits in the band of the globe the first screen shows
 function pickFeature(r) { return r.feat.length ? r.feat.reduce((a, b) => r.pts[b * 4] > r.pts[a * 4] ? b : a) : -1; }
@@ -414,7 +414,7 @@ const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const hero = document.querySelector('.hero'), stage = document.querySelector('.stage'), card = $('card');
 function renderSnap() {
   const t = new Date(raw.t * 1000);
-  $('snap').innerHTML = '<b>' + raw.n.toLocaleString('en-US') + ' flights</b> at the snapshot of ' +
+  $('snap').innerHTML = '<b>' + (raw.heard || raw.n).toLocaleString('en-US') + ' flights</b> at the snapshot of ' +
     t.toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'UTC' }) + ' UTC, ' + snapshotAge(raw.t);
 }
 renderSnap();

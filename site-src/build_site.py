@@ -379,7 +379,8 @@ def write_horizon():
         if o and de and cs[:3] in al and (r[2] or "").startswith(WIDEBODY) and .35 <= f <= .65 and 25 <= r[3] <= 58 and -40 <= r[4] <= 60:
             feat.append((-hav(ap[r[11]][2], ap[r[11]][3], ap[r[12]][2], ap[r[12]][3]), i))
     feat.sort()
-    out = {"t": d["t"], "n": len(meta), "pts": pts, "cls": "".join(cls), "meta": meta, "cities": cities, "at": at, "airlines": airlines, "feat": [i for _, i in feat[:12]]}
+    heard = sum(1 for r in d["p"] if not (len(r) > 17 and r[17]))  # the count every page shows: planes heard at the snapshot
+    out = {"t": d["t"], "n": len(meta), "heard": heard, "pts": pts, "cls": "".join(cls), "meta": meta, "cities": cities, "at": at, "airlines": airlines, "feat": [i for _, i in feat[:12]]}
     (DOCS / "assets" / "horizon.json").write_text(json.dumps(out, separators=(",", ":"), ensure_ascii=False))
 
 
@@ -505,6 +506,15 @@ setTimeout(arrived,8000);
 """
 
 
+def type_names():
+    """Plain names for the aircraft types the fuel model knows, e.g. B77W -> Boeing 777-300ER, for the Globe's flight card."""
+    sys.path.insert(0, str(SRC.parent))
+    import fuel_model as M
+    names = {k: v[1][0] for k, v in M.JETS.items() if v[1]}
+    names.update({k: v[0][0] for k, v in M.RATED.items() if v[0] and k not in names})
+    return names
+
+
 def build(data_json=None):
     write_glossary()  # first, so every page links the glossary's new version
     write_tour()
@@ -543,6 +553,7 @@ def build(data_json=None):
     for name, file in (("sky", "sky.js"), ("stars", "stars.bin"), ("milkyway", "milkyway.webp"), ("milkyway-small", "milkyway-small.webp"), ("moon", "moon.webp")):
         g = rep(g, f"__V_{name}__", version(DOCS / "assets" / file))
     g = rep(g, "replay.json?v=__RV__", f"replay.json?v={version(DOCS / 'globe' / 'replay.json')}")
+    g = rep(g, "const TYPES=__TYPES__;", "const TYPES=" + json.dumps(type_names(), separators=(",", ":"), sort_keys=True) + ";")
     write("globe", g)
 
     c = (SRC / "chip.html").read_text()
