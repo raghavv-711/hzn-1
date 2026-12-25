@@ -296,7 +296,7 @@ body.touring :is(.finder,.key,.bar){opacity:0!important;visibility:hidden;transi
 @media (max-width:480px){.ride-mid{flex-wrap:wrap;gap:12px}.ride-facts{width:100%;justify-content:space-between}}
 .ride-note{font-size:12.5px;color:var(--muted)}
 .ride-note b{color:var(--text);font-weight:500;font-family:var(--f-mono);font-variant-numeric:tabular-nums}
-@media (prefers-reduced-motion:no-preference){.ride{animation:ridein .9s ease .9s both}@keyframes ridein{from{opacity:0}}}
+@media (prefers-reduced-motion:no-preference){.ride{animation:ridein .4s ease .2s both}@keyframes ridein{from{opacity:0}}}
 body.riding #card,body.riding #board,body.riding .bar,body.riding .key,body.riding .finder{display:none}
 
 #tip{position:fixed;pointer-events:none;padding:6px 10px;border-radius:9px;font:12px var(--f-mono);white-space:nowrap;transform:translate(14px,-50%);z-index:5}
@@ -748,11 +748,13 @@ function tileGeo(z,x,y){const N=z<=4?32:z<=6?16:8,n=1<<z,pos=[],uv=[],idx=[],v=n
     vec(lat,lon,v);pos.push(v.x,v.y,v.z);uv.push(i/N,1-j/N);}
   for(let j=0;j<N;j++)for(let i=0;i<N;i++){const a=j*(N+1)+i,b=a+1,c=a+N+1,d=c+1;idx.push(a,c,b,b,c,d);}
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeBoundingSphere();return g;}
+const tileMat=(tex,cell)=>new THREE.ShaderMaterial({depthTest:false,extensions:{derivatives:true},uniforms:{horizon:tileHorizon,map:{value:tex},nmap:{value:null},hasN:{value:0},ride:U.uRide,cell:{value:cell},nOff:{value:new THREE.Vector2()},nScale:{value:1},dim:earthDim,sun:sunU,dusk:duskU,op:tileOp,fade:{value:0}},vertexShader:tileVS,fragmentShader:tileFS,transparent:true,depthWrite:false});
 function loadNextTiles(){
   while(tileLoading<12&&tileQueue.length){const t=tileQueue.shift();if(!tileWanted.has(t.key)||t.state!=='queued')continue;
     t.state='loading';tileLoading++;
     tileLoader.load(TILE_URL(t.z,t.x,t.y),tex=>{tileLoading--;tileOk[t.z]=1;tex.anisotropy=renderer.capabilities.getMaxAnisotropy();tex.minFilter=THREE.LinearMipmapLinearFilter;
-        const m=new THREE.ShaderMaterial({depthTest:false,extensions:{derivatives:true},uniforms:{horizon:tileHorizon,map:{value:tex},nmap:{value:null},hasN:{value:0},ride:U.uRide,cell:{value:new THREE.Vector3(t.x/2**t.z*2**17%4096,(t.y+1)/2**t.z*2**17%4096,2**(17-t.z))},nOff:{value:new THREE.Vector2()},nScale:{value:1},dim:earthDim,sun:sunU,dusk:duskU,op:tileOp,fade:{value:0}},vertexShader:tileVS,fragmentShader:tileFS,transparent:true,depthWrite:false});
+        renderer.initTexture(tex);  // onto the graphics card as each one arrives, not dozens in the frame that first shows them
+        const m=tileMat(tex,new THREE.Vector3(t.x/2**t.z*2**17%4096,(t.y+1)/2**t.z*2**17%4096,2**(17-t.z)));
         t.mesh=new THREE.Mesh(tileGeo(t.z,t.x,t.y),m);t.mesh.renderOrder=-2+t.z*.01;t.born=performance.now();t.state='ready';scene.add(t.mesh);nightFor(t);loadNextTiles();},
       undefined,()=>{tileLoading--;t.state='failed';tileFail[t.z]=(tileFail[t.z]||0)+1;if(tileFail[t.z]>=3&&!tileOk[t.z])tileZCap=Math.min(tileZCap,t.z-1);loadNextTiles();});}}
 if(/[?&]debug\b/.test(location.search))window.__tiles={tiles,get wanted(){return tileWanted},get op(){return tileOp.value},get loading(){return tileLoading},camera};
@@ -786,17 +788,25 @@ function pickTiles(){
     leaves.push(t);}
   // nearest first so the middle of the view sharpens first
   return leaves.filter(useful).sort((p,q)=>ang(p.c,sub)-ang(q.c,sub));}
+// the nine tiles around a point at each of these zooms
+function tilesUnder(v,zs){const [la,lo]=toLatLon(v),out=[];
+  for(const z of zs){const n=1<<z,X=Math.floor((lo+180)/360*n),Y=Math.floor((1-Math.asinh(Math.tan(clamp(la,-84,84)*D2R))/Math.PI)/2*n);
+    for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++)if(Y+j>=0&&Y+j<n)out.push({z,x:(X+i+n)%n,y:Y+j});}
+  return out;}
 function updateTiles(now){
   const d=camera.position.length();tileOp.value=clamp((2.4-d)/.25,0,1);tileHorizon.value=1/d-.002;
   const show=tileOp.value>0;
   // fade new tiles in, and hide the ones that are no longer needed once everything in view has arrived
   tilePending=0;for(const k of tileWanted){const t=tiles.get(k);if(t&&(t.state==='queued'||t.state==='loading'))tilePending++;}
   for(const t of tiles.values())if(t.mesh){const u=t.mesh.material.uniforms,e=nightTex.get(t.nKey);u.fade.value=Math.min(1,(now-t.born)/350);u.hasN.value=e&&e.tex?Math.min(1,(now-e.at)/350):0;t.mesh.visible=show&&(tileWanted.has(t.key)||(tilePending>0&&t.keep));}
-  if(!show){tileWanted=new Set();return;}
+  // gliding in to a plane, the ground around it is fetched from the start, before what is only passed on the way; the
+  // middling tiles under it (path) also cover the way back up
+  const pre=ride.p?!ride.settled&&ride.pre:leave.p&&ride.path;
+  if(!show&&!pre){tileWanted=new Set();return;}
   if(now-tileLastAt<(ride.p&&ride.settled?800:200)||camera.position.distanceToSquared(tileLastPos)<1e-12&&tileWanted.size)return;
   tileLastAt=now;tileLastPos.copy(camera.position);
-  const list=pickTiles();
-  if(ride.p&&!ride.settled&&ride.pre){const have=new Set(list.map(t=>t.z+'/'+t.x+'/'+t.y));for(const t of ride.pre)if(!have.has(t.z+'/'+t.x+'/'+t.y))list.push(t);}
+  let list=show?pickTiles():[];
+  if(pre){const have=new Set(pre.map(t=>t.z+'/'+t.x+'/'+t.y));list=pre.concat(list.filter(t=>!have.has(t.z+'/'+t.x+'/'+t.y)));}
   for(const t of tiles.values())t.keep=t.mesh&&t.mesh.visible;
   tileWanted=new Set(list.map(t=>t.z+'/'+t.x+'/'+t.y));
   tileQueue=[];
@@ -1055,6 +1065,7 @@ const aUnit=new Float32Array(N*3);
 // measured again at once when a filter or a pick changes which planes are on show, and otherwise every five seconds as
 // they move, with the glow a second after the gaps so no one frame does both
 function updateBusy(t){
+  if(ride.p||leave.p)return;  // every plane shows while following one; measured again once the camera is back on the map
   let n=0,diff=0;for(let i=0;i<N;i++){const on=aSize[i]>0?1:0;n+=on;if(on!==busy.shown[i])diff++;}
   busy.on=n>400&&!routes.on&&!area.air;  // a handful of planes, or ones the view is about, are never thinned out
   if(!busy.on)return;
@@ -2295,7 +2306,7 @@ const rideModel=(()=>{const g=new THREE.Group();g.visible=false;scene.add(g);
     D.setAttribute('position',new THREE.Float32BufferAttribute(dp,3));D.setAttribute('uv',new THREE.Float32BufferAttribute(dt,2));
     return made[kind]={s,L,V,D};}
   const inv=new THREE.Quaternion();
-  return {g,
+  return {g,parts:[skin,lamps,vapour,disc],ready(){const m=build('twin');skin.geometry=m.s;lamps.geometry=m.L;vapour.geometry=m.V;disc.geometry=build('prop').D;},
     dress(p){const k=planeKind(p),m=build(k);skin.geometry=m.s;lamps.geometry=m.L;vapour.geometry=m.V;disc.geometry=m.D;disc.visible=k==='prop';this.vap=k!=='prop'&&p.alt>26000;
       const code=/^[A-Z]{3}\d/.test(p.cs)?p.cs.slice(0,3):'';u.tail.value.setHex(TAILS[code]||[0x274b7a,0x7a2530,0x2c6a5a,0x3a4552,0x8a5a22][parseInt(p.hex.slice(-2),16)%5]);},
     // place it, then hand the shaders the sun and the camera as the plane sees them
@@ -2326,7 +2337,21 @@ let rideMix=0;  // 0 on the map, 1 riding along: brings in the air, the detailed
 const leave={p:null};  // the plane just left, while the camera pulls back up from it
 function rideSky(){const u=rideAir.material.uniforms;u.op.value=rideMix;rideAir.visible=rideMix>.01;U.uRide.value=haloRide.value=rideMix;
   if(!rideAir.visible)return;const d=camera.position.length();rideAir.position.copy(camera.position);u.up.value.copy(camera.position).normalize();u.dip.value=Math.acos(Math.min(1,1/d));}
+// A graphics card prepares a shader the first time it draws with it, which holds the picture up (about 80 ms for each of the
+// two biggest ones here on a fast laptop, longer on slower machines).
+// So each thing only the follow view draws is drawn once ahead of time, out of sight inside the Earth and one at a time,
+// while the camera stands still. Whatever is left when a ride starts is done then, before the camera moves.
+const warm={left:null,pos:new THREE.Vector3(),at:0};
+function warmRide(all){
+  if(!warm.left){rideModel.ready();const g=new THREE.PlaneGeometry(1,1);warm.left=[...rideModel.parts,rideAir,new THREE.Mesh(g,tileMat(null,new THREE.Vector3()))];if(!all)return;}
+  const auto=renderer.autoClear;renderer.autoClear=false;
+  do{const o=warm.left.pop();if(!o)break;const s=new THREE.Scene(),m=o.clone();m.position.set(0,0,0);m.scale.setScalar(1e-6);m.visible=true;m.frustumCulled=false;s.add(m);renderer.render(s,camera);}while(all);
+  renderer.autoClear=auto;}
+function warmTick(t){if(warm.left&&!warm.left.length||STILL_MODE||!earthShown)return;
+  if(ride.p||leave.p||fly||tour.on||camera.position.distanceToSquared(warm.pos)>1e-12){warm.pos.copy(camera.position);warm.at=t+700;return;}
+  if(t>=warm.at){warm.at=t+200;warmRide();}}
 const rideUsed=p=>p.B?fuelState(p).used:p.burnEff*(simNow()-ride.start)/3.6e6;
+const ease2=x=>{x=clamp(x,0,1);return x*x*(3-2*x);};
 const ease3=x=>{x=clamp(x,0,1);return x*x*x*(x*(6*x-15)+10);};
 const wrapPi=a=>a-2*Math.PI*Math.round(a/(2*Math.PI));
 // where the plane is and which way it points; then the camera D away from it, `pitch` above it and turned by `yaw`.
@@ -2344,16 +2369,16 @@ const northYaw=p=>{const f=frameAt(rideUp);return Math.atan2(p.T.dot(f.east),p.T
 const showModel=(t,D)=>{rideModel.g.scale.setScalar(.00074*Math.pow(D/RIDE_DIST,D>RIDE_DIST?.6:.7));rideModel.light(t,camera.position);};
 function rideLines(){applyTrails();buildRoute();}
 function startRide(p,instant){if(!p||p.landed||p===ride.p)return;if(RP.on)closeReplay();closeRoutes();if(!$('info').hidden)setAbout(false);
-  uncover();fly=null;leave.p=null;const hop=!!ride.p,now=simNow();rideModel.dress(p);placeRide(p);
+  uncover();fly=null;leave.p=null;warmRide(true);const hop=!!ride.p,now=simNow();rideModel.dress(p);placeRide(p);
   const from=camera.position.clone(),w=ang(from.clone().normalize(),p.pos),D0=Math.max(from.length()-rideAt.length(),RIDE_DIST),yaw0=northYaw(p);
-  Object.assign(ride,{p,start:now,flown0:p.B?p.Dk-p.rem:0,t0:performance.now(),dur:instant||reduce?1:hop?2600:5400+2600*w/Math.PI,from,fromQ:camera.quaternion.clone(),hop,settled:false,hudAt:0,D0,yaw0,mix0:rideMix,last:performance.now()});
+  Object.assign(ride,{p,start:now,flown0:p.B?p.Dk-p.rem:0,k:0,dur:instant||reduce?1:hop?1500:2400+800*w/Math.PI,from,fromQ:camera.quaternion.clone(),hop,settled:false,hudAt:0,D0,yaw0,wait:.3*w/Math.PI,mix0:rideMix,last:performance.now()});
   ride.used0=rideUsed(p);if(!hop)Object.assign(ride,{yaw:0,pitch:RIDE_PITCH,dist:RIDE_DIST,yawC:0,pitchC:RIDE_PITCH,distC:RIDE_DIST,backD:clamp(D0,.3,1.6)});
   if(!hop){ // what is left between the curve's first view and the real one: a turn round the Earth, and a small remainder
     ride.arc=new THREE.Quaternion().setFromUnitVectors(rideUp,from.clone().normalize());rideView(D0,Math.PI/2,yaw0);
     ride.offP=from.clone().sub(rideEye.applyQuaternion(ride.arc));ride.offQ=ride.fromQ.clone().multiply(rideQ.premultiply(ride.arc).invert());}
   // fetch the close-up imagery around the plane now, so it is there when the camera arrives
   {const q=camera.quaternion.clone(),n=camera.near;rideView(ride.distC,ride.pitchC,ride.yawC);camera.position.copy(rideEye);camera.quaternion.copy(rideQ);camera.near=.0005;camera.updateProjectionMatrix();
-    ride.pre=pickTiles();camera.position.copy(from);camera.quaternion.copy(q);camera.near=n;camera.updateProjectionMatrix();camera.updateMatrixWorld();}
+    ride.path=tilesUnder(p.pos,[8,6,10]);ride.pre=pickTiles();{const have=new Set(ride.path.map(t=>t.z+'/'+t.x+'/'+t.y));ride.pre=ride.path.slice(0,18).concat(ride.pre.filter(t=>!have.has(t.z+'/'+t.x+'/'+t.y)),ride.path.slice(18));}camera.position.copy(from);camera.quaternion.copy(q);camera.near=n;camera.updateProjectionMatrix();camera.updateMatrixWorld();}
   tip._p=null;controls.enabled=false;rideModel.g.visible=true;document.body.classList.add('riding');
   select(p);applyTrails();setHash('follow/'+encodeURIComponent(p.cs||p.hex));
   const al=/^[A-Z]{3}\d/.test(p.cs)?DATA.airlines[p.cs.slice(0,3)]:null;
@@ -2367,17 +2392,17 @@ function endRide(settle){if(!ride.p)return;const p=ride.p;ride.p=null;tip._p=nul
   document.body.classList.remove('riding');$('ride').hidden=true;
   if(!settle||reduce){if(settle){placeRide(p);camera.position.copy(rideUp).multiplyScalar(1.3);camera.lookAt(0,0,0);}leave.p=p;return endLeave();}
   placeRide(p);const turn=ride.settled?ride.yawC:0;
-  Object.assign(leave,{p,t0:performance.now(),k:0,dur:4000,rate:1,yaw:turn,turn:wrapPi(northYaw(p)-turn),pitch:ride.settled?ride.pitchC:null,D:ride.distC,D1:ride.backD||.3,mix:rideMix,last:performance.now()});
+  Object.assign(leave,{p,k:0,dur:2000,rate:1,yaw:turn,turn:wrapPi(northYaw(p)-turn),pitch:ride.settled?ride.pitchC:null,D:ride.distC,D1:ride.backD||.3,mix:rideMix,last:performance.now()});
   if(!ride.settled){leave.D=Math.max(camera.position.distanceTo(rideAt),RIDE_DIST);leave.pitch=Math.asin(clamp(camera.position.clone().sub(rideAt).normalize().dot(rideUp),.06,1));}
   rideView(leave.D,leave.pitch,leave.yaw);leave.offP=camera.position.clone().sub(rideEye);leave.offQ=camera.quaternion.clone().multiply(rideQ.invert());}
 function endLeave(){if(!leave.p)return;leave.p=null;rideModel.g.visible=false;controls.enabled=true;rideLines();recolor();}
 function leaveFrame(t){const L=leave,p=L.p;L.k=Math.min(1,L.k+Math.min(t-L.last,100)/L.dur*L.rate);L.last=t;placeRide(p);
-  const e=ease3(L.k),left=1-ease3(L.k/.7),D=Math.exp(lerp(Math.log(L.D),Math.log(L.D1),e));
+  const e=ease2(L.k),left=1-ease3(L.k/.7),D=Math.exp(lerp(Math.log(L.D),Math.log(L.D1),e));
   rideView(D,lerp(L.pitch,Math.PI/2,ease3(L.k/.8)),L.yaw+L.turn*ease3((L.k-.1)/.8));
   camera.position.copy(rideEye).addScaledVector(L.offP,left);camera.quaternion.copy(rideTurnQ.copy(rideID).slerp(L.offQ,left)).multiply(rideQ);
   rideMix=L.mix*(1-ease3(L.k/.75));showModel(t,D);if(L.k>=1)endLeave();}
 // a touch while the camera is pulling back: get there quicker instead of fighting it
-canvas.addEventListener('pointerdown',()=>{leave.rate=3.5;});
+canvas.addEventListener('pointerdown',()=>{leave.rate=2.5;});
 function stopRide(){const p=ride.p;if(!p)return;const had=$('ride').contains(document.activeElement);endRide(true);select(p);
   if(had&&$('rideBtn'))$('rideBtn').focus({preventScroll:true});}
 $('rideStop').addEventListener('click',stopRide);
@@ -2393,17 +2418,18 @@ addEventListener('pointermove',e=>{const o=ridePtrs.get(e.pointerId);if(!o||!rid
 canvas.addEventListener('wheel',e=>{if(!ride.p||e.ctrlKey)return;e.preventDefault();rideZoom(Math.exp(clamp(e.deltaY,-120,120)*.0025));},{passive:false});
 function rideFrame(t){const p=ride.p;placeRide(p);
   if(p.landed){const to=AP[p.d]?AP[p.d][1]:'';stopRide();toast((p.cs||'It')+' has arrived'+(to?' in '+to:'')+'.');return;}
-  const f=reduce?1:1-Math.exp(-Math.min(t-ride.last,100)/95);ride.last=t;
+  const dt=clamp(t-ride.last,0,100),f=reduce?1:1-Math.exp(-dt/95);ride.last=t;ride.k=Math.min(1,ride.k+dt/ride.dur);  // a slow frame holds the camera back rather than making it jump
   ride.yawC+=(ride.yaw-ride.yawC)*f;ride.pitchC+=(ride.pitch-ride.pitchC)*f;ride.distC+=(ride.dist-ride.distC)*f;
   // riding along, the camera floats a little, as if flown by hand
-  const k=clamp((t-ride.t0)/ride.dur,0,1),e=ease3(k),sway=reduce?0:ride.hop?1:ease3((k-.6)/.4),dy=sway*.022*Math.sin(t/5300),dp=sway*.010*Math.sin(t/4100+1);
+  const k=ride.k,e=ease2(k),sway=reduce?0:ride.hop?1:ease3((k-.6)/.4),dy=sway*.022*Math.sin(t/5300),dp=sway*.010*Math.sin(t/4100+1);
   if(k>=1||ride.hop){rideView(ride.distC,ride.pitchC+dp,ride.yawC+dy);
     if(k>=1){camera.position.copy(rideEye);camera.quaternion.copy(rideQ);ride.settled=true;rideMix=1;}
     else{const gap=ride.from.distanceTo(rideEye);camera.position.lerpVectors(ride.from,rideEye,e);const l=camera.position.length();
       camera.position.multiplyScalar((lerp(ride.from.length(),rideEye.length(),e)+Math.sin(Math.PI*e)*gap*.12)/l);camera.quaternion.copy(ride.fromQ).slerp(rideQ,e);rideMix=lerp(ride.mix0,1,e);}
     showModel(t,ride.hop&&!ride.settled?Math.max(ride.distC,camera.position.distanceTo(rideAt)):ride.distC);}
   else{ // one curve from the map to behind the plane: closing in all the way, turning to its heading, tilting up as it nears
-    const D=Math.exp(lerp(Math.log(ride.D0),Math.log(ride.distC),e)),left=1-ease3(k/.8);
+    // the turn round the Earth is done first, and closing in waits a little for a plane far round it, so the plane comes into view early
+    const D=Math.exp(lerp(Math.log(ride.D0),Math.log(ride.distC),ease2((k-ride.wait)/(1-ride.wait)))),left=1-ease3(k/.6);
     rideView(D,lerp(Math.PI/2,ride.pitchC+dp,ease3((k-.18)/.82)),lerp(ride.yaw0,ride.yawC+dy,ease3((k-.08)/.84)));
     rideTurnQ.copy(rideID).slerp(ride.arc,left);camera.position.copy(rideEye).applyQuaternion(rideTurnQ).addScaledVector(ride.offP,left);
     rideQ.premultiply(rideTurnQ);camera.quaternion.copy(rideTurnQ.copy(rideID).slerp(ride.offQ,left)).multiply(rideQ);
@@ -2559,7 +2585,7 @@ function frame(t){
   else if(slow===2){slow=1;if(!RP.on)recolor();}
   else if(slow===1){slow=0;summary();if(sheet.held){}else if(state.sel){renderCard();if(state.sel.B)buildRoute();}else if(board.list||area.on&&(area.kind==='Airport'||area.kind==='Near you'))renderBoard();}
   placeLabels();  // after the once-a-second rebuild, so a new route label never shows a frame in the corner
-  renderer.render(scene,camera);
+  renderer.render(scene,camera);warmTick(t);
   requestAnimationFrame(frame);
 }
 
