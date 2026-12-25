@@ -362,7 +362,7 @@ def write_horizon():
     for r in d["p"]:
         if r[3] is None or r[4] is None:
             continue
-        f = fuel_frac(r, ap)
+        f = trip_frac(r, ap)
         o, de = (ap[r[11]][0] if r[11] in ap else ""), (ap[r[12]][0] if r[12] in ap else "")
         cs = (r[1] or "").strip()
         i = len(meta)
@@ -399,6 +399,16 @@ def fuel_frac(r, ap):
     return round(max(0, f[0] - taxi - min(x, f[1])) / f[0], 2)
 
 
+def trip_frac(r, ap):
+    """Share of this trip's fuel still to burn (the safety reserve aside), 1 at takeoff and 0 on landing, or -1 when there's
+    no route or model. It's what a plane's colour shows on both globes."""
+    frac = fuel_frac(r, ap)
+    if frac < 0:
+        return -1
+    f = r[16]
+    return round(min(1, max(0, (frac * f[0] - f[2]) / max(f[0] - f[2], 1))), 2)
+
+
 def globe_points(d):
     """Dots for the landing page globe: land from the mask, flights with their fuel-left fraction (-1 = no route)."""
     from PIL import Image
@@ -410,7 +420,7 @@ def globe_points(d):
             land += [round(lat, 2), round(lon, 2)]
     ap, flights = d["ap"], []
     for r in d["p"]:
-        flights += [round(r[3], 2), round(r[4], 2), fuel_frac(r, ap)]
+        flights += [round(r[3], 2), round(r[4], 2), trip_frac(r, ap)]
     out = {"land": land, "flights": flights, "t": d["t"], "n": len(d["p"]), "modelled": sum(1 for r in d["p"] if len(r) > 16 and r[16])}
     (DOCS / "assets" / "globe-points.json").write_text(json.dumps(out, separators=(",", ":")))
 
