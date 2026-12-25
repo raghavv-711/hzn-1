@@ -4,11 +4,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="../assets/touch-icon.png">
-<link rel="stylesheet" href="../assets/site.css?v=9ac661a1f6">
-<link rel="stylesheet" href="../assets/pages.css?v=0182dc042d">
+<link rel="stylesheet" href="../assets/site.css?v=5f753d70fa">
+<link rel="stylesheet" href="../assets/pages.css?v=eff15f1a8d">
 <script src="../assets/analytics.js?v=d8e57b82e5" defer></script>
 <script src="../assets/sitenav.js?v=43473671c5" defer></script>
-<script src="../assets/motion.js?v=fb35395351" defer></script>
+<script src="../assets/motion.js?v=8fbdf7b2ea" defer></script>
 <style>@view-transition{navigation:auto}::view-transition-old(root),::view-transition-new(root){animation-duration:.32s}</style>
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -102,6 +102,7 @@
 .cols ul{list-style:none;margin:0;padding:0;display:grid;gap:8px;color:var(--muted)}
 .cols li a,.cols p a{color:var(--text);text-decoration-color:var(--line-strong)}
 .cols li a:hover,.cols p a:hover{text-decoration-color:currentColor}
+#credits{scroll-margin-top:56px}
 </style>
 
 <!-- site header: written by site-src/build_site.py from SECTIONS -->
@@ -211,23 +212,30 @@
       <div class="words" data-no-gloss><section aria-label="Planes and their signals"><h3>Planes and their signals</h3><dl><div id="w-ads-b"><dt>ADS-B <small>Automatic Dependent Surveillance–Broadcast</small></dt><dd>The radio message an airliner sends out by itself, several times a second: who it is, where it is, how high and how fast. Anyone with a small receiver can hear it.</dd></div><div id="w-callsign"><dt>Callsign</dt><dd>The name a flight uses on the radio, like KLM1023: the airline's code and a flight number. It's usually close to the flight number on your ticket.</dd></div><div id="w-address"><dt>Aircraft address <small>ICAO 24-bit address</small></dt><dd>A plane's own ID, six characters like 4840D6. It belongs to the aircraft rather than the flight, so it stays the same from trip to trip.</dd></div><div id="w-receiver"><dt>Ground receiver</dt><dd>A small antenna and radio, often on a volunteer's roof, that listens for planes' messages and shares them online. Few sit near oceans, so planes far out at sea can go missing.</dd></div><div id="w-opensky"><dt>OpenSky Network</dt><dd>A non-profit research network that gathers plane messages from thousands of ground receivers. Fuel Horizon's flight positions come from it and from adsb.lol.</dd></div><div id="w-snapshot"><dt>Snapshot</dt><dd>A record of every flight the receivers could hear at one moment. The site shows the latest one and always says how old it is.</dd></div><div id="w-mode-s"><dt>Mode S</dt><dd>The radio system airliners use to answer radar and to broadcast. ADS-B messages are one kind of Mode S message, sent on 1090 MHz.</dd></div><div id="w-nmi"><dt>Nautical mile</dt><dd>The distance unit of flying and sailing: 1.852 km, a little longer than an ordinary mile.</dd></div></dl></section><section aria-label="The fuel estimate"><h3>The fuel estimate</h3><dl><div id="w-fuel-model"><dt>Fuel model</dt><dd>Equations that predict how much fuel a plane uses from its type, its weight and how far it flies. Planes don't broadcast their fuel, so this is an estimate.</dd></div><div id="w-fuel-burn"><dt>Fuel burn</dt><dd>How much fuel a plane uses, per hour (its burn rate) or per kilometre. A single-aisle jet burns about 2.5 tonnes an hour; a big long-haul jet, 6 to 8.</dd></div><div id="w-reserve"><dt>Fuel reserve</dt><dd>Fuel a plane plans to still have when it lands: a little extra for surprises, enough to reach another airport, and 30 more minutes of flying. Red on the globe means a flight is close to it.</dd></div><div id="w-aircraft-type"><dt>Aircraft type</dt><dd>The model of plane, like an Airbus A320 or a Boeing 787-9, often shortened to a code such as A320 or B789. Fuel use depends on it more than anything else.</dd></div><div id="w-openap"><dt>OpenAP</dt><dd>An open-source model of how airliners perform, from researchers at TU Delft. Fuel Horizon starts from its fuel figures and corrects them for each aircraft type.</dd></div><div id="w-held-out"><dt>Held-out figures</dt><dd>Published numbers kept aside while the model was tuned, then used to test it. That makes the test fair: the model never saw the answers.</dd></div><div id="w-co2"><dt>CO₂ from fuel</dt><dd>Burning 1 kg of jet fuel makes about 3.16 kg of carbon dioxide, the main gas warming the planet. Counting how the fuel was made, it's about 3.84 kg.</dd></div><div id="w-lifecycle"><dt>Lifecycle CO₂</dt><dd>All the CO₂ from a fuel, from making it to burning it, not only what leaves the engine.</dd></div><div id="w-saf"><dt>SAF <small>Sustainable aviation fuel</small></dt><dd>Jet fuel made from waste oils, crops or captured carbon instead of crude oil. It burns the same way, but adds less new CO₂ to the air over its whole life.</dd></div></dl></section><section aria-label="The chip"><h3>The chip</h3><dl><div id="w-check-code"><dt>Check code <small>CRC-24</small></dt><dd>24 extra bits at the end of every message, worked out from the rest of it. The receiver redoes the sum; if it doesn't match, the message was damaged on the way and is thrown away.</dd></div><div id="w-bit"><dt>Bit</dt><dd>A single 0 or 1. Each plane message is 112 bits long.</dd></div><div id="w-chip-layout"><dt>Chip layout</dt><dd>The exact drawing of a chip, every wire and transistor, layer by layer, that a factory prints onto silicon. It's the last step before manufacturing.</dd></div><div id="w-tiny-tapeout"><dt>Tiny Tapeout</dt><dd>A program that puts many small designs from students and hobbyists onto one shared chip, so real silicon is affordable. Its automatic checks confirm a design could be made.</dd></div><div id="w-sky130"><dt>SKY130 <small>SkyWater's 130 nm process</small></dt><dd>An open chip-making process from the factory SkyWater, with features 130 nanometres wide. Far older than phone chips, but cheap and open to anyone.</dd></div><div id="w-logic-cell"><dt>Logic cell</dt><dd>The smallest ready-made building block of a chip layout, such as a gate that compares two bits or a flip-flop that stores one.</dd></div><div id="w-flip-flop"><dt>Flip-flop</dt><dd>A logic cell that remembers one bit until the chip's clock ticks again.</dd></div><div id="w-asic"><dt>ASIC <small>Application-specific integrated circuit</small></dt><dd>A chip made for one job only, rather than a general-purpose processor. HZN-1 would be one.</dd></div><div id="w-decoder"><dt>Decoder</dt><dd>The part that turns a raw radio signal into readable messages: which plane, and where it is.</dd></div><div id="w-floorplan"><dt>Floorplan</dt><dd>Where each part of a chip sits on the silicon, like the floor plan of a building.</dd></div></dl></section></div>
     </section>
 
-    <section aria-labelledby="h-credit" data-no-gloss>
+    <section aria-labelledby="h-credit" id="credits" data-no-gloss>
       <div class="sec-head"><h2 id="h-credit">Names, sources <em>and credit.</em></h2></div>
       <div class="cols">
-        <div><h3>The names</h3>
-          <p>Fuel Horizon is the site. HZN-1 is the chip concept; hzn1.com is named after it.</p></div>
         <div><h3>Data and tools</h3>
           <ul>
-            <li>Flight positions: <a href="https://opensky-network.org/" target="_blank" rel="noopener">OpenSky Network</a> and <a href="https://www.adsb.lol/" target="_blank" rel="noopener">adsb.lol</a></li>
-            <li>Aircraft details: the ADS-B Exchange database</li>
+            <li>Flight positions: <a href="https://opensky-network.org/" target="_blank" rel="noopener">OpenSky Network</a> and <a href="https://www.adsb.lol/" target="_blank" rel="noopener">adsb.lol</a> (<a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener">Open Database License</a>)</li>
+            <li>Routes: VRS standing data</li>
+            <li>Aircraft and airlines: the ADS-B Exchange database, OpenFlights</li>
             <li>Aircraft performance: <a href="https://github.com/TUDelft-CNS-ATM/openap" target="_blank" rel="noopener">OpenAP</a>, TU Delft</li>
             <li>Published fuel figures: <a href="https://en.wikipedia.org/wiki/Fuel_economy_in_aircraft" target="_blank" rel="noopener">Wikipedia, “Fuel economy in aircraft”</a></li>
-            <li>Imagery and coastlines: NASA Visible Earth and Black Marble, EOxCloudless, Natural Earth</li>
             <li>Chip layout: SkyWater SKY130, LibreLane and Tiny Tapeout</li>
+          </ul></div>
+        <div><h3>Pictures</h3>
+          <ul>
+            <li>Earth pictures: NASA Visible Earth and Black Marble</li>
+            <li>Close-up imagery: <a href="https://cloudless.eox.at" target="_blank" rel="noopener">EOxCloudless</a> by <a href="https://eox.at" target="_blank" rel="noopener">EOX IT Services GmbH</a> (contains modified Copernicus Sentinel data 2025), <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank" rel="noopener">CC BY-NC-SA 4.0</a></li>
+            <li>Clouds: NOAA, from the GOES, Meteosat and Himawari satellites</li>
+            <li>Sky: NASA Scientific Visualization Studio (Deep Star Maps 2020, CGI Moon Kit) and the Yale Bright Star Catalogue</li>
+            <li>Coastlines and borders: Natural Earth</li>
             <li>Blurred photos behind page openings, all NASA: <a href="https://images.nasa.gov/details/ED11-0211-06" target="_blank" rel="noopener">SOFIA at sunset</a> (Carla Thomas), <a href="https://images.nasa.gov/details/PIA26150" target="_blank" rel="noopener">a Goldstone antenna</a> (JPL-Caltech), <a href="https://images.nasa.gov/details/GRC-2015-C-00595" target="_blank" rel="noopener">a silicon carbide chip</a> (Glenn), <a href="https://images.nasa.gov/details/ARC-1989-AC89-0114-592" target="_blank" rel="noopener">a DC-8 wing over polar clouds</a> (Eric James)</li>
           </ul></div>
-        <div><h3>Made by</h3>
-          <p>Raghav Vijayapal. Site and fuel model: <a href="https://github.com/raghavv-711/hzn-1" target="_blank" rel="noopener">raghavv-711/hzn-1</a>. Chip block: <a href="https://github.com/raghavv-711/hzn-1-silicon" target="_blank" rel="noopener">raghavv-711/hzn-1-silicon</a>.</p></div>
+        <div><h3>Names and maker</h3>
+          <p>Fuel Horizon is the site. HZN-1 is the chip concept; hzn1.com is named after it.</p>
+          <p>Made by Raghav Vijayapal. Site and fuel model: <a href="https://github.com/raghavv-711/hzn-1" target="_blank" rel="noopener">raghavv-711/hzn-1</a>. Chip block: <a href="https://github.com/raghavv-711/hzn-1-silicon" target="_blank" rel="noopener">raghavv-711/hzn-1-silicon</a>.</p></div>
       </div>
     </section>
   </div></div>
@@ -236,13 +244,10 @@
     <h2 id="h-end" class="display" data-lines>Find a flight <em>you know.</em></h2>
     <p class="sub">Search a flight number, airline or airport to see its fuel estimate.</p>
     <div class="acts"><a class="btn" href="../globe/">Open the globe <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a><a class="more" href="../drivers/">Another idea: the same estimate for drivers</a></div>
-    <footer class="foot">
-      <div><a class="mark" href="../">Fuel Horizon</a><p>A globe of every airliner with the fuel it has left, and HZN-1, a concept chip with one block built for real.</p></div>
-      <div><h3>Globe</h3><ul><li><a href="../globe/">Every flight</a></li></ul></div>
-      <div><h3>How it works</h3><ul><li><a href="../model/">Accuracy</a></li><li><a href="../stats/">Dashboard</a></li><li><a href="../drivers/">For drivers</a></li></ul></div>
-      <div><h3>Chip</h3><ul><li><a href="../chip/">Concept</a></li><li><a href="../silicon/">Built in silicon</a></li></ul></div>
-      <div><h3>About</h3><ul><li><a href="../about/">The project</a></li><li><a href="https://github.com/raghavv-711/hzn-1">Source on GitHub</a></li></ul></div>
-      <div class="small"><span>Made by Raghav Vijayapal</span><span>Flight data: OpenSky Network, adsb.lol. Aircraft performance: OpenAP. Coastlines: Natural Earth.</span></div>
+    <footer class="sf">
+      <div class="sf-top"><a class="sf-home" href="../"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.8 3 2.8 15 0 18M12 3c-2.8 3-2.8 15 0 18"/></svg><span>Fuel Horizon</span></a>
+        <nav aria-label="All pages"><ul><li><a href="../globe/">Globe</a></li><li><a href="../model/">Accuracy</a></li><li><a href="../stats/">Dashboard</a></li><li><a href="../drivers/">For drivers</a></li><li><a href="../chip/">Chip</a></li><li><a href="../silicon/">Silicon</a></li><li><a href="../about/" aria-current="page">About</a></li></ul></nav></div>
+      <div class="sf-end"><p>Made by Raghav Vijayapal</p><p><a href="../about/#credits">Credits</a><a href="https://github.com/raghavv-711/hzn-1">GitHub</a></p></div>
     </footer>
   </div></section>
 </main>

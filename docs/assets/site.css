@@ -136,6 +136,27 @@ input,textarea{caret-color:currentColor}
 .subnav a[aria-current="page"]{color:var(--ink);border-bottom-color:var(--ink)}
 .subnav a:focus-visible{outline:2px solid var(--ink);outline-offset:2px;border-radius:2px}
 
+/* ---------- the site footer: one row of pages, then one quiet line (written by site-src/build_site.py) ---------- */
+.sf{margin-top:clamp(88px,10vw,152px);padding:26px 0 calc(30px + env(safe-area-inset-bottom,0px));text-align:left;
+  border-top:1px solid color-mix(in srgb,var(--ink) 16%,transparent);font:400 15px/1.5 var(--f-sans);color:var(--ink-3)}
+.sf a{color:inherit;text-decoration:none;transition:color .15s}
+.sf a:hover{color:var(--ink)}
+.sf a:focus-visible{outline:2px solid var(--ink);outline-offset:2px;border-radius:2px}
+.sf p{margin:0;max-width:none}
+.sf-top,.sf-end{display:flex;align-items:center;justify-content:space-between;gap:8px 32px;flex-wrap:wrap}
+.sf .sf-home{display:inline-flex;align-items:center;gap:9px;min-height:44px;font:600 20px/1 var(--f-sans);letter-spacing:.01em;color:var(--ink)}
+.sf-home svg{width:20px;height:20px;flex:none;transition:transform .35s var(--ease-out)}
+.sf-home:hover svg{transform:rotate(-20deg)}
+.sf ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:0 28px}
+.sf li a{display:flex;align-items:center;min-height:44px;font:500 17px/1 var(--f-sans);color:var(--ink)}
+.sf li a:hover,.sf li a[aria-current],.sf-end a:hover,.sf-img a:hover{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:6px}
+.sf-end{margin-top:22px}
+.sf-end p:last-child{display:flex;gap:24px}
+.sf-end a{display:flex;align-items:center;min-height:32px;color:var(--ink-2)}
+.sf-img{font-size:13px}
+@media (max-width:860px){.sf-top{display:block}.sf ul{margin-top:6px}}
+@media (max-width:640px){.sf ul{display:grid;grid:repeat(4,auto)/auto-flow 1fr;gap:0 24px}}
+
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 
 /* ---------- hand-drawn sketches (drawn by tools/make_sketches.mjs, inlined by build_site.py as <svg class="sk">) ----------
