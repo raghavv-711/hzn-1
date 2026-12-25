@@ -1,15 +1,12 @@
 // Draws the link-preview (Open Graph) pictures in docs/assets, 1200 x 630: a headline in the site's type beside a real
 // picture of that page, taken from the page itself (the 3D globes, the chip, the accuracy chart) or its drawings.
-// The home picture (og.jpg) has no headline: it is the Globe page itself over North America, tidied to one flight's
-// card. The flight is picked from the snapshot (see pickFlight); OG_FLIGHT=AAL341 picks one by hand.
 // Also draws assets/touch-icon.png, the icon phones use for a bookmark on the home screen, from favicon.svg.
 //
 //   npm i playwright three@0.128.0              (in any folder, once)
 //   node /path/to/tools/make_og.mjs [name ...]  (run from that folder; names such as og-chip redraw just those)
 //
 // It serves docs/ itself on a free local port and draws with software WebGL, so it needs no GPU. three.js comes from the
-// local package, the fonts and close-up map tiles from the web. The globes show the snapshot in docs/globe/data.js; the committed
-// one can be old, so put hzn1.com/globe/data.js and more.json there first (and don't commit them).
+// local package, the fonts and close-up map tiles from the web. The globes show the snapshot in docs/globe/data.js.
 // Then run site-src/build_site.py so every page's og:image link picks up the new files.
 import { createRequire } from 'module';
 import fs from 'fs';
@@ -25,7 +22,7 @@ const W = 1200, H = 630;
 
 // name, stamp (class, words), headline (the part after | is set in italic), layout, picture (see SHOTS and row below)
 const CARDS = [
-  ['og', null, null, 'screen', 'screen'],
+  ['og', null, 'Every airliner in the sky,|and the fuel it has left.', 'over', 'home'],
   ['og-globe', null, 'Find a flight,|see the fuel it has left.', 'side', 'globe'],
   ['og-stats', null, 'Jet fuel burning in the sky,|at the latest snapshot.', 'side', 'routes'],
   ['og-model', null, 'Fuel estimates|within about 5% of published figures.', 'side', 'scatter'],
@@ -68,36 +65,9 @@ async function globe(width, act, ms) {
   await page.evaluate(act); await page.waitForTimeout(ms);
   return page.screenshot();
 }
-// a flight for the home picture: mid-trip across the US (so it sits in view), a long route, plenty of fuel left
-function pickFlight() {
-  if (process.env.OG_FLIGHT) return process.env.OG_FLIGHT;
-  const box = { window: {} }; new Function('window', fs.readFileSync(path.join(DOCS, 'globe/data.js'), 'utf8'))(box.window);
-  const d = box.window.FH_DATA, R = 6371, r = Math.PI / 180;
-  const dist = (a, b, c, e) => 2 * R * Math.asin(Math.sqrt(Math.sin((c - a) * r / 2) ** 2 + Math.cos(a * r) * Math.cos(c * r) * Math.sin((e - b) * r / 2) ** 2));
-  let best = null;
-  for (const p of d.p) { const f = p[16], o = d.ap[p[11]], t = d.ap[p[12]];
-    if (!f || !f[0] || !o || !t || p[17] || p[3] < 32 || p[3] > 44 || p[4] < -104 || p[4] > -86) continue;
-    const Dk = dist(o[2], o[3], t[2], t[3]), flown = Math.max(0, Dk - dist(p[3], p[4], t[2], t[3]));
-    // the same fuel model as the Globe page's usedAt()
-    const taxi = Math.max(0, f[0] - f[1] - f[2]), x = flown < f[3] ? f[4] * flown / Math.max(f[3], 1e-6) : f[4] + (flown - f[3]) * f[5];
-    const frac = (f[0] - Math.min(f[0], taxi + Math.min(x, f[1]))) / f[0], mid = flown / Dk;
-    if (Dk < 3500 || frac < .45 || frac > .8 || mid < .3 || mid > .7) continue;
-    if (!best || Dk > best[1]) best = [p[1] || p[0], Dk];
-  }
-  if (!best) throw new Error('no flight over the US fits the home picture; set OG_FLIGHT');
-  console.log('home picture flight:', best[0]); return best[0];
-}
 // each returns a PNG or JPEG; where it goes on the card is in the card's CSS, by the picture's name
 const SHOTS = {
-  // the Globe page as it is, tidied: header brand, globe and one flight's card (enlarged so it reads in a small preview)
-  screen: async () => {
-    const hide = 'header nav,#snap,#labels,#key,#attrib,#closeCard,#newer,div:has(>#q){visibility:hidden!important}#rideBtn,#moreBtn{display:none!important}'
-      + '#card{left:64px!important;top:54%!important;bottom:auto!important;max-height:none!important;height:auto!important;'
-      + 'transform:translateY(-50%) scale(1.3);transform-origin:left center;box-shadow:0 30px 60px rgba(0,0,0,.5)}';
-    const page = await open('globe/#flight/' + encodeURIComponent(pickFlight()), W, H, 2, hide);
-    await page.waitForFunction(() => window.FH && window.FH_STATIC && document.getElementById('card') && !document.getElementById('card').hidden, null, { timeout: 90000, polling: 500 });
-    await page.evaluate(() => { let e = document.getElementById('mFuel'); while (e.parentElement !== document.body) e = e.parentElement;
-      e.style.visibility = 'hidden'; FH.fly(36, -117, 2.05); });
+  home: async () => { const page = await open('', W, H, 1.5, 'body>:not(main),.copy,.key,.flag,#tip,#hint,.card{visibility:hidden!important}');
     await page.waitForTimeout(16000); return page.screenshot(); },
   globe: () => globe(900, () => FH.fly(43, 9, 1.32), 22000),
   routes: () => globe(900, () => { document.getElementById('mRoutes').click(); FH.fly(38, -25, 2.9); }, 9000),
@@ -118,30 +88,30 @@ body{width:${W}px;height:${H}px;position:relative;overflow:hidden;background:var
 h1{margin:0;font:400 80px/1.02 var(--f-display);letter-spacing:-.02em;text-wrap:balance}
 h1 em{display:block;font-style:italic}
 .stamp{font-size:30px;padding:6px 14px 8px}
+.over .txt{top:126px;align-items:center;text-align:center}.over h1{font-size:86px}
 .side .txt{top:70px;bottom:0;width:480px;justify-content:center}.side h1{font-size:72px}
 .row .txt{top:138px}
 .row .sks{position:absolute;left:60px;right:60px;bottom:40px;display:grid;grid-template-columns:1fr 70px 1fr 70px 1fr 70px 1fr;align-items:center;gap:22px}
-.screen{inset:0}
-.screen .brand{top:26px;right:30px;font-size:18px;justify-content:flex-end}.screen .brand b{display:none}
+.home{inset:0}
 .globe{right:-150px;top:0;width:900px;height:${H}px}
 .routes{right:-250px;top:0;width:900px;height:${H}px}
 .scatter{right:36px;top:72px;width:620px;height:504px;background-size:contain}
 .chip{right:-235px;top:-10px;width:1006px;height:640px}
 .layout{right:0;top:0;width:600px;height:${H}px}
 .shade{position:absolute;inset:0;background:linear-gradient(to right,var(--ground) 38%,transparent 66%)}
-.screen .shade,.p-scatter .shade,.row .shade{display:none}.p-layout .shade{background:linear-gradient(to right,var(--ground) 50%,transparent 66%)}`;
+.over .shade,.p-scatter .shade,.row .shade{display:none}.p-layout .shade{background:linear-gradient(to right,var(--ground) 50%,transparent 66%)}`;
 const LOGO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.8 3 2.8 15 0 18M12 3c-2.8 3-2.8 15 0 18"/></svg>';
 const FONTS = 'https://fonts.googleapis.com/css2?family=Caveat:wght@600&family=Figtree:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;1,6..72,400&display=block';
 
 const only = process.argv.slice(2);
 async function draw([name, stamp, line, kind, pic]) {
-  const row = Array.isArray(pic), shot = row ? null : (await SHOTS[pic]()), [a, b] = line ? line.split('|') : [];
+  const row = Array.isArray(pic), shot = row ? null : (await SHOTS[pic]()), [a, b] = line.split('|');
   const type = shot && (shot[0] === 0x89 ? 'png' : 'webp');
   const page = await browser.newPage({ viewport: { width: W, height: H }, deviceScaleFactor: 1 });
   await page.setContent(`<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="${FONTS}"><link rel="stylesheet" href="${base}assets/site.css"><style>${css}</style>
 <body class="${kind} p-${row ? 'row' : pic}">${shot ? `<div class="pic ${pic}" style="background-image:url(data:image/${type};base64,${shot.toString('base64')})"></div>` : ''}
 <div class="shade"></div><div class="brand"><b>${LOGO}Fuel Horizon</b>${kind === 'side' ? '' : '<span>hzn1.com</span>'}</div>
-${line ? `<div class="txt">${stamp ? `<span class="stamp ${stamp[0]}">${stamp[1]}</span>` : ''}<h1>${a}<em>${b}</em></h1></div>` : ''}
+<div class="txt">${stamp ? `<span class="stamp ${stamp[0]}">${stamp[1]}</span>` : ''}<h1>${a}<em>${b}</em></h1></div>
 ${row ? `<div class="sks">${pic.map(n => SK[n]).join(SK.arrow)}</div>` : ''}`, { waitUntil: 'networkidle' });
   await page.evaluate(() => document.fonts.ready);
   await page.screenshot({ path: path.join(DOCS, 'assets', name + '.jpg'), type: 'jpeg', quality: 86 });
