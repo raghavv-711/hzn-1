@@ -2318,7 +2318,8 @@ let rideMix=0;  // 0 on the map, 1 riding along: brings in the air, the detailed
 const leave={p:null};  // the plane just left, while the camera pulls back up from it
 function rideSky(){const u=rideAir.material.uniforms;u.op.value=rideMix;rideAir.visible=rideMix>.01;U.uRide.value=haloRide.value=rideMix;
   if(!rideAir.visible)return;const d=camera.position.length();rideAir.position.copy(camera.position);u.up.value.copy(camera.position).normalize();u.dip.value=Math.acos(Math.min(1,1/d));}
-// A graphics card prepares a shader the first time it draws with it, which can hold the page up for a good part of a second.
+// A graphics card prepares a shader the first time it draws with it, which holds the picture up (about 80 ms for each of the
+// two biggest ones here on a fast laptop, longer on slower machines).
 // So each thing only the follow view draws is drawn once ahead of time, out of sight inside the Earth and one at a time,
 // while the camera stands still. Whatever is left when a ride starts is done then, before the camera moves.
 const warm={left:null,pos:new THREE.Vector3(),at:0};
