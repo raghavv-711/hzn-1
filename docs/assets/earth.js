@@ -4,7 +4,7 @@
 // Globe page", change it in both places.
 // The camera is the home page's: `geo` gives the Earth's centre and radius on the canvas and k, one over the camera's
 // distance in Earth radii (0 for the flat far-away view). horizon.js explains the layouts.
-import { skyGL } from './sky.js?v=d418de72d0';
+import { skyGL } from './sky.js?v=6cab66dccf';
 const D2R = Math.PI / 180, PI = Math.PI, TAN = Math.tan(19 * D2R);   // the Globe page's lens: 38 degrees top to bottom
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), mix = (a, b, t) => a + (b - a) * t;
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
@@ -98,18 +98,20 @@ void main(){vec4 p=place(aA),q=place(aB);float z=min(dot(aA,uEz),dot(aB,uEz))-uK
   vec4 c=gl_VertexID<2?p:q;vS=s*(uW*.5+1.);vF=smoothstep(0.,.18,z);c.xy+=vec2(-d.y,d.x)*vS/uHalf*c.w;gl_Position=c;}`;
 const LINE_F = HEAD + `in float vS,vF;uniform float uW,uA;out vec4 o;void main(){float a=clamp(uW*.5+.5-abs(vS),0.,1.)*vF*uA;o=vec4(vec3(.875,.902,.933)*a,a);}`;
 // planes and their tails. aP: where the snapshot saw it, aH: its heading, aS: size, how crowded its sky is
-const FLIGHT = CAM + `in vec3 aP,aH,aCol;in vec2 aS;uniform float uGone,uAlpha;
+const FLIGHT = CAM + `in vec3 aP,aH,aCol;in vec2 aS;uniform float uGone,uAlpha;uniform vec4 uWave;
+// a wave of flights appearing outward from a place (uWave.xyz) as far as uWave.w, a cosine: 0 not yet, 1 here
+float here(){return smoothstep(uWave.w,uWave.w+.16,dot(aP,uWave.xyz));}
 vec3 on(float a){return aP*cos(a)+aH*sin(a);}
 `;
 const PLANE_V = HEAD + FLIGHT + `uniform float uPx;out vec3 vC;out vec2 vR;
 void main(){vec3 p=on(uGone);vC=aCol;vR=vec2(1.,0.);if(dot(p,uEz)<uK+.02){gl_PointSize=1.;gl_Position=vec4(2.,2.,2.,1.);return;}
   gl_Position=place(p);vec4 q=place(on(uGone+.002));vec2 s=(q.xy/q.w-gl_Position.xy/gl_Position.w)*uHalf;float l=length(s);if(l>0.)vR=s.yx/l;
-  gl_PointSize=aS.x*aS.y*uPx*mix(.8,1.,dot(p,uEz));}`;
+  gl_PointSize=aS.x*aS.y*uPx*mix(.8,1.,dot(p,uEz))*here();if(gl_PointSize<.5)gl_Position=vec4(2.,2.,2.,1.);}`;
 const PLANE_F = HEAD + `in vec3 vC;in vec2 vR;uniform sampler2D uIcon;uniform float uAlpha;out vec4 o;
 void main(){vec2 q=gl_PointCoord-.5;q.y=-q.y;vec2 r=vec2(vR.x*q.x-vR.y*q.y,vR.y*q.x+vR.x*q.y);if(abs(r.x)>.5||abs(r.y)>.5)discard;
   vec4 t=texture(uIcon,vec2(r.x,-r.y)+.5);float a=t.a*uAlpha;o=vec4(vC*t.r*a,a);}`;
 const TAIL_V = HEAD + FLIGHT + `out vec3 vC;void main(){float end=float(gl_VertexID);vec3 p=on(uGone-end*${TAIL.toFixed(6)}*aS.y);
-  vC=(aCol*.5+.5)*.38*(1.-end)*uAlpha;gl_Position=dot(on(uGone),uEz)<uK+.02?vec4(2.,2.,2.,1.):place(p);}`;
+  vC=(aCol*.5+.5)*.38*(1.-end)*uAlpha*here();gl_Position=dot(on(uGone),uEz)<uK+.02?vec4(2.,2.,2.,1.):place(p);}`;
 const TAIL_F = HEAD + `in vec3 vC;out vec4 o;void main(){o=vec4(vC,0.);}`;   // only ever over the Earth, so it just adds light
 
 // ---------- close-up tiles (as on the Globe page) from EOxCloudless ----------
@@ -272,10 +274,12 @@ export function makeEarth(canvas, imagery, skyAssets, onReady) {
     get fading() { if ([dayT, litT, linesT].some(t => t && fade(t) < 1) || (stars && stars.fading)) return true;
       const now = performance.now(); for (const t of tiles.all.values()) if (t.map && now - t.born < 400) return true; return false; },
     get stats() { return { tiles: tiles.want.size, ready: [...tiles.want].filter(k => tiles.all.get(k).map).length, zooms: [...new Set([...tiles.want].map(k => k[0]))].join(), lines: lines && lines.borders.n + lines.states.n }; },
+    get ready() { return !!dayT; },   // the Earth's first pictures are in
+    // wave: [x, y, z, cosine], the flights within that far of a point of the sphere (all of them by default)
     // ahead: during a move, the view it ends on ({geo, B}), so that its tiles are already loading. shown: the flights to draw, as [flights(...), radians flown since the snapshot, opacity]
-    render(geo, B, S, dpr, W, H, ahead, shown) {
+    render(geo, B, S, dpr, W, H, ahead, shown, wave) {
       if (lost) return;
-      const sun = S.sun.dir, now = performance.now(), K = geo.k || 0, R = geo.R * dpr, cx = geo.cx * dpr, cy = geo.cy * dpr, d = distanceFor(R, H);
+      const sun = S.sun.dir, now = performance.now(), K = geo.k || 0, R = geo.R * dpr, cx = geo.cx * dpr, cy = geo.cy * dpr, Hs = (geo.h ?? H / dpr) * dpr, d = distanceFor(R, Hs);
       gl.viewport(0, 0, W, H);
       gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
       // the sky's camera: the same lens as the Globe page, turned so that the Earth's centre
@@ -284,7 +288,7 @@ export function makeEarth(canvas, imagery, skyAssets, onReady) {
       const a = [ox / n, oy / n, f / n], k = 1 / (1 + a[2]);   // the turn that takes `a` to straight ahead, by the shortest way
       const Q = [[1 - a[0] * a[0] * k, -a[0] * a[1] * k, -a[0]], [-a[0] * a[1] * k, 1 - a[1] * a[1] * k, -a[1]], [a[0], a[1], a[2]]];
       const cam = { f, W, H, m: [0, 1, 2].map(i => [0, 1, 2].map(j => Q[0][j] * B.ex[i] + Q[1][j] * B.ey[i] - Q[2][j] * B.ez[i])) };
-      if (stars) stars.back(cam, S, B.ez.map(v => v * d), dpr, fade(dayT) * (geo.sky ?? 1), (geo.skyTop || 0) * dpr);
+      if (stars) stars.back(cam, S, B.ez.map(v => v * d), dpr, fade(dayT) * (geo.sky ?? 1), [(geo.skyFrom || 0) * dpr, (geo.skyTop || 0) * dpr]);
 
       const sunC = [dot(sun, B.ex), dot(sun, B.ey), dot(sun, B.ez)], dim = mix(.85, .7, clamp(K / .31, 0, 1));   // brighter up close, as on the Globe page
       const use = ({ p, U }) => { gl.useProgram(p); gl.uniform2f(U.uC, cx, H - cy); gl.uniform1f(U.uR, R); gl.uniform1f(U.uK, K); gl.uniform2f(U.uHalf, W / 2, H / 2);
@@ -314,7 +318,7 @@ export function makeEarth(canvas, imagery, skyAssets, onReady) {
           if (alpha < .01) continue; gl.uniform1f(U.uA, alpha * fade(linesT)); gl.uniform1f(U.uW, w * dpr); gl.bindVertexArray(l.v); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, l.n); }
       }
       for (const [prog, part, mode, count] of [[tailP, 'tails', gl.LINES, 2], [planeP, 'planes', gl.POINTS, 1]]) {
-        U = use(prog); if (part === 'planes') { gl.uniform1i(U.uIcon, 8); gl.uniform1f(U.uPx, planePx(d, H / dpr) * dpr); }
+        U = use(prog); gl.uniform4fv(U.uWave, wave || [0, 0, 1, -9]); if (part === 'planes') { gl.uniform1i(U.uIcon, 8); gl.uniform1f(U.uPx, planePx(d, Hs / dpr) * dpr); }
         for (const [fl, gone, alpha] of shown) { gl.uniform1f(U.uGone, gone); gl.uniform1f(U.uAlpha, alpha); gl.bindVertexArray(fl[part]); gl.drawArraysInstanced(mode, 0, count, fl.n); }
       }
       gl.bindVertexArray(null);

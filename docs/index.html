@@ -20,12 +20,24 @@
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="assets/touch-icon.png">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"Fuel Horizon","alternateName":"hzn1.com","url":"https://hzn1.com/"}</script>
-<link rel="stylesheet" href="assets/site.css?v=574ae0f363">
+<script>
+/* the opening: once per visit the Earth flies in before the headline (the module below runs it). It is left out for reduced
+   motion, a data saver, arrivals from another page of the site or at a #section, and ?open=0; ?open plays it again. */
+(function(){var d=document.documentElement,q=new URLSearchParams(location.search).get('open'),c=navigator.connection;
+  try{if(q==='0'||matchMedia('(prefers-reduced-motion: reduce)').matches||(c&&c.saveData))return;
+    if(q===null&&(location.hash||sessionStorage.getItem('hzn-open')||(document.referrer&&new URL(document.referrer).origin===location.origin)))return;
+    sessionStorage.setItem('hzn-open','1')}catch(e){return}
+  d.classList.add('opening','flying');
+  window.endOpening=function(){d.classList.remove('opening','flying');dispatchEvent(new Event('hzn:landed'))};
+  /* the page must never wait on it: if the globe hasn't come up in time, show everything */
+  window.openTimer=setTimeout(window.endOpening,4500)})();
+</script>
+<link rel="stylesheet" href="assets/site.css?v=9ac661a1f6">
 <script src="assets/analytics.js?v=d8e57b82e5" defer></script>
 <script src="assets/sitenav.js?v=43473671c5" defer></script>
 <script src="assets/motion.js?v=fb35395351" defer></script>
 <script src="assets/glossary.js?v=1ec3cdfa1b" defer></script>
-<script src="assets/tour.js?v=8f2bec0c7d" defer></script>
+<script src="assets/tour.js?v=e0dcfb89a6" defer></script>
 <style>@view-transition{navigation:auto}::view-transition-old(root),::view-transition-new(root){animation-duration:.32s}</style>
 <link rel="preload" as="image" href="globe/earth-west-1k.webp" fetchpriority="high">
 <link rel="preload" as="image" href="globe/earth-east-1k.webp" fetchpriority="high">
@@ -122,6 +134,12 @@ a{color:inherit}
 .copy>:nth-child(2){animation-delay:.06s}.copy>:nth-child(3){animation-delay:.12s}.copy>:nth-child(4){animation-delay:.18s}
 .stage{animation:fade 1.6s ease both}
 @keyframes fade{from{opacity:0}}
+/* the opening: the words wait for the Earth (they rise once .opening goes), and on phones, where the globe sits under
+   them, its canvas reaches up behind their place until it has landed (.flying; --up is set by the script) */
+.opening :is(.copy,.key,.flag){opacity:0}
+.opening .copy>*{animation:none}
+.flying .stage canvas{top:calc(var(--up,0px) * -1);height:calc(100% + var(--up,0px))}
+.flying .stage::before{opacity:0}
 @media (prefers-reduced-motion:reduce){.copy>*,.stage{animation:none}}
 
 /* ---------- sheets ---------- */
@@ -231,7 +249,7 @@ a{color:inherit}
   .copy{order:1;position:relative;left:auto;right:auto;top:auto;padding:104px 20px 0}
   .stage{order:2;position:relative;flex:1 0 440px;margin-top:20px}
   /* close to a picked flight the Earth fills the picture: its top edge melts into the night instead of ending in a line */
-  .stage::before{content:"";position:absolute;z-index:1;inset:0 0 auto;height:72px;pointer-events:none;background:linear-gradient(to bottom,var(--ground),transparent)}
+  .stage::before{content:"";transition:opacity .5s ease;position:absolute;z-index:1;inset:0 0 auto;height:72px;pointer-events:none;background:linear-gradient(to bottom,var(--ground),transparent)}
   .key{left:50%;transform:translateX(-50%);top:0;bottom:auto;opacity:1;font-size:13px;padding:8px 10px}
   .key .bar{width:64px}
   .key .n{margin-left:2px;padding-left:10px}
@@ -262,7 +280,7 @@ a{color:inherit}
   <section class="hero night" data-recede aria-labelledby="h-hero">
     <div class="stage">
       <canvas id="g" aria-label="The Earth with every flight at the latest snapshot, coloured by estimated fuel left. Drag to turn it, select a flight to see its route, or select the Earth to open the full globe."></canvas>
-      <div class="key" role="img" aria-label="Colour key: red is close to reserve fuel, amber is low, white has plenty, grey has no known route."><span>Reserve</span><div class="bar" id="bar"></div><span>Full</span><span class="n"><i></i>No known route</span></div>
+      <div class="key" role="img" aria-label="Colour key: the fuel left for each trip, from amber for planes about to land, through white, to blue for planes that just took off. Grey has no known route."><span>Landing soon</span><div class="bar" id="bar"></div><span>Just took off</span><span class="n"><i></i>No known route</span></div>
       <div class="flag" id="flag" hidden><div class="t"><b id="fT"></b><small id="fR"></small><small id="fF"></small></div><i class="stem" id="fS"></i></div>
       <div class="flag tip" id="tip" hidden><div class="t"><b id="tT"></b><small id="tR"></small><small id="tF"></small></div></div>
       <div class="flag hint" id="hint" hidden><div class="t">Click to open the globe</div></div>
@@ -272,7 +290,7 @@ a{color:inherit}
         <p class="al" id="cA"></p>
         <div class="rt" id="cR"></div>
         <div class="gauge" id="cG"></div>
-        <div class="ends"><span>Reserve</span><span>Full</span></div>
+        <div class="ends"><span>Landing</span><span>Takeoff</span></div>
         <p class="est" id="cF"></p>
         <a class="btn" id="cL" href="globe/">Follow it on the globe <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
       </div>
@@ -280,7 +298,7 @@ a{color:inherit}
     <div class="copy">
       <p class="snap" id="snap" data-no-gloss>Every flight at the latest snapshot</p>
       <h1 id="h-hero" class="display">Every airliner in the sky, <em>and the fuel it has left.</em></h1>
-      <p class="lede">Each mark is a real flight, coloured by an estimate of how much fuel is still in its tanks.</p>
+      <p class="lede">Each mark is a real flight, coloured by an estimate of the fuel left for its trip.</p>
       <div class="acts">
         <a class="btn" href="globe/">Open the globe <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
         <a class="more tour-link" href="#how" data-tour><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M10 8.5v7l5.5-3.5z" fill="currentColor" stroke-linejoin="round"/></svg><span>How it works, in 30 seconds</span></a>
@@ -375,10 +393,10 @@ a{color:inherit}
 </main>
 
 <script type="module">
-import { loadData, mountGlobe, describe, snapshotAge, rampColor } from './assets/horizon.js?v=052509c3f8';
+import { loadData, mountGlobe, describe, snapshotAge, rampColor } from './assets/horizon.js?v=3b59ef1040';
 const $ = id => document.getElementById(id);
 const S = getComputedStyle(document.documentElement), v = n => S.getPropertyValue(n).trim();
-const RAMP = [v('--lo'), v('--mid'), '#e0e7f0'];  // red near reserve, amber low, quiet white with plenty (as on the Globe page)
+const RAMP = ['#fa8f3d', '#f2f2f0', '#73c2ff'];  // trip fuel left: amber about to land, white about halfway, blue just took off (as on the Globe page)
 for (let k = 0; k <= 10; k++) { const i = document.createElement('i'); i.style.background = rampColor(RAMP, k / 10); $('bar').append(i); }
 
 // the three pictures in "From a radio signal to fuel left"; the first two need no data
@@ -406,7 +424,7 @@ document.querySelector('.fig.layout').innerHTML = '<div class="img"><img src="si
   addEventListener('scroll', update, { passive: true }); addEventListener('resize', update); update();
 }
 
-let data = await loadData('assets/horizon.json?v=586ad6c567');
+let data = await loadData('assets/horizon.json?v=4e078d26b0');
 let raw = data.raw, FEATURE = pickFeature(raw), flagged = FEATURE, over = false;   // flagged: the flight the pinned label is on; over: another flight's label is showing
 // the featured flight: of the long-haul flights the snapshot suggests, the one furthest north, so it sits in the band of the globe the first screen shows
 function pickFeature(r) { return r.feat.length ? r.feat.reduce((a, b) => r.pts[b * 4] > r.pts[a * 4] ? b : a) : -1; }
@@ -414,7 +432,7 @@ const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const hero = document.querySelector('.hero'), stage = document.querySelector('.stage'), card = $('card');
 function renderSnap() {
   const t = new Date(raw.t * 1000);
-  $('snap').innerHTML = '<b>' + raw.n.toLocaleString('en-US') + ' flights</b> at the snapshot of ' +
+  $('snap').innerHTML = '<b>' + (raw.heard || raw.n).toLocaleString('en-US') + ' flights</b> at the snapshot of ' +
     t.toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'UTC' }) + ' UTC, ' + snapshotAge(raw.t);
 }
 renderSnap();
@@ -428,15 +446,24 @@ if (FEATURE >= 0) {
   const d = describe(data, FEATURE);
   document.querySelector('.fig.fuel').innerHTML = '<div class="body"><p class="who">' + [d.cs, d.airline].filter(Boolean).join(' \u00b7 ') + '</p>' +
     '<p class="route">' + [d.route, d.type].filter(Boolean).join(' \u00b7 ') + '</p><div class="gauge">' + gauge(Math.max(0, d.f)) + '</div>' +
-    '<div class="ends"><span>Reserve</span><span>Full</span></div><p class="est">' + cap(d.fuel) + ', at the snapshot.</p></div>' +
+    '<div class="ends"><span>Landing</span><span>Takeoff</span></div><p class="est">' + cap(d.fuel) + ', at the snapshot.</p></div>' +
     '<figcaption>One of the flights on the globe above, picked for being far from home.</figcaption>';
 }
 
 // the three views of the globe, for a canvas w by h. Behind the headline the stars are drawn at about half strength, so the words stay easy to read.
 const wide = () => innerWidth > 860;
+// while the opening plays on a phone the canvas also covers the words' place above the globe: `up` pixels more
+const root = document.documentElement, up = () => {
+  if (!root.classList.contains('flying') || wide()) return 0;
+  const y = stage.getBoundingClientRect().top - hero.getBoundingClientRect().top;   // it moves a little when the fonts arrive, so it is measured as it goes
+  if (y !== lifted) root.style.setProperty('--up', (lifted = y) + 'px');
+  return y;
+};
+let lifted = 0;
 const layouts = {
+  far: (w, h) => { const R = Math.min(w * .36, h * .27), d = Math.hypot(1, h / 2 / Math.tan(19 * Math.PI / 180) / R); up(); return { cx: w / 2, cy: h * .5, R, k: 1 / d }; },
   horizon: (w, h) => wide() ? (R => ({ cx: w * .5, cy: h * .6 + R, R, sky: .55 }))(Math.max(w * .8, h * 1.3))
-                            : (R => ({ cx: w * .5, cy: 62 + R, R, sky: .7, skyTop: 70 }))(Math.max(w * 1.9, 700)),
+                            : (R => ({ cx: w * .5, cy: up() + 62 + R, R, sky: .7, skyTop: 70, skyFrom: up(), h: h - up() }))(Math.max(w * 1.9, 700)),
   focus: (w, h) => wide() ? { cx: w * (w > 1100 ? .4 : .36), cy: h * .52, R: Math.max(w, h) * .62 } : { cx: w * .5, cy: Math.max(112, (h - 250) * .55), R: w * 1.15 },
   // the Globe page's first view: its camera is 1 + 2.2 x fit Earth radii away with a 38 degree field of view
   whole: (w, h) => { const a = w / h, fit = a < 1.1 ? Math.min(2.3, 1.05 / a) : 1, d = 1 + 2.2 * Math.min(fit, 1.6);
@@ -457,7 +484,7 @@ function seat(el, p, lift) {
 const save = navigator.connection && navigator.connection.saveData, light = save || navigator.deviceMemory <= 2;  // on a data saver or a small device, just the first pictures
 const phone = Math.min(screen.width, screen.height) < 820;   // as on the Globe page: a lighter Milky Way
 const globe = mountGlobe($('g'), data, {
-  lon0: 18, lat0: 2, spin: -0.5, feature: FEATURE, layouts,
+  lon0: 18, lat0: 2, spin: -0.5, feature: FEATURE, layouts, opening: root.classList.contains('flying'),
   // the Globe page's own pictures, at the same addresses, so opening the globe finds them already loaded
   imagery: { first: ['globe/earth-west-1k.webp', 'globe/earth-east-1k.webp'], lights: ['globe/lights-west.webp', 'globe/lights-east.webp'],
              sharp: light ? null : ['globe/earth-west-small.webp', 'globe/earth-east-small.webp'], lines: 'globe/lines.bin?v=88fc06bb96', tiles: !light },
@@ -479,16 +506,36 @@ const globe = mountGlobe($('g'), data, {
     over = i >= 0 && i !== globe.selected && !(i === flagged && globe.mode === 'horizon');   // the pinned label already names its own flight
     el.classList.toggle('off', !over);
     if (over) { fill('t', i); el.hidden = false; hint.hidden = true; seat(el, p, 14); return; }
-    hint.hidden = !(i < 0 && onEarth && globe.mode === 'horizon');
+    hint.hidden = !(i < 0 && onEarth && (p[0] || p[1]) && globe.mode === 'horizon');
     if (!hint.hidden) { hint.style.left = p[0] + 'px'; hint.style.top = p[1] + 'px'; }
   },
   onClick: ({ flight, earth }) => {
     $('tip').classList.add('off'); $('hint').hidden = true;
+    if (globe.mode === 'far') return;   // a click during the opening only hurries it
     if (flight >= 0) openCard(flight);
     else if (globe.selected >= 0 || globe.mode === 'focus') closeCard();
     else if (earth) openGlobe('', globe.facing());
   },
 });
+
+// ---------- the opening: the Earth flies in, the flights spread over it, and the words rise as it settles ----------
+if (root.classList.contains('flying')) {
+  const words = () => root.classList.remove('opening');
+  const landed = () => { clearTimeout(window.openTimer); if (!root.classList.contains('flying')) return; window.endOpening(); globe.redraw(); };
+  const busy = ['pointerdown', 'wheel', 'touchmove', 'keydown'];
+  let since = 0, timer = 0, off = false;
+  const hurry = () => { if (off) return; off = true; clearTimeout(timer); words(); globe.land(650).then(landed); };
+  const start = now => {
+    since ||= now; if (off) return;
+    if (!globe.ready) { if (now - since < 2500 && globe.mode === 'far') return requestAnimationFrame(start); globe.land(0); words(); return landed(); }
+    clearTimeout(window.openTimer);
+    globe.land(4200).then(() => off || landed()); timer = setTimeout(words, 2700);
+  };
+  busy.forEach(t => addEventListener(t, hurry, { once: true, passive: true }));
+  addEventListener('hzn:landed', () => { off = true; if (globe.mode === 'far') { globe.land(0); globe.redraw(); }   // it took too long, and the page is already showing
+    busy.forEach(t => removeEventListener(t, hurry)); }, { once: true });
+  requestAnimationFrame(start);
+}
 
 // ---------- a flight's card ----------
 let cardTimer = 0;

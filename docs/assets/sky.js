@@ -110,18 +110,18 @@ const TRI = `#version 300 es
 in vec2 a;void main(){gl_Position=vec4(a,0.,1.);}`;
 const MILKY = `#version 300 es
 precision highp float;
-uniform mat3 uM;uniform vec2 uHalf;uniform float uF,uGain,uTop;uniform sampler2D uTex;out vec4 o;
+uniform mat3 uM;uniform vec2 uHalf;uniform float uF,uGain;uniform vec2 uTop;uniform sampler2D uTex;out vec4 o;
 const float PI=3.14159265;
 void main(){
   vec3 d=uM*normalize(vec3(gl_FragCoord.xy-uHalf,uF));
   float t=.5-atan(d.y,d.x)/(2.*PI),uA=fract(t),uB=fract(t+.5)-.5,u=fwidth(uA)<=fwidth(uB)+1e-6?uA:uB;
   vec3 c=texture(uTex,vec2(u,.5-asin(clamp(d.z,-1.,1.))/PI)).rgb;
-  c=c*c*.8*uGain*(uTop>0.?smoothstep(0.,uTop,2.*uHalf.y-gl_FragCoord.y):1.);
+  c=c*c*.8*uGain*(uTop.y>0.?smoothstep(uTop.x,uTop.x+uTop.y,2.*uHalf.y-gl_FragCoord.y):1.);
   o=vec4(c,max(c.r,max(c.g,c.b)));
 }`;
 const STAR_V = `#version 300 es
 in vec3 aDir;in float aMag;in vec3 aTint;
-uniform mat3 uM;uniform vec2 uHalf;uniform float uF,uDpr,uGain,uTop;out vec4 vC;out float vR;
+uniform mat3 uM;uniform vec2 uHalf;uniform float uF,uDpr,uGain;uniform vec2 uTop;out vec4 vC;out float vR;
 void main(){
   vec3 c=uM*aDir;
   if(c.z<.05){gl_Position=vec4(2.,2.,2.,1.);gl_PointSize=1.;vC=vec4(0.);vR=1.;return;}
@@ -129,7 +129,7 @@ void main(){
   // brighter stars are a little larger and much brighter, the way a camera's lens spreads them
   float r=uDpr*(.8+.36*max(0.,5.4-aMag)+.05*pow(max(0.,1.5-aMag),2.));
   float b=clamp(pow(10.,-.4*(aMag-5.9)),.0,1.)*uGain;
-  if(uTop>0.)b*=smoothstep(0.,uTop,(1.-gl_Position.y)*uHalf.y);
+  if(uTop.y>0.)b*=smoothstep(uTop.x,uTop.x+uTop.y,(1.-gl_Position.y)*uHalf.y);
   vR=r;gl_PointSize=r*2.+2.;vC=vec4(mix(vec3(1.),aTint,clamp(b*1.6,.0,1.))*b,b);
 }`;
 const STAR_F = `#version 300 es
@@ -221,13 +221,13 @@ export function skyGL(gl, assets, onReady) {
     get fading() { return (born.stars && fadeIn(born.stars) < 1) || (born.milky && fadeIn(born.milky) < 1); },
     // behind the Earth: the Milky Way, the stars and planets, the Moon. `eye` is where the camera is, in Earth radii;
     // `top` fades the stars in over that many pixels from the canvas's top edge, for a canvas that starts mid-page.
-    back(cam, S, eye, dpr, gain, top = 0) {
+    back(cam, S, eye, dpr, gain, top = [0, 0]) {
       if (lost) return;
       const camT = T3(cam.m), toCam = mul(camT, S.frame);   // camera <- year-2000 directions
       gl.bindVertexArray(triVao);
       if (has.milky) { gl.useProgram(milky.p); gl.uniformMatrix3fv(milky.U.uM, false, cols(T3(toCam))); gl.uniform2f(milky.U.uHalf, cam.W / 2, cam.H / 2);
-        gl.uniform1f(milky.U.uF, cam.f); gl.uniform1f(milky.U.uTop, top); gl.uniform1f(milky.U.uGain, gain * fadeIn(born.milky)); gl.uniform1i(milky.U.uTex, 2); gl.drawArrays(gl.TRIANGLES, 0, 3); }
-      gl.useProgram(star.p); gl.uniform2f(star.U.uHalf, cam.W / 2, cam.H / 2); gl.uniform1f(star.U.uF, cam.f); gl.uniform1f(star.U.uDpr, dpr); gl.uniform1f(star.U.uTop, top);
+        gl.uniform1f(milky.U.uF, cam.f); gl.uniform2fv(milky.U.uTop, top); gl.uniform1f(milky.U.uGain, gain * fadeIn(born.milky)); gl.uniform1i(milky.U.uTex, 2); gl.drawArrays(gl.TRIANGLES, 0, 3); }
+      gl.useProgram(star.p); gl.uniform2f(star.U.uHalf, cam.W / 2, cam.H / 2); gl.uniform1f(star.U.uF, cam.f); gl.uniform1f(star.U.uDpr, dpr); gl.uniform2fv(star.U.uTop, top);
       if (stars) { gl.bindVertexArray(stars.vao); gl.uniformMatrix3fv(star.U.uM, false, cols(toCam)); gl.uniform1f(star.U.uGain, gain * fadeIn(born.stars)); gl.drawArrays(gl.POINTS, 0, stars.count); }
       if (planetsAt !== S) { planetsAt = S; const P = S.planets;
         for (const [name, get] of [['aDir', p => p.dir], ['aMag', p => [p.mag]], ['aTint', p => p.tint]]) { gl.bindBuffer(gl.ARRAY_BUFFER, planets.bufs[name]); gl.bufferSubData(gl.ARRAY_BUFFER, 0, new Float32Array(P.flatMap(get))); } }

@@ -51,7 +51,7 @@ async function open(url, width, height, dpr, css) {
   const send = (r, rel) => r.fulfill({ status: 200, contentType: 'text/javascript', body: fs.readFileSync(path.join(THREE_DIR, rel)) });
   await ctx.route(/cdnjs\.cloudflare\.com\/ajax\/libs\/three\.js\/r128\//, r => send(r, 'build/three.min.js'));
   await ctx.route(/cdn\.jsdelivr\.net\/npm\/three@0\.128\.0\//, r => send(r, /three@0\.128\.0\/([^?]*)/.exec(r.request().url())[1]));
-  await ctx.addInitScript(() => { localStorage.setItem('hzn-tour', '1'); sessionStorage.setItem('hzn-intro', '1'); });
+  await ctx.addInitScript(() => { localStorage.setItem('hzn-tour', '1'); sessionStorage.setItem('hzn-intro', '1'); sessionStorage.setItem('hzn-open', '1'); });
   const page = await ctx.newPage();
   page.on('pageerror', e => console.error('page error:', e.message));
   await page.goto(base + url);
