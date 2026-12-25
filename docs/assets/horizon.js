@@ -4,18 +4,21 @@
 // a small square for each flight. Flights are coloured by estimated fuel left, and fly on along their headings from where
 // the snapshot saw them while the page is open (it is not live). A 2D canvas above holds the picked flight's route and rings.
 // Drag turns it; it turns slowly on its own unless the visitor asks for reduced motion, and stops while off screen.
-// Three views, each a layout the page supplies: 'horizon' (the first screen), 'focus' (one flight at the centre) and
-// 'whole' (the whole Earth, matching the Globe page's first view, used for the hand-off to it). A layout is the Earth's
+// Four views, each a layout the page supplies: 'horizon' (the first screen), 'focus' (one flight at the centre), 'whole'
+// (the whole Earth, matching the Globe page's first view, used for the hand-off to it) and 'far' (the small whole Earth the
+// opening starts from, when cfg.opening is set; land() then flies in from it). A layout is the Earth's
 // centre and radius on the canvas, and optionally k: one over the camera's distance in Earth radii, for a view with real
-// perspective like the Globe page's (0, the default, is the flat far-away view), sky: how bright to draw the stars (1 by default), and skyTop: a height in pixels over which the stars fade in from the canvas's top edge.
+// perspective like the Globe page's (0, the default, is the flat far-away view), sky: how bright to draw the stars (1 by default), and skyTop: a height in pixels over which the stars fade in from the canvas's top edge, or from skyFrom pixels below it. h: the height to size things by, when it isn't the canvas's own (the opening, on phones).
 // Behind the Earth is the sky as it really was at the snapshot's moment (sky.js).
-import { sky } from './sky.js?v=d418de72d0';
-import { makeEarth, distanceFor, planePx, FLY, FLY_MAX } from './earth.js?v=a7090adef9';
+import { sky } from './sky.js?v=6cab66dccf';
+import { makeEarth, distanceFor, planePx, FLY, FLY_MAX } from './earth.js?v=cffbb68845';
 const D2R = Math.PI / 180;
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 // for a move that answers a click: under way at once, then a long soft landing, with no jolt at either end
 const glide = t => { const u = 1 - Math.pow(1 - t, 1.7); return u * u * u * (u * (6 * u - 15) + 10); };
+// for the opening: the Earth hangs still for a moment, then comes in and settles slowly
+const land = t => { const u = 1 - Math.pow(1 - t, 1.35); return u * u * u * (u * (6 * u - 15) + 10); };
 const wrap = a => ((a + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI;
 const unit = (la, lo) => [Math.cos(la) * Math.cos(lo), Math.cos(la) * Math.sin(lo), Math.sin(la)];
 
@@ -41,20 +44,21 @@ export async function loadData(src) {
   return { raw: d, P };
 }
 
-// fuel left (0 to 1) to a colour: red near the reserve (under 10%), amber when low (around 30%), and the third stop
-// (a quiet white) from 50% up, matching the Globe page
+// trip fuel left (0 on landing, 1 at takeoff) to a colour: amber, through white at half, to blue, as on the Globe page
 export function rampColor(stops, t) {
-  const [a, b, k] = t < .1 ? [stops[0], stops[0], 0] : t < .3 ? [stops[0], stops[1], (t - .1) / .2] : [stops[1], stops[2], Math.min(1, (t - .3) / .2)];
+  t = Math.min(1, Math.max(0, t));
+  const [a, b, k] = t < .5 ? [stops[0], stops[1], t / .5] : [stops[1], stops[2], (t - .5) / .5];
   const h = s => [1, 3, 5].map(j => parseInt(s.slice(j, j + 2), 16));
   const A = h(a), B = h(b);
   return 'rgb(' + A.map((v, j) => Math.round(v + (B[j] - v) * k)).join(',') + ')';
 }
 
-export function fuelWords(f) {
+export function fuelWords(f) {  // f: share of this trip's fuel still to burn
   if (f < 0) return 'no route known, so no fuel estimate';
-  if (f < .12) return 'close to its reserve fuel';
-  if (f > .44 && f < .56) return 'about half its fuel left';
-  return 'about ' + Math.round(f * 100) + '% of its fuel left';
+  if (f < .06) return 'landing soon, with its reserve on board';
+  if (f > .94) return 'just took off, with all its trip fuel';
+  if (f > .44 && f < .56) return 'about half its trip fuel left';
+  return 'about ' + Math.round(f * 100) + '% of its trip fuel left';
 }
 
 export function describe(data, i) {
@@ -101,10 +105,15 @@ export function mountGlobe(canvas, data, cfg) {
   let S = sky(data.raw.t * 1000);
 
   let w = 0, h = 0, dpr = 1, gdpr = 1;
-  let lon = cfg.lon0 * D2R, lat = cfg.lat0 * D2R, mode = 'horizon', tween = null, geo = { cx: 0, cy: 0, R: 1 };
+  let lon = cfg.lon0 * D2R, lat = cfg.lat0 * D2R, mode = 'horizon', wave = null, tween = null, geo = { cx: 0, cy: 0, R: 1 };
   let drag = null, idleUntil = 0, hoverI = -1, sel = -1, selT = 0, feature = cfg.feature, last = performance.now();
   let flagUp = true, swap = null, left = null;   // left: the route of a flight just let go, fading out
   let onScreen = true;
+  // the opening starts on the sunlit side, far enough round that the Earth has a good part of a turn to make on the way in
+  if (cfg.opening && earth && !reduce) {
+    const d = wrap(Math.atan2(S.sun.dir[1], S.sun.dir[0]) - lon);
+    mode = 'far'; lon += (d < 0 ? -1 : 1) * clamp(Math.abs(d), 80 * D2R, 140 * D2R); lat = 16 * D2R; wave = [0, 0, 1, 2];
+  }
 
   function size() {
     const r = canvas.getBoundingClientRect(); dpr = Math.min(2, devicePixelRatio || 1); gdpr = Math.min(cfg.glDpr || 2, dpr);
@@ -135,25 +144,28 @@ export function mountGlobe(canvas, data, cfg) {
   }
   function view(now) {
     if (!tween) { geo = cfg.layouts[mode](w, h); return; }
-    const k0 = clamp((now - tween.t0) / tween.ms, 0, 1), k = tween.about ? glide(k0) : ease(k0), to = cfg.layouts[tween.mode](w, h), fr = tween.geo;
+    const k0 = clamp((now - tween.t0) / tween.ms, 0, 1), k = (tween.about ? glide : tween.wave ? land : ease)(k0), to = cfg.layouts[tween.mode](w, h), fr = tween.geo;
     geo = { cx: fr.cx + (to.cx - fr.cx) * k, cy: fr.cy + (to.cy - fr.cy) * k, R: fr.R * Math.pow(to.R / fr.R, k), k: (fr.k || 0) + ((to.k || 0) - (fr.k || 0)) * k,
-      sky: (fr.sky ?? 1) + ((to.sky ?? 1) - (fr.sky ?? 1)) * k, skyTop: (fr.skyTop || 0) + ((to.skyTop || 0) - (fr.skyTop || 0)) * k };
+      sky: (fr.sky ?? 1) + ((to.sky ?? 1) - (fr.sky ?? 1)) * k, skyTop: (fr.skyTop || 0) + ((to.skyTop || 0) - (fr.skyTop || 0)) * k,
+      skyFrom: (fr.skyFrom || 0) + ((to.skyFrom || 0) - (fr.skyFrom || 0)) * k, h: (fr.h ?? h) + ((to.h ?? h) - (fr.h ?? h)) * k };
+    // coming in, it is the Earth's upper edge that moves steadily to its place
+    if (tween.wave) { geo.cy = (fr.cy - fr.R) * (1 - k) + (to.cy - to.R) * k + geo.R; wave = [...tween.wave, tween.from + (-1.2 - tween.from) * clamp((k0 - .3) / .65, 0, 1)]; }
     lon = tween.lon + tween.dlon * k; lat = tween.lat + (tween.lat1 - tween.lat) * k;
     // a move about a flight carries that flight in a straight line across the screen, and the Earth turns and settles round it
     if (tween.about) {
       const p = tween.about, a = offset(p, tween.lon, tween.lat, fr), b = offset(p, tween.lon + tween.dlon, tween.lat1, to), c = offset(p, lon, lat, geo);
       geo.cx = (fr.cx + a[0]) * (1 - k) + (to.cx + b[0]) * k - c[0]; geo.cy = (fr.cy + a[1]) * (1 - k) + (to.cy + b[1]) * k - c[1];
     }
-    if (k0 >= 1) { const t = tween; tween = null; mode = t.mode; t.done(); }
+    if (k0 >= 1) { const t = tween; tween = null; if (t.wave) wave = null; mode = t.mode; t.done(); }
   }
-  function moveTo(m, lon1, lat1, ms, { shift, about } = {}) {
+  function moveTo(m, lon1, lat1, ms, { shift, about, wave: w0 } = {}) {
     const now = performance.now(); view(now);
     if (tween) tween.done();
     const g = shift ? { ...geo, cx: geo.cx + shift[0], cy: geo.cy + shift[1] } : { ...geo };
     const dlon = wrap(lon1 - lon);
     return new Promise(done => {
-      if (reduce || !ms) { mode = m; lon = lon + dlon; lat = lat1; tween = null; dirty = true; done(); return; }
-      tween = { t0: now, ms, mode: m, geo: g, lon, dlon, lat, lat1, about, done };
+      if (reduce || !ms) { mode = m; lon = lon + dlon; lat = lat1; tween = wave = null; dirty = true; done(); return; }
+      tween = { t0: now, ms, mode: m, geo: g, lon, dlon, lat, lat1, about, wave: w0, from: wave ? Math.min(1, wave[3]) : 1, done };
       dirty = true;
     });
   }
@@ -223,14 +235,14 @@ export function mountGlobe(canvas, data, cfg) {
     let shown = [[P, 1]];   // a new snapshot: the old flights fade out, then the new ones fade in
     if (swap) { const k = clamp((now - swap.t0) / 1400, 0, 1); shown = k < .45 ? [[swap.old, 1 - k / .45]] : [[P, (k - .45) / .55]];
       if (k >= 1) { if (earth) cardOf(swap.old).free(); swap = null; } }
-    if (earth) earth.render(geo, B, S, gdpr, earthCanvas.width, earthCanvas.height, tween && { geo: cfg.layouts[tween.mode](w, h), B: basis(tween.lon + tween.dlon, tween.lat1) }, shown.map(([p, a]) => [cardOf(p), flown(p, now), a]));
+    if (earth) earth.render(geo, B, S, gdpr, earthCanvas.width, earthCanvas.height, tween && { geo: cfg.layouts[tween.mode](w, h), B: basis(tween.lon + tween.dlon, tween.lat1) }, shown.map(([p, a]) => [cardOf(p), flown(p, now), a]), wave);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, w, h);
     if (flat) flat(lon, lat, geo);
     placeFlights(now, B, P);
     if (!earth) for (const [p, a] of shown) { if (p !== P) placeFlights(now, B, p); drawSquares(p, a); }
     if (left) { const a = 1 - (now - left.t0) / 260; if (a > 0) drawRoute(B, left.i, left.k, now, a); else left = null; }
     if (sel >= 0 && now > selT) drawRoute(B, sel, drawn(now), now);
-    const ring = earth ? Math.max(8, planePx(distanceFor(geo.R, h), h) * .75) : 7;
+    const ring = earth ? Math.max(8, planePx(distanceFor(geo.R, geo.h ?? h), geo.h ?? h) * .75) : 7;
     for (const [i, r] of [[sel, ring + 1], [feature, ring], [hoverI, ring]]) {
       if (i < 0 || !P.vis[i] || (i === feature && i !== sel && i !== hoverI && (sel >= 0 || hoverI >= 0 || !flagUp))) continue;   // one ring at a time
       ctx.beginPath(); ctx.arc(P.x[i], P.y[i], r, 0, Math.PI * 2); ctx.strokeStyle = st.mark; ctx.lineWidth = i === sel ? 1.75 : 1.25; ctx.stroke();
@@ -290,6 +302,10 @@ export function mountGlobe(canvas, data, cfg) {
     get mode() { return mode; },
     get stats() { return earth && earth.stats; },   // what the close-up tiles are doing, for checks
     get selected() { return sel; },
+    get ready() { return !!earth && earth.ready; },
+    // the opening: fly in from the far view to the horizon, flights appearing outward from the part it settles on. Called again on the way, it gets there sooner.
+    land(ms) { return moveTo('horizon', cfg.lon0 * D2R, cfg.lat0 * D2R, ms, { wave: unit(50 * D2R, cfg.lon0 * D2R) }); },
+    redraw() { size(); draw(performance.now()); },
     size,
     // where a flight is on the canvas, or null when it's out of view
     at: i => i >= 0 && P.vis[i] ? [P.x[i], P.y[i]] : null,

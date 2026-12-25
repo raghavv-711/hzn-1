@@ -362,7 +362,7 @@ def write_horizon():
     for r in d["p"]:
         if r[3] is None or r[4] is None:
             continue
-        f = fuel_frac(r, ap)
+        f = trip_frac(r, ap)
         o, de = (ap[r[11]][0] if r[11] in ap else ""), (ap[r[12]][0] if r[12] in ap else "")
         cs = (r[1] or "").strip()
         i = len(meta)
@@ -379,7 +379,8 @@ def write_horizon():
         if o and de and cs[:3] in al and (r[2] or "").startswith(WIDEBODY) and .35 <= f <= .65 and 25 <= r[3] <= 58 and -40 <= r[4] <= 60:
             feat.append((-hav(ap[r[11]][2], ap[r[11]][3], ap[r[12]][2], ap[r[12]][3]), i))
     feat.sort()
-    out = {"t": d["t"], "n": len(meta), "pts": pts, "cls": "".join(cls), "meta": meta, "cities": cities, "at": at, "airlines": airlines, "feat": [i for _, i in feat[:12]]}
+    heard = sum(1 for r in d["p"] if not (len(r) > 17 and r[17]))  # the count every page shows: planes heard at the snapshot
+    out = {"t": d["t"], "n": len(meta), "heard": heard, "pts": pts, "cls": "".join(cls), "meta": meta, "cities": cities, "at": at, "airlines": airlines, "feat": [i for _, i in feat[:12]]}
     (DOCS / "assets" / "horizon.json").write_text(json.dumps(out, separators=(",", ":"), ensure_ascii=False))
 
 
@@ -398,6 +399,16 @@ def fuel_frac(r, ap):
     return round(max(0, f[0] - taxi - min(x, f[1])) / f[0], 2)
 
 
+def trip_frac(r, ap):
+    """Share of this trip's fuel still to burn (the safety reserve aside), 1 at takeoff and 0 on landing, or -1 when there's
+    no route or model. It's what a plane's colour shows on both globes."""
+    frac = fuel_frac(r, ap)
+    if frac < 0:
+        return -1
+    f = r[16]
+    return round(min(1, max(0, (frac * f[0] - f[2]) / max(f[0] - f[2], 1))), 2)
+
+
 def globe_points(d):
     """Dots for the landing page globe: land from the mask, flights with their fuel-left fraction (-1 = no route)."""
     from PIL import Image
@@ -409,7 +420,7 @@ def globe_points(d):
             land += [round(lat, 2), round(lon, 2)]
     ap, flights = d["ap"], []
     for r in d["p"]:
-        flights += [round(r[3], 2), round(r[4], 2), fuel_frac(r, ap)]
+        flights += [round(r[3], 2), round(r[4], 2), trip_frac(r, ap)]
     out = {"land": land, "flights": flights, "t": d["t"], "n": len(d["p"]), "modelled": sum(1 for r in d["p"] if len(r) > 16 and r[16])}
     (DOCS / "assets" / "globe-points.json").write_text(json.dumps(out, separators=(",", ":")))
 
@@ -505,6 +516,15 @@ setTimeout(arrived,8000);
 """
 
 
+def type_names():
+    """Plain names for the aircraft types the fuel model knows, e.g. B77W -> Boeing 777-300ER, for the Globe's flight card."""
+    sys.path.insert(0, str(SRC.parent))
+    import fuel_model as M
+    names = {k: v[1][0] for k, v in M.JETS.items() if v[1]}
+    names.update({k: v[0][0] for k, v in M.RATED.items() if v[0] and k not in names})
+    return names
+
+
 def build(data_json=None):
     write_glossary()  # first, so every page links the glossary's new version
     write_tour()
@@ -543,6 +563,7 @@ def build(data_json=None):
     for name, file in (("sky", "sky.js"), ("stars", "stars.bin"), ("milkyway", "milkyway.webp"), ("milkyway-small", "milkyway-small.webp"), ("moon", "moon.webp")):
         g = rep(g, f"__V_{name}__", version(DOCS / "assets" / file))
     g = rep(g, "replay.json?v=__RV__", f"replay.json?v={version(DOCS / 'globe' / 'replay.json')}")
+    g = rep(g, "const TYPES=__TYPES__;", "const TYPES=" + json.dumps(type_names(), separators=(",", ":"), sort_keys=True) + ";")
     write("globe", g)
 
     c = (SRC / "chip.html").read_text()

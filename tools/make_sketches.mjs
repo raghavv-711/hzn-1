@@ -310,9 +310,9 @@ sketch('beam', 200, 140, ({ g, CV, PL }) => {
 });
 sketch('key', 360, 110, ({ g, C, T }) => {
   g();
-  [[60, 'lo'], [180, 'mid'], [300, 'ink']].forEach(([x, c]) => C(x, 40, 56, dots(c)));  // as on the globes: red, amber, white
+  [[60, 'lo'], [180, 'ink'], [300, 'hi']].forEach(([x, c]) => C(x, 40, 56, dots(c)));  // as on the globes: amber near landing, white on the way, blue just after takeoff
   g();
-  T(60, 100, 'near reserve', 23, 'c-ink'); T(180, 100, 'low', 23, 'c-ink'); T(300, 100, 'plenty', 23, 'c-ink');
+  T(60, 100, 'landing soon', 20, 'c-ink'); T(180, 100, 'on its way', 20, 'c-ink'); T(300, 100, 'just took off', 20, 'c-ink');
 });
 
 // for the Dashboard: a swimming pool, the four "what if" ideas, and four aircraft seen from above, drawn to one scale

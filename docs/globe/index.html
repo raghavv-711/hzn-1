@@ -4,7 +4,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="../assets/touch-icon.png">
-<link rel="stylesheet" href="../assets/site.css?v=574ae0f363">
+<link rel="stylesheet" href="../assets/site.css?v=9ac661a1f6">
 <script src="../assets/analytics.js?v=d8e57b82e5" defer></script>
 <script src="../assets/sitenav.js?v=43473671c5" defer></script>
 <script src="../assets/motion.js?v=fb35395351" defer></script>
@@ -153,7 +153,7 @@ kbd{font:500 11px/1 var(--f-mono);color:var(--muted);border:1px solid var(--line
 .board{gap:10px}
 .btabs{align-self:flex-start}
 .btabs i{display:inline-block;width:12px;height:2px;border-radius:1px;margin-right:7px;vertical-align:middle}
-.btabs .arr{background:#7cc4ff}.btabs .dep{background:#b69cff}
+.btabs .arr{background:#fa8f3d}.btabs .dep{background:#73c2ff}
 .apfuel{display:flex;flex-direction:column;gap:3px;font-size:12.5px;color:var(--muted)}
 .apfuel b{font:500 24px/1.1 var(--f-mono);letter-spacing:-.02em;color:var(--text)}
 .apfuel b small{font-size:13px;color:var(--muted);margin-left:4px;letter-spacing:0}
@@ -163,7 +163,7 @@ kbd{font:500 11px/1 var(--f-mono);color:var(--muted);border:1px solid var(--line
 .brow:hover,.brow:focus-visible{background:rgba(255,255,255,.06)}
 .brow:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
 .brow .b1{display:flex;flex-direction:column;min-width:0}
-.brow .fw{font-weight:500;font-size:12.5px}.brow .fw.mid{color:#f5b041}.brow .fw.lo,.brow .fw.dead{color:#ff7a70}
+.brow .fw{font-weight:500;font-size:12.5px}.brow .fw.hi{color:#73c2ff}.brow .fw.lo{color:#fa8f3d}.brow .fw.dead{color:#ff7a70}
 .brow .b1 b{font-weight:500;font-size:13.5px}
 .brow small{font-size:11.5px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .brow .b2{display:flex;flex-direction:column;align-items:flex-end;font-size:13px}
@@ -226,6 +226,7 @@ kbd{font:500 11px/1 var(--f-mono);color:var(--muted);border:1px solid var(--line
 .brow[aria-pressed="true"]{background:rgba(255,255,255,.09)}
 .brow .share{grid-column:1/-1;height:3px;border-radius:2px;background:rgba(255,255,255,.07);margin-top:4px}
 .brow .share i{display:block;height:100%;border-radius:2px;background:#ffc46b}
+.tripbar{width:64px;height:8px;border-radius:4px;background:linear-gradient(90deg,#fa8f3d,#f2f2f0,#73c2ff)}
 .wedge{width:64px;height:9px;background:linear-gradient(90deg,#a8713a,#ffe2b0);clip-path:polygon(0 40%,100% 0,100% 100%,0 60%)}
 body.routes-on .city:not(.end){display:none}
 /* the toolbar: what the globe shows, then three groups of tools whose names appear on hover (always, on phones) */
@@ -370,6 +371,7 @@ body.riding #card,body.riding #board,body.riding .bar,body.riding .key,body.ridi
 }
 /* a phone on its side: an open card gets the height the key and the toolbar would take */
 @media (max-height:500px) and (min-width:761px){body.card-open :is(.key,.bar){display:none}.card{max-height:calc(100vh - var(--side-top) - 16px)}}
+@media (max-width:480px){.key{max-width:calc(100vw - 108px)}}  /* room for the credits button beside it */
 @media (max-width:385px){.now{font-size:14px;padding:5px 6px}.key{padding:8px 9px;font-size:12px}.key-list{column-gap:9px}#attrib .cred-btn{padding:9px}.seg button{padding:10px 5px;font-size:12.5px}}
 @media (prefers-reduced-motion:reduce){.more-btn svg{transition:none}}
 @media (prefers-reduced-motion:no-preference){
@@ -428,9 +430,9 @@ html.still-mode body>:not(#globe){display:none!important}
 <section class="about glass" role="dialog" aria-modal="true" aria-labelledby="aboutTitle">
   <button class="icon-btn x" id="aboutClose" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
   <h2 id="aboutTitle">How to read the globe</h2>
-  <p class="lede">Each plane is a real flight, recorded at <b id="snapWhen"></b>. White ones have plenty of fuel left, amber ones are running low and red ones are close to their reserve.</p>
+  <p class="lede">Each plane is a real flight, recorded at <b id="snapWhen"></b>. Its colour is how much of this trip's fuel it still has to burn: blue just after takeoff, white about halfway, amber as it nears its destination. Every flight keeps a safety reserve on top, so amber is normal, not a warning.</p>
   <ul>
-    <li><b>Click a plane</b> for its fuel gauge, its route and the path it has flown. The white mark on the gauge is its safety reserve. The short tail behind each plane shows which way it's heading. Grey planes have no known route, so no estimate.</li>
+    <li><b>Click a plane</b> for its fuel gauge, its route and the path it has flown. The gauge runs from takeoff to landing; the safety reserve it keeps on top is under More details. The short tail behind each plane shows which way it's heading. Grey planes have no known route, so no estimate.</li>
     <li><b>The blue glow</b> marks the busiest skies. From far away only some of the planes there are drawn, picked evenly, so they don't pile up. Zoom in and the rest appear.</li>
     <li><b>Follow this flight</b>, on a flight's card, puts the camera behind the plane and counts its fuel down as it flies. Drag to look around it, and tap another plane to switch.</li>
     <li><b>Search</b> a flight number (UA123 or “Delta 123”), a route (JFK to LHR), city or airport, or ask “longest flight” or “A380s over Europe”. Press <b>/</b> to start typing from anywhere. Views and tools are there too: try “weather” or “replay”.</li>
@@ -604,6 +606,16 @@ const DATA=Object.assign({},window.FH_DATA);
 const R_E=6371, D2R=Math.PI/180;
 const FUEL_WH=4190, ETA=0.9, RES_H=0.75, OVH_TO=0.25, OVH_TRIP=0.4, MAX_EXTRAP_H=1.5, MAX_DRIFT_H=0.75;
 const CLS={0:'Heavy widebody',1:'Widebody',2:'Narrowbody',3:'Regional jet',4:'Turboprop',5:'Business jet',6:'Piston',7:'Helicopter'};
+// plain names for the aircraft types the fuel model knows (stamped by build_site.py from fuel_model.py); anything else gets
+// its registry entry tidied: "THE BOEING COMPANY 777-333ER" reads "Boeing 777-333ER"
+const TYPES={"A19N":"Airbus A319neo","A20N":"Airbus A320neo","A21N":"Airbus A321neo","A319":"Airbus A319","A320":"Airbus A320","A321":"Airbus A321-200","A332":"Airbus A330-200","A333":"Airbus A330-300","A338":"Airbus A330-800","A339":"Airbus A330-900","A343":"Airbus A340-300","A359":"Airbus A350-900","A35K":"Airbus A350-1000","A388":"Airbus A380","AT43":"ATR 42-600","AT45":"ATR 42-600","AT46":"ATR 42-600","AT72":"ATR 72-600","AT75":"ATR 72-600","AT76":"ATR 72-600","B37M":"Boeing 737 MAX 7","B38M":"Boeing 737 MAX 8","B39M":"Boeing 737 MAX 9","B733":"Boeing 737-300","B736":"Boeing 737-600","B737":"Boeing 737-700","B738":"Boeing 737-800","B739":"Boeing 737-900ER","B744":"Boeing 747-400","B748":"Boeing 747-8","B752":"Boeing 757-200","B753":"Boeing 757-300","B762":"Boeing 767-200ER","B763":"Boeing 767-300ER","B764":"Boeing 767-400ER","B772":"Boeing 777-200","B773":"Boeing 777-300","B77L":"Boeing 777-200LR","B77W":"Boeing 777-300ER","B788":"Boeing 787-8","B789":"Boeing 787-9","B78X":"Boeing 787-10","BCS1":"Airbus A220-100","BCS3":"Airbus A220-300","CRJ1":"Bombardier CRJ100","CRJ2":"Bombardier CRJ200","CRJ7":"Bombardier CRJ700","CRJ9":"Bombardier CRJ900","CRJX":"Bombardier CRJ1000","D328":"Dornier 328","DH8D":"Bombardier Dash 8 Q400","E135":"Embraer ERJ-135ER","E145":"Embraer ERJ-145ER","E170":"Embraer E-Jet-170","E190":"Embraer E-Jet-190","E195":"Embraer E-Jet-195","E290":"Embraer E-Jet E2-190","E295":"Embraer E-Jet E2-195","E45X":"Embraer ERJ-145ER","E75L":"Embraer E-Jet-175","E75S":"Embraer E-Jet-175","KODI":"Quest Kodiak","PC12":"Pilatus PC-12","SB20":"Saab 2000","SF34":"Saab 340"};
+const MAKERS=[[/^(THE )?BOEING( COMPANY)?\b/i,'Boeing'],[/^AIRBUS( CANADA LP| S\.?A\.?S\.?| SAS| INDUSTRIE| HELICOPTERS)?\b/i,'Airbus'],
+  [/^EMBRAER([- ]EMPRESA BRASILEIRA DE| S\.?\s?A\.?| EXECUTIVE AIRCRAFT INC)?\b/i,'Embraer'],[/^BOMBARDIER( INC\.?)?\b/i,'Bombardier'],
+  [/^TEXTRON AVIATION( INC)?\b/i,'Cessna'],[/^CESSNA( AIRCRAFT CO)?\b/i,'Cessna'],[/^GULFSTREAM( AEROSPACE( CORP)?)?\b/i,'Gulfstream'],
+  [/^ATR\b.*?(?=\d|$)/i,'ATR '],[/^DE HAVILLAND( AIRCRAFT OF CANADA( LTD)?)?\b/i,'De Havilland'],[/^PILATUS( AIRCRAFT( LTD)?)?\b/i,'Pilatus']];
+function planeName(p,model){if(TYPES[p.type])return TYPES[p.type];if(!model)return p.type||'';
+  let m=model.trim();for(const [re,name] of MAKERS)if(re.test(m)){m=(name+' '+m.replace(re,'').trim()).replace(/\s+/g,' ').trim();break;}
+  return m===m.toUpperCase()?m.replace(/\b([A-Z])([A-Z]+)\b/g,(w,a,b)=>w.length<=3?w:a+b.toLowerCase()):m;}
 const PERF={0:[150000,7600,490],1:[100000,5600,485],2:[21000,2450,450],3:[9500,1600,430],4:[5000,650,280],5:[7000,850,450],6:[150,30,120],7:[600,250,120]};
 const SIZE=[1.45,1.25,1,.85,.75,.7,.6,.6];  // by class, so a jumbo looks bigger than a regional jet
 const AP=DATA.ap;
@@ -680,9 +692,9 @@ function usedAt(p,flown){const f=p.fm;const taxi=Math.max(0,f[0]-f[1]-f[2]);
   const x=flown<f[3]?f[4]*flown/Math.max(f[3],1e-6):f[4]+(flown-f[3])*f[5];return taxi+Math.min(x,f[1]);}
 function fuelState(p){const flown=Math.max(0,p.Dk-p.rem);
   if(p.fm&&p.fm[0]){const f=p.fm;const used=Math.min(f[0],usedAt(p,flown));const rem=f[0]-used;const u=f[9]*f[0];
-    return {flown,used,rem,frac:rem/f[0],tank:rem/f[6],reserve:f[2],lo:Math.max(0,rem-u),hi:Math.min(f[6],rem+u)};}
+    return {flown,used,rem,frac:rem/f[0],trip:clamp((rem-f[2])/Math.max(f[0]-f[2],1),0,1),tank:rem/f[6],reserve:f[2],lo:Math.max(0,rem-u),hi:Math.min(f[6],rem+u)};}
   const used=Math.min(p.planned,p.burnEff*(flown/p.ck+OVH_TO));const rem=p.planned-used;
-  return {flown,used,rem,frac:rem/p.planned,tank:rem/p.cap,reserve:p.burnEff*RES_H};}
+  const res=p.burnEff*RES_H;return {flown,used,rem,frac:rem/p.planned,trip:clamp((rem-res)/Math.max(p.planned-res,1),0,1),tank:rem/p.cap,reserve:res};}
 // the light outside a plane: the sun's height (degrees) above the horizon as seen from up there. At 38,000 ft the horizon
 // sits 3.5 degrees lower, so the sun sets later than on the ground below. kind: day, night, sunset or sunrise.
 const sunHigh=(pos,ft,sun)=>(Math.asin(clamp(pos.dot(sun),-1,1))+Math.acos(1/(1+Math.max(0,ft)*.0003048/R_E)))/D2R;
@@ -778,7 +790,7 @@ scene.add(new THREE.Mesh(new THREE.SphereGeometry(1.08,96,96),new THREE.ShaderMa
 // It loads once the Earth is drawn (the Milky Way alone is 2 MB, or 0.6 MB on a phone), and fades in.
 let SKY=null;
 function loadSky(){if(loadSky.on||STILL_MODE||FH_LITE)return;loadSky.on=1;
-import('../assets/sky.js?v=d418de72d0').then(m=>{SKY=m.skyThree(THREE,scene,[vec(0,0),vec(0,90),vec(90,0)],
+import('../assets/sky.js?v=6cab66dccf').then(m=>{SKY=m.skyThree(THREE,scene,[vec(0,0),vec(0,90),vec(90,0)],
   {stars:'../assets/stars.bin?v=6b3818f7d7',milky:EARTH_HI?'../assets/milkyway.webp?v=6af65d6bc3':'../assets/milkyway-small.webp?v=4de4434d2b',moon:'../assets/moon.webp?v=d5f119dcdf'},dprNow());sunAt=-1;}).catch(e=>console.warn('Sky failed to load',e));}
 
 // ---------- close-up imagery: Sentinel-2 cloudless tiles (10 m per pixel), streamed in only for the area in view ----------
@@ -1250,8 +1262,8 @@ $('areaRadius').addEventListener('change',()=>{if(!area.circle)return;const v=$(
   flyTo(area.circle.v.clone(),area.air?streamDist():1+clamp(area.circle.km*2.6*fitScale()/R_E,.05,2.5));});
 
 // ---------- airport view: an airport's arrivals streaming in and its departures streaming out ----------
-// Every flight on file to or from the airport is drawn from the plane to the airport (arrivals, blue) or from the
-// airport to the plane (departures, violet), with pulses running along it the way the plane flies.
+// Every flight on file to or from the airport is drawn from the plane to the airport (arrivals, amber) or from the
+// airport to the plane (departures, blue), with pulses running along it the way the plane flies.
 function radiusMenu(airport){const el=$('areaRadius'),has=el.options[0].value==='all';
   if(airport&&!has){const o=document.createElement('option');o.value='all';o.textContent='all its flights';el.insertBefore(o,el.firstChild);}else if(!airport&&has)el.remove(0);}
 const STREAM_N=40;
@@ -1262,7 +1274,7 @@ const streamMat=new THREE.ShaderMaterial({uniforms:streamU,transparent:true,prem
   fragmentShader:`uniform float time;uniform float outw;uniform float gain;varying vec4 vI;
 void main(){float ph=fract((vI.y>.5?-vI.x:vI.x)*7.+time+vI.z);  // rises along the path against the flow, so a pulse is brightest at its head
   float pulse=pow(1.-ph,5.);
-  vec3 c=vI.y>.5?vec3(.71,.61,1.):vec3(.49,.77,1.);
+  vec3 c=vI.y>.5?vec3(.45,.76,1.):vec3(.98,.56,.24);
   float a=(.1+.75*pulse)*vI.w*gain*(abs(vI.y-outw)<.5?1.:.4);gl_FragColor=vec4(c*a,a);}`});
 
 let streams=null;
@@ -1300,22 +1312,23 @@ function apFuelHTML(code,arr,dep){
   return '<div class="apfuel"><span>Fuel burned so far</span><b>'+tons(used)+'<small>t</small></b><span>by the flights in the air to and from here</span></div>';}
 
 // ---------- colors ----------
-// planes with plenty of fuel are a quiet white; they warm to amber as fuel runs low and to red near the reserve, so the
-// eye goes to the few that matter. Electric: white if the flight could be finished on batteries, red if not.
-const C_HI=[.88,.91,.95],C_MID=[.96,.69,.25],C_LO=[1,.38,.33],C_DIM=[.50,.55,.61],C_DEAD=[.74,.31,.30];  // C_DEAD: a muted red, as most flights can't be electric
-const LOW=.3,NEAR=.1;  // fuel-left fractions where white turns amber, and amber turns red
-function ramp(t,out){t=clamp(t,0,1);let a,b,f;if(t<NEAR){a=C_LO;b=C_LO;f=0;}else if(t<LOW){a=C_LO;b=C_MID;f=(t-NEAR)/(LOW-NEAR);}
-  else{a=C_MID;b=C_HI;f=clamp((t-LOW)/.2,0,1);}
+// a plane's colour is how much of this trip's fuel it still has to burn (its safety reserve aside): a clear blue just after
+// takeoff, white around the middle and amber as it nears its destination (blue, so it stands apart from the city lights). Every flight lands with its reserve, so none of these
+// is a warning; the colour shows where each plane is in its trip, weighted by fuel (a climb burns more than a cruise).
+// Planes with no known route are a darker grey. Electric: white if the flight could be finished on batteries, red if not.
+const C_HI=[.45,.76,1],C_MID=[.95,.95,.94],C_LO=[.98,.56,.24],C_DIM=[.42,.44,.47],C_OK=[.90,.93,.97],C_DEAD=[.74,.31,.30];  // C_DEAD: a muted red, as most flights can't be electric
+const MIDT=.5;  // trip fuel left where the colour is white
+function ramp(t,out){t=clamp(t,0,1);const [a,b,f]=t<MIDT?[C_LO,C_MID,t/MIDT]:[C_MID,C_HI,(t-MIDT)/(1-MIDT)];
   out[0]=a[0]+(b[0]-a[0])*f;out[1]=a[1]+(b[1]-a[1])*f;out[2]=a[2]+(b[2]-a[2])*f;return out;}
 const rgb=c=>'rgb('+c.map(v=>Math.round(v*255)).join(',')+')';
 const rgba=(c,a)=>'rgba('+c.map(v=>Math.round(v*255)).join(',')+','+a+')';
 function recolor(){
   for(const p of planes){const i=p.idx;let s=SIZE[p.cls],c=[0,0,0];
     if(p.landed||(area.on&&!p.inA&&p!==state.sel)||(state.q&&!state.q.set.has(p)&&p!==state.sel)||(routes.on&&!routes.planes.has(p)&&p!==state.sel)){aSize[i]=0;p.col=C_DIM;continue;}
-    if(routes.on&&p.B){const k=routes.sel&&routes.planes.get(p)!==routes.sel?.4:1;c=C_HI.map(v=>v*k);s*=.8;}  // there the arcs carry the colour
-    else if(!p.B){c=C_DIM.slice();s*=.85;}
-    else if(state.mode==='fuel')ramp(fuelState(p).frac,c);
-    else if(elecState(p,state.dens).feasible)c=C_HI.slice();else{c=C_DEAD.slice();s*=.85;}
+    if(routes.on&&p.B){const k=routes.sel&&routes.planes.get(p)!==routes.sel?.4:1;c=C_OK.map(v=>v*k);s*=.8;}  // there the arcs carry the colour
+    else if(!p.B){c=C_DIM.slice();s*=.75;}
+    else if(state.mode==='fuel')ramp(fuelState(p).trip,c);
+    else if(elecState(p,state.dens).feasible)c=C_OK.slice();else{c=C_DEAD.slice();s*=.85;}
     if(p.est&&p!==state.sel){c=[c[0]*.55+.06,c[1]*.55+.07,c[2]*.55+.09];s*=.85;}  // estimated: out of receiver range, moved along its route
     if(p===state.sel){s=1.7;c=[1,1,1];}else if(p===state.hover)s*=1.4;
     if(p===ride.p||p===leave.p)s=0;  // drawn as a 3D model instead
@@ -1433,7 +1446,12 @@ function summary(){
     setNow('<b>'+fmt(Math.round(lerp(A.n,B.n,f)))+' planes</b> were burning about <b>'+rough(lerp(A.burn,B.burn,f)/1000)+'</b> of fuel an hour');return;}
   if(routes.on){live.rate=0;live.about=null;setNow('These <b>'+routes.list.length+' routes</b> burn about <b>'+rough(routes.burn/1000)+'</b> of fuel an hour, <b>'+fmt(routes.share*100)+'%</b> of the total');}
   let all=0,air=0,burn=0,rt=0,feas=0;
-  for(const p of planes){if(p.landed)continue;all++;if(area.on&&!p.inA)continue;if(state.q&&!state.q.set.has(p))continue;air++;burn+=p.burnEff;if(p.B&&state.mode==='elec'){rt++;if(elecState(p,state.dens).feasible)feas++;}}
+  // counted the way the Dashboard and the home page count them: planes heard at the snapshot (not the ones whose position
+  // is only estimated), and fuel only for those the model covers. The whole-world figures stay those of the snapshot, so
+  // they don't shrink as planes land; a place or a question counts the planes still flying there.
+  const whole=!area.on&&!state.q;
+  for(const p of planes){if(p.est)continue;if(whole){air++;if(p.fm)burn+=p.fm[7];}if(p.landed)continue;all++;if(!whole){if(area.on&&!p.inA)continue;if(state.q&&!state.q.set.has(p))continue;air++;if(p.fm)burn+=p.fm[7];}
+    if(p.B&&state.mode==='elec'&&(whole||(!area.on||p.inA)&&(!state.q||state.q.set.has(p)))){rt++;if(elecState(p,state.dens).feasible)feas++;}}
   const mins=Math.round((Date.now()-LOADED)/60000);
   const ageH=(Date.now()-SNAP)/3.6e6,stale=ageH>2.5;$('snap').classList.toggle('stale',stale);
   const age=ageH<48?Math.round(ageH)+' hours':Math.round(ageH/24)+' days';
@@ -1443,7 +1461,7 @@ function summary(){
   const where=asked+(!area.on||(state.q&&/(^| · )over /.test(state.q.label))?'':area.air?' to and from '+esc(area.name):area.circle?' within '+fmt(area.circle.km)+' km of '+esc(area.name):' over '+esc(area.name));
   if(routes.on)return;
   if(state.mode==='fuel'){if(live.about!==where){live.about=where;live.kg=0;live.at=Date.now();}live.rate=burn;
-    setNow(air?'<b>'+fmt(air)+' plane'+(air===1?'':'s')+'</b>'+where+(air===1?' is':' are')+' burning about <b>'+rough(burn/1000)+'</b> of fuel an hour: <b id="nowTick"></b> since you started watching':'No planes'+where+' in this snapshot');}
+    setNow(air?'<b>'+fmt(air)+' plane'+(air===1?'':'s')+'</b>'+where+(air===1?' is':' are')+' burning about <b>'+(burn<1000?fmt(Math.round(burn/100)*100)+'\u00a0kg':rough(burn/1000))+'</b> of fuel an hour':'No planes'+where+' in this snapshot');}
   else{live.rate=0;live.about=null;setNow('<b>'+fmt(feas)+'</b> of '+fmt(rt)+' flights'+where+' could finish on batteries, <b>'+fmt(rt?feas/rt*100:0,1)+'%</b>');}
 }
 
@@ -1453,10 +1471,10 @@ const dur=h=>{const m=Math.max(0,Math.round(h*60));return m<60?m+' min':Math.flo
 const EMERGENCY={'7500':'Hijack code 7500','7600':'Radio failure 7600','7700':'Emergency 7700'};
 const row=(k,v)=>v===''||v==null?'':'<dt>'+esc(k)+'</dt><dd>'+v+'</dd>';
 // the big gauge: how full (0 to 1), the colour, the safety reserve's place on it and the words around it
-function gaugeHTML(full,col,reserve,unit,word,note){const pct=Math.round(clamp(full,0,1)*100),A='M22 108A78 78 0 0 1 178 108',w=Math.PI*(1-clamp(reserve||0,0,1)),c=Math.cos(w),n=Math.sin(w);
+function gaugeHTML(full,col,reserve,unit,word,note,top,bottom){const pct=Math.round(clamp(full,0,1)*100),A='M22 108A78 78 0 0 1 178 108',w=Math.PI*(1-clamp(reserve||0,0,1)),c=Math.cos(w),n=Math.sin(w);
   const at=r=>(100+r*c).toFixed(1)+' '+(108-r*n).toFixed(1);
   return '<div class="gauge"><svg viewBox="0 20 200 106" role="img" aria-label="'+esc(pct+'% '+unit+'. '+word)+'"><path d="'+A+'"/>'+(pct?'<path d="'+A+'" pathLength="100" stroke-dasharray="'+pct+' 200" style="stroke:'+col+'"/>':'')+
-    (reserve?'<path class="res" d="M'+at(69)+'L'+at(89)+'"/>':'')+'<text class="pct" x="100" y="92">'+pct+'<tspan>%</tspan></text><text x="100" y="110">'+unit+'</text><text x="22" y="124">Empty</text><text x="178" y="124">Full</text></svg>'+
+    (reserve?'<path class="res" d="M'+at(69)+'L'+at(89)+'"/>':'')+'<text class="pct" x="100" y="92">'+pct+'<tspan>%</tspan></text><text x="100" y="110">'+unit+'</text><text x="22" y="124">'+(bottom||'Empty')+'</text><text x="178" y="124">'+(top||'Full')+'</text></svg>'+
     '<div class="word"><span style="color:'+col+'">'+esc(word)+'</span>'+(note?' <small>· '+note+'</small>':'')+'</div></div>';}
 function cardHTML(){
   const p=state.sel;const ac=p.info?{reg:p.info[0],model:p.info[1],operator:p.info[2],year:p.info[3],mil:p.info[4]==='1'}:{};
@@ -1470,7 +1488,7 @@ function cardHTML(){
   if(light==='sunset'||light==='sunrise')chips.push('<span class="chip dusk">Flying through '+light+'</span>');
   if(p.est&&!p.landed)chips.push('<span class="chip" title="Out of range of the receivers since '+ct(p.t0)+'. Its position is worked out from its route and last speed.">Estimated position</span>');
   let h='<div class="card-head"><div><div class="cs">'+esc(p.cs)+'</div>'+(al?'<div class="airline">'+esc(al[0])+'</div>':'')+
-    '<div class="sub">'+esc([ac.model||p.type,CLS[p.cls]].filter(Boolean).join(' · '))+'</div></div>'+
+    '<div class="sub">'+esc([planeName(p,ac.model),CLS[p.cls]].filter(Boolean).join(' · '))+'</div></div>'+
     '<button class="icon-btn" id="closeCard" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>';
   if(chips.length)h+='<div class="chips">'+chips.join('')+'</div>';
   const fs=p.B?fuelState(p):null,e=p.B&&state.mode==='elec'?elecState(p,state.dens):null;
@@ -1478,7 +1496,7 @@ function cardHTML(){
       (state.mode==='fuel'?(p.fm?'It was burning about <strong class="num">'+fmt(p.burnEff)+' kg an hour</strong>.':'Planes this size typically burn <strong class="num">'+fmt(p.burn)+' kg an hour</strong>.'):'With '+fmt(state.dens)+' Wh/kg batteries it could fly about <strong class="num">'+fmt(elecState(p,state.dens).endH*60)+' min</strong>.')+'</div></div>';
   else{const prog=(clamp(fs.flown/p.Dk,0,1)*100).toFixed(1);
     h+=e?gaugeHTML(e.batt,e.batt>0?rgb(ramp(e.batt,[0,0,0])):'var(--bad)',0,'battery left',e.feasible?'It would make it':e.xdead>0?'It would run out after '+fmt(e.xdead)+' km':'It would run out while climbing')
-      :gaugeHTML(fs.tank,rgb(ramp(fs.frac,[0,0,0])),fs.reserve/p.cap,'of a full tank',p.landed?'Landed':fuelWord(p)[1],'estimate');
+      :gaugeHTML(fs.trip,rgb(ramp(fs.trip,[0,0,0])),0,'of its trip fuel left',p.landed?'Landed':fuelWord(p)[1],'estimate','Takeoff','Landing');
     h+='<div class="route"><div class="route-ends"><div><b>'+esc(AP[p.o][0])+'</b><span>'+esc(AP[p.o][1])+'</span></div><div><b>'+esc(AP[p.d][0])+'</b><span>'+esc(AP[p.d][1])+'</span></div></div>'+
       '<div class="track"><div class="done" style="width:'+prog+'%"></div>'+(e&&!e.feasible?'<div class="dead" style="left:'+clamp(e.xdead/p.Dk,0,1)*100+'%"></div>':'')+
       '<div class="me" style="left:'+prog+'%"></div></div>'+
@@ -1490,17 +1508,17 @@ function cardHTML(){
   const ll=toLatLon(p.pos);const vr=p.vr>300?'▲ '+fmt(p.vr)+' ft/min':p.vr<-300?'▼ '+fmt(-p.vr)+' ft/min':'Level';
   h+='<div class="more">';
   if(p.est)h+='<div class="eta">Last heard at '+ct(p.t0)+'. Since then it has been out of range of the receivers, so it\'s shown where its route and speed put it.</div>';
-  if(p.B){const toRes=(fs.rem-fs.reserve)/p.burnEff;
+  if(p.B){const atLand=fuelAtArrival(p);
     if(state.mode==='elec'){const b=elecState(p,state.dens);h+='<div class="sect"><h3>If it were electric</h3><dl class="dl">'+row('Batteries tried',fmt(state.dens)+' Wh/kg')+row('This trip needs at least',fmt(p.needDens)+' Wh/kg')+(b.feasible?'':row('Would run out after',fmt(b.xdead)+' of '+fmt(p.Dk)+' km'))+'</dl></div>';}
     h+='<div class="sect"><h3>Fuel <span style="text-transform:none;letter-spacing:0">(estimated)</span></h3><dl class="dl">'+
       row('On board now',fmt(fs.rem)+' kg')+(fs.hi!==undefined?row('Likely between',fmt(Math.round(fs.lo/100)*100)+' and '+fmt(Math.round(fs.hi/100)*100)+' kg'):'')+
       row('At takeoff',fmt(p.planned)+' kg')+row('Burned so far',fmt(fs.used)+' kg')+row('Burning now',fmt(p.burnEff)+' kg an hour')+
-      row('Safety reserve',fmt(fs.reserve)+' kg')+row('Until it reaches its reserve',toRes>0?fmt(toRes,1)+' h':'On reserve now')+row('CO₂ released so far',fmt(fs.used*3.16/1000,1)+' t')+
+      row('Left when it lands',p.landed?'':fmt(Math.round(atLand/100)*100)+' kg')+row('Safety reserve',fmt(fs.reserve)+' kg')+row('CO₂ released so far',fmt(fs.used*3.16/1000,1)+' t')+
       row('Fuel model',p.fm?esc(p.fm[8])+' · ±'+fmt(p.fm[9]*100)+'%':'Rough, from its size')+'</dl></div>';}
   h+='<div class="sect"><h3>At this moment</h3><dl class="dl">'+(p.B?row('Distance flown',fmt(fs.flown)+' of '+fmt(p.Dk)+' km'):'')+row('Height',fmt(p.alt)+' ft')+row('Speed',fmt(p.gs)+' kt · '+fmt(p.gs*1.852)+' km/h')+
     row('Climbing / descending',vr)+row('Heading',fmt(p.trk)+'°')+row('Outside',light?LIGHT_WORD[light]+(l=>l?', '+l:'')(nextLight(p)):'')+row('Squawk code',p.sq?esc(p.sq):'')+
     row('Position',fmt(Math.abs(ll[0]),2)+'°'+(ll[0]>=0?'N':'S')+' '+fmt(Math.abs(ll[1]),2)+'°'+(ll[1]>=0?'E':'W'))+row('Reported at',ct(p.t0))+'</dl></div>';
-  h+='<div class="sect"><h3>The plane</h3><dl class="dl">'+row('Model',esc(ac.model||p.type||'Unknown'))+row('Registration',esc(ac.reg||''))+row('Operator',esc(ac.operator||''))+
+  h+='<div class="sect"><h3>The plane</h3><dl class="dl">'+row('Model',esc(planeName(p,ac.model)||'Unknown'))+(ac.model&&planeName(p,ac.model)!==planeName({},ac.model)?row('Registered as',esc(planeName({},ac.model))):'')+row('Registration',esc(ac.reg||''))+row('Operator',esc(ac.operator||''))+
     row('Built',esc(ac.year||''))+row('Registered in',esc(p.country||''))+row('Plane ID',p.hex.toUpperCase())+(al&&al[1]?row('Airline country',esc(al[1])):'')+'</dl></div>';
   h+='<div class="links"><a href="https://adsb.lol/?icao='+p.hex+'" target="_blank" rel="noopener">Where is it now? (adsb.lol) ↗</a>'+
     (/^[A-Z]{3}\d/.test(p.cs)?'<a href="https://www.flightaware.com/live/flight/'+encodeURIComponent(p.cs)+'" target="_blank" rel="noopener">FlightAware ↗</a>':'')+'</div>'+
@@ -1554,7 +1572,7 @@ function onScreen(){const cam=camera.position,d=cam.length(),cd=cam.clone().norm
   return out.sort((a,b)=>a.r-b.r);}
 function fuelWord(p){if(!p.B)return ['','No route on file'];
   if(state.mode==='elec')return elecState(p,state.dens).feasible?['hi','Makes it on batteries']:['dead','Runs out'];
-  const f=fuelState(p).frac;return f<NEAR?['lo','Near reserve']:f<LOW?['mid','Low on fuel']:['hi','Plenty of fuel'];}
+  const t=fuelState(p).trip;return t<.15?['lo','Landing soon']:t<.8?['mid','On its way']:['hi','Just took off'];}
 function renderList(el){
   // keep the list still while someone is moving through it with the keyboard or a screen reader
   if(!el.hidden&&el._list&&el.contains(document.activeElement)&&document.activeElement.id!=='boardClose')return;
@@ -1609,7 +1627,8 @@ function updateShift(){const el=ride.p?$('ride'):!card.hidden?card:!$('board').h
 card.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;
   if(b.id==='closeCard')select(null);
   else if(b.id==='rideBtn')startRide(state.sel);
-  else if(b.id==='moreBtn'){state.more=!state.more;if(PHONE())card.classList.toggle('full',state.more);renderCard();}
+  else if(b.id==='moreBtn'){state.more=!state.more;if(PHONE())card.classList.toggle('full',state.more);renderCard();
+    if(state.more){const m=$('moreBtn');if(m)card.scrollTo({top:Math.max(0,m.offsetTop-12),behavior:reduce?'auto':'smooth'});}}
   else if(b.id==='copyLink'){const p=state.sel;if(!p)return;const url=location.origin+location.pathname+'#flight/'+encodeURIComponent(p.cs||p.hex);
     try{await navigator.clipboard.writeText(url);toast('Link copied');}catch(err){prompt('Copy this link',url);}}
   else if(b.id==='sharePic')sharePicture(state.sel);
@@ -1637,9 +1656,9 @@ function flightPicture(p){const W=1200,H=630,c=document.createElement('canvas');
   if(p.B){text(AP[p.o][0]+'  →  '+AP[p.d][0],276,'500 40px '+mono,'#eef3f8');
     text((AP[p.o][1]||'')+' to '+(AP[p.d][1]||''),316,'400 24px '+sans,'#9fb0c2');
     const w=fuelWord(p),f=fuelState(p);
-    g.fillStyle=w[0]==='lo'||w[0]==='dead'?'#ff7a70':w[0]==='mid'?'#f5b041':'#e0e7f0';g.beginPath();g.arc(x+9,395,9,0,7);g.fill();
+    g.fillStyle=w[0]==='dead'?'#ff7a70':state.mode==='elec'?'#e0e7f0':rgb(ramp(f.trip,[0,0,0]));g.beginPath();g.arc(x+9,395,9,0,7);g.fill();
     g.font='500 30px '+sans;g.fillText(w[1],x+30,406);
-    text(state.mode==='elec'?'If it flew on batteries as heavy as its full fuel load':'About '+fmt(f.rem)+' kg of fuel on board · '+Math.round(clamp(f.tank,0,1)*100)+'% of a full tank',446,'400 24px '+sans,'#9fb0c2');}
+    text(state.mode==='elec'?'If it flew on batteries as heavy as its full fuel load':'About '+fmt(f.rem)+' kg of fuel on board · '+Math.round(f.trip*100)+'% of its trip fuel left',446,'400 24px '+sans,'#9fb0c2');}
   else text('No route on file, so no fuel estimate',276,'400 28px '+sans,'#9fb0c2');
   text('Fuel Horizon',H-64,'600 26px '+sans,'#eef3f8');
   text('hzn1.com · recorded '+$('snapWhen').textContent+' · fuel is an estimate',H-34,'400 19px '+sans,'#8796a8');
@@ -1657,8 +1676,8 @@ async function sharePicture(p){if(!p)return;const id=p.cs||p.hex.toUpperCase(),u
 function renderKey(){
   const sw=(c,t)=>'<li><span class="sw" style="background:'+rgb(c)+'"></span>'+t+'</li>';
   $('key').innerHTML='<ul class="key-list">'+(routes.on?'<li>Less fuel <span class="wedge"></span> More fuel an hour</li>':state.mode==='elec'
-    ?sw(C_HI,'Makes it on batteries')+sw(C_DEAD,'Runs out')
-    :sw(C_HI,'Plenty of fuel')+sw(C_MID,'Low')+sw(C_LO,'Near reserve'))+'</ul>'
+    ?sw(C_OK,'Makes it on batteries')+sw(C_DEAD,'Runs out')
+    :'<li>Landing soon <span class="tripbar"></span> Just took off</li><li><span class="sw" style="background:'+rgb(C_DIM)+'"></span>No known route</li>')+'</ul>'
     +(busy.inKey?'<ul class="key-list"><li><span class="dot" style="background:radial-gradient(#a5dcff,rgba(70,140,240,.15))"></span>Busy sky, zoom in for more planes</li></ul>':'')
     +(wx.on&&wx.mesh&&!RP.on?'<ul class="key-list"><li><span class="dot" style="background:#dfe5ec"></span>Clouds at '+ct(wx.t)+'</li><li><span class="dot" style="background:#9f7cff"></span>Storms</li></ul>':'');
 }
@@ -1667,7 +1686,7 @@ function renderKey(){
 const fitScale=()=>{const a=innerWidth/innerHeight;return a<1.1?Math.min(2.3,1.05/a):1;};
 function flyTo(dirV,dist){uncover();const q=ride.p||leave.p||fly&&fly.q?camera.quaternion.clone():null;if(ride.p)endRide();endLeave();const from=camera.position.clone();fly={q,from:from.clone().normalize(),to:dirV.clone().normalize(),d0:from.length(),d1:dist,t0:performance.now()};}
 function select(p,doFly){if(p){loadMore();
-    if(p!==state.sel)speak((p.cs||p.hex.toUpperCase())+(p.B?', '+AP[p.o][1]+' to '+AP[p.d][1]+(p.landed?', arrived':', about '+Math.round(fuelState(p).tank*100)+'% of a full tank left, estimated'):', no route on file, so no fuel estimate')+'.');}
+    if(p!==state.sel)speak((p.cs||p.hex.toUpperCase())+(p.B?', '+AP[p.o][1]+' to '+AP[p.d][1]+(p.landed?', arrived':', about '+Math.round(fuelState(p).trip*100)+'% of its trip fuel left, estimated'):', no route on file, so no fuel estimate')+'.');}
   else if(card.contains(document.activeElement))canvas.focus({preventScroll:true});  // the card is going: keep the keyboard's place
   if(ride.p&&ride.p!==p)endRide(true);state.sel=p||null;buildRoute();recolor();renderCard();if(p&&doFly)flyTo(p.pos,Math.min(camera.position.length(),2.6));
   if(p)setHash('flight/'+(p.cs||p.hex));else if(/^#(flight|follow)\//.test(location.hash))setHash(area.on&&area.id?'area/'+area.id:routes.on?'routes':'');}
@@ -1993,8 +2012,8 @@ const rU=Object.assign({uF:{value:0}},U);
 // val: fuel left at its start and end (below 0: not known), and 0 for a plane in both hours, 1 leaving, 2 arriving.
 const rObj=new THREE.Points(rGeo,new THREE.ShaderMaterial({uniforms:rU,transparent:true,depthWrite:false,fragmentShader:PLANE_F,
   vertexShader:`attribute float size;attribute vec2 crowd;attribute vec2 gap;attribute vec3 val;uniform float uF;`+MOTION+PLANE_V+`
-  vec3 ramp(float t){vec3 lo=${glv(C_LO)},mid=${glv(C_MID)},hi=${glv(C_HI)};
-    return t<${LOW.toFixed(3)}?mix(lo,mid,clamp((t-${NEAR.toFixed(3)})/${(LOW-NEAR).toFixed(3)},0.,1.)):mix(mid,hi,clamp((t-${LOW.toFixed(3)})/.2,0.,1.));}
+  vec3 ramp(float f){vec3 lo=${glv(C_LO)},mid=${glv(C_MID)},hi=${glv(C_HI)};float t=clamp((f-.1)/.9,0.,1.);  // frames keep the share of takeoff fuel; roughly a tenth of it is reserve
+    return t<${MIDT.toFixed(3)}?mix(lo,mid,t/${MIDT.toFixed(3)}):mix(mid,hi,(t-${MIDT.toFixed(3)})/${(1-MIDT).toFixed(3)});}
   void main(){vec2 a=cosSin(mot.x*uF);float fuel=val.x>=0.&&val.y>=0.?mix(val.x,val.y,uF):max(val.x,val.y),k=size*mix(1.,mix(crowd.x,crowd.y,uF),uCrowd);
     if(val.z>1.5)k*=clamp((uF-.65)/.35,0.,1.);else if(val.z>.5)k*=1.-clamp(uF/.35,0.,1.);
     plane((position*a.x+axis*a.y)*mix(mot.z,mot.w,uF),axis*a.x-position*a.y,fuel<0.?k*.85:k,mix(gap.x,gap.y,uF),fuel<0.?${glv(C_DIM)}:ramp(fuel));}`}));
@@ -2214,7 +2233,7 @@ function renderNear(el){
   const rows=planes.filter(p=>!p.landed&&p.inA).map(p=>({p,d:ang(p.pos,c.v)*R_E})).sort((a,b)=>a.d-b.d);
   const row=x=>{const p=x.p,f=p.B?fuelState(p):null;
     const where=p.B?'to '+esc(AP[p.d][0])+' · '+esc(AP[p.d][1]):esc(p.type||CLS[p.cls]);
-    const fuel=f?Math.round(clamp(f.tank,0,1)*100)+'% of a full tank · '+fmt(f.rem/1000,1)+' t':'Fuel not estimated (no route on file)';
+    const fuel=f?Math.round(f.trip*100)+'% of trip fuel left · '+fmt(f.rem/1000,1)+' t':'Fuel not estimated (no route on file)';
     return '<button class="brow" data-hex="'+p.hex+'"><span class="b1"><b>'+esc(p.cs||p.hex.toUpperCase())+'</b><small>'+where+'</small></span>'+
       '<span class="b2"><b class="num">'+fmt(x.d)+' km</b><small>'+fmt(p.alt)+' ft</small></span><span class="b3">'+esc((p.B&&p.type?p.type+' · ':'')+fuel)+'</span></button>';};
   const st=el.querySelector('.blist')?el.querySelector('.blist').scrollTop:0;

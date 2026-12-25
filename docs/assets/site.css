@@ -147,6 +147,7 @@ input,textarea{caret-color:currentColor}
 .paper{--sk-hi:#0c776e;--sk-mid:#8f5a06;--sk-lo:#c03a2d;--sk-faint:#6f695d;--sk-violet:#6a4fc9}
 .sk{display:block;width:100%;height:auto;overflow:visible;fill:none;stroke-linecap:round;stroke-linejoin:round}
 .sk path{fill:none;stroke:currentColor}
+.sk-key{--sk-lo:#fa8f3d;--sk-hi:#73c2ff}  /* the colour key uses the globes' trip-fuel colours */
 .sk .c-hi{stroke:var(--sk-hi)}.sk .c-mid{stroke:var(--sk-mid)}.sk .c-lo{stroke:var(--sk-lo)}.sk .c-faint{stroke:var(--sk-faint)}
 .sk text{font-family:var(--f-hand);font-weight:600;stroke:none;fill:currentColor}
 .motion .sk path{stroke-dasharray:1 1;stroke-dashoffset:1;transition:stroke-dashoffset .8s cubic-bezier(.55,.1,.35,1) calc(var(--d0,0s) + var(--k,0) * .3s)}
