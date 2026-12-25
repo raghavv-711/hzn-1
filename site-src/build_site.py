@@ -17,8 +17,8 @@ The Dashboard, Accuracy and For drivers pages draw their charts in the same hand
 Every page but the globe and the chip explorer also loads assets/pages.css and assets/glossary.js (tap-to-explain
 words). The glossary's words live in glossary.json: this script stamps them into assets/glossary.js and lists them on
 the About page wherever its source says __GLOSSARY__.
-The landing page (docs/index.html) and docs/assets are edited directly, except the landing page's header and footer
-links, which this script rewrites between their <!-- site header --> and <!-- site footer links --> markers.
+The landing page (docs/index.html) and docs/assets are edited directly, except the landing page's header and
+footer, which this script rewrites between their <!-- site header --> and <!-- site footer --> markers.
 Passing a fresh fh-data.json (from the snapshot bundler) also refreshes the globe's recorded flights.
 """
 import hashlib, json, math, re, sys
@@ -168,24 +168,24 @@ def subnav(page, root="../"):
     return f'<nav class="subnav" aria-label="{tab}">{links}</nav>'
 
 
-def footer(root="../"):
-    """The footer of the pages that load pages.css: the same sections as the header, in columns."""
-    cols = []
-    for sid, tab, pages in SECTIONS:
-        links = [(f"{root}{pid}/", label) for pid, label, _, _ in pages] + ([(GITHUB, "Source on GitHub")] if sid == "about" else [])
-        cols.append(f'<div><h3>{tab}</h3><ul>' + "".join(f'<li><a href="{h}">{t}</a></li>' for h, t in links) + '</ul></div>')
-    return ('<footer class="foot">\n'
-            f'      <div><a class="mark" href="{root}">Fuel Horizon</a><p>A globe of every airliner with the fuel it has left, and HZN-1, a concept chip with one block built for real.</p></div>\n      '
-            + "\n      ".join(cols) +
-            '\n      <div class="small"><span>Made by Raghav Vijayapal</span><span>Flight data: OpenSky Network, adsb.lol. Aircraft performance: OpenAP. Coastlines: Natural Earth.</span></div>\n'
+FOOT_NAMES = {"globe": "Globe", "chip": "Chip", "silicon": "Silicon", "about": "About"}  # shorter names where the footer's one row needs them
+# The home page's globe shows EOxCloudless tiles close in. Their licence asks for this wording, legible and near the
+# imagery, so it can't move to the About page with the other credits.
+IMAGERY = ('<p class="sf-img">Close-up imagery: <a href="https://cloudless.eox.at" target="_blank" rel="noopener">EOxCloudless</a> by '
+           '<a href="https://eox.at" target="_blank" rel="noopener">EOX IT Services GmbH</a> (contains modified Copernicus Sentinel data 2025)</p>')
+
+
+def footer(page, root="../"):
+    """The one site footer: the wordmark, every page in the header's order, and a quiet line with the maker, the
+    credits (a section of the About page) and the source."""
+    links = "".join(f'<li><a href="{root}{pid}/"{here(pid == page)}>{FOOT_NAMES.get(pid, label)}</a></li>'
+                    for _, _, pages in SECTIONS for pid, label, _, _ in pages)
+    return ('<footer class="sf">\n'
+            f'      <div class="sf-top"><a class="sf-home" href="{root}"{here(page == "home")}>{LOGO}<span>Fuel Horizon</span></a>\n'
+            f'        <nav aria-label="All pages"><ul>{links}</ul></nav></div>\n'
+            f'      <div class="sf-end"><p>Made by Raghav Vijayapal</p><p><a href="{root}about/#credits">Credits</a><a href="{GITHUB}">GitHub</a></p></div>\n'
+            + (f'      {IMAGERY}\n' if page == "home" else "") +
             '    </footer>')
-
-
-def footer_links(root=""):
-    """The landing page's one-line footer list: every page, in the header's order."""
-    links = [(f"{root}{pid}/", label if sid != "globe" else "Globe") for sid, _, pages in SECTIONS for pid, label, _, _ in pages]
-    links = [(h, {"Concept": "HZN-1 chip concept", "The project": "About"}.get(t, t)) for h, t in links] + [(GITHUB, "Source on GitHub")]
-    return "<ul>" + "".join(f'<li><a href="{h}">{t}</a></li>' for h, t in links) + "</ul>"
 
 
 SHARED = ("analytics", "sitenav", "motion")  # scripts every page loads (and assets/site.css, the shared palette and type)
@@ -265,15 +265,15 @@ def chrome(name, html, root="../"):
     html = html[:m.start()] + header(name, root, m.group(1)) + html[m.end():]
     html = re.sub(r"<nav data-subnav[^>]*></nav>", lambda _: subnav(name, root), html)
     html = html.replace("__GLOSSARY__", glossary_list())
-    return sketches(html.replace("__FOOT__", footer(root)).replace("__ARROW__", ARROW))
+    return sketches(html.replace("__FOOT__", footer(name, root)).replace("__ARROW__", ARROW))
 
 
 def stamp_landing():
     p = DOCS / "index.html"; s = p.read_text()
     s, n = re.subn(r"<!-- site header:.*?<!-- /site header -->", lambda _: header("home", "./"), s, flags=re.S)
     assert n == 1, "docs/index.html: expected one <!-- site header --> ... <!-- /site header --> block"
-    s, n = re.subn(r"(<!-- site footer links -->).*?(<!-- /site footer links -->)", lambda m: m.group(1) + footer_links("") + m.group(2), s, flags=re.S)
-    assert n == 1, "docs/index.html: expected one <!-- site footer links --> ... <!-- /site footer links --> block"
+    s, n = re.subn(r"(<!-- site footer -->).*?(<!-- /site footer -->)", lambda m: m.group(1) + footer("home", "./") + m.group(2), s, flags=re.S)
+    assert n == 1, "docs/index.html: expected one <!-- site footer --> ... <!-- /site footer --> block"
     s, n = re.subn(r"(<!-- sketch ([a-z-]+) -->).*?(<!-- /sketch -->)", lambda m: m.group(1) + SKETCHES[m.group(2)] + m.group(3), s, flags=re.S)
     # the home globe's scripts import each other; stamp those imports first, innermost first, since each changes its script's own version
     for script, uses in (("earth", ("sky",)), ("horizon", ("sky", "earth"))):

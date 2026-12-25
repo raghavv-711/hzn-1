@@ -76,6 +76,7 @@
 .cols ul{list-style:none;margin:0;padding:0;display:grid;gap:8px;color:var(--muted)}
 .cols li a,.cols p a{color:var(--text);text-decoration-color:var(--line-strong)}
 .cols li a:hover,.cols p a:hover{text-decoration-color:currentColor}
+#credits{scroll-margin-top:56px}
 </style>
 
 <header data-site-header></header>
@@ -175,23 +176,30 @@
       __GLOSSARY__
     </section>
 
-    <section aria-labelledby="h-credit" data-no-gloss>
+    <section aria-labelledby="h-credit" id="credits" data-no-gloss>
       <div class="sec-head"><h2 id="h-credit">Names, sources <em>and credit.</em></h2></div>
       <div class="cols">
-        <div><h3>The names</h3>
-          <p>Fuel Horizon is the site. HZN-1 is the chip concept; hzn1.com is named after it.</p></div>
         <div><h3>Data and tools</h3>
           <ul>
-            <li>Flight positions: <a href="https://opensky-network.org/" target="_blank" rel="noopener">OpenSky Network</a> and <a href="https://www.adsb.lol/" target="_blank" rel="noopener">adsb.lol</a></li>
-            <li>Aircraft details: the ADS-B Exchange database</li>
+            <li>Flight positions: <a href="https://opensky-network.org/" target="_blank" rel="noopener">OpenSky Network</a> and <a href="https://www.adsb.lol/" target="_blank" rel="noopener">adsb.lol</a> (<a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener">Open Database License</a>)</li>
+            <li>Routes: VRS standing data</li>
+            <li>Aircraft and airlines: the ADS-B Exchange database, OpenFlights</li>
             <li>Aircraft performance: <a href="https://github.com/TUDelft-CNS-ATM/openap" target="_blank" rel="noopener">OpenAP</a>, TU Delft</li>
             <li>Published fuel figures: <a href="https://en.wikipedia.org/wiki/Fuel_economy_in_aircraft" target="_blank" rel="noopener">Wikipedia, “Fuel economy in aircraft”</a></li>
-            <li>Imagery and coastlines: NASA Visible Earth and Black Marble, EOxCloudless, Natural Earth</li>
             <li>Chip layout: SkyWater SKY130, LibreLane and Tiny Tapeout</li>
+          </ul></div>
+        <div><h3>Pictures</h3>
+          <ul>
+            <li>Earth pictures: NASA Visible Earth and Black Marble</li>
+            <li>Close-up imagery: <a href="https://cloudless.eox.at" target="_blank" rel="noopener">EOxCloudless</a> by <a href="https://eox.at" target="_blank" rel="noopener">EOX IT Services GmbH</a> (contains modified Copernicus Sentinel data 2025), <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank" rel="noopener">CC BY-NC-SA 4.0</a></li>
+            <li>Clouds: NOAA, from the GOES, Meteosat and Himawari satellites</li>
+            <li>Sky: NASA Scientific Visualization Studio (Deep Star Maps 2020, CGI Moon Kit) and the Yale Bright Star Catalogue</li>
+            <li>Coastlines and borders: Natural Earth</li>
             <li>Blurred photos behind page openings, all NASA: <a href="https://images.nasa.gov/details/ED11-0211-06" target="_blank" rel="noopener">SOFIA at sunset</a> (Carla Thomas), <a href="https://images.nasa.gov/details/PIA26150" target="_blank" rel="noopener">a Goldstone antenna</a> (JPL-Caltech), <a href="https://images.nasa.gov/details/GRC-2015-C-00595" target="_blank" rel="noopener">a silicon carbide chip</a> (Glenn), <a href="https://images.nasa.gov/details/ARC-1989-AC89-0114-592" target="_blank" rel="noopener">a DC-8 wing over polar clouds</a> (Eric James)</li>
           </ul></div>
-        <div><h3>Made by</h3>
-          <p>Raghav Vijayapal. Site and fuel model: <a href="https://github.com/raghavv-711/hzn-1" target="_blank" rel="noopener">raghavv-711/hzn-1</a>. Chip block: <a href="https://github.com/raghavv-711/hzn-1-silicon" target="_blank" rel="noopener">raghavv-711/hzn-1-silicon</a>.</p></div>
+        <div><h3>Names and maker</h3>
+          <p>Fuel Horizon is the site. HZN-1 is the chip concept; hzn1.com is named after it.</p>
+          <p>Made by Raghav Vijayapal. Site and fuel model: <a href="https://github.com/raghavv-711/hzn-1" target="_blank" rel="noopener">raghavv-711/hzn-1</a>. Chip block: <a href="https://github.com/raghavv-711/hzn-1-silicon" target="_blank" rel="noopener">raghavv-711/hzn-1-silicon</a>.</p></div>
       </div>
     </section>
   </div></div>

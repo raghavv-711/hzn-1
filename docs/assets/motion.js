@@ -42,7 +42,7 @@
   const GRID = '.cols, .grid2, .facts, .figures, ol.steps, ul.caveats, .qa, .sources';
   const blocks = new Set();
   const take = el => {
-    if (el.matches('[data-lines], [data-stagger], [data-subnav], .foot, .stack>section, script, style') || el.closest('[data-stagger]')) return;
+    if (el.matches('[data-lines], [data-stagger], [data-subnav], .sf, .stack>section, script, style') || el.closest('[data-stagger]')) return;
     if (el.matches('.sec-head') || el.matches('.sec-head>div:first-child') || (el.matches(GRID) && el.children.length)) [...el.children].forEach(take);
     else blocks.add(el);
   };

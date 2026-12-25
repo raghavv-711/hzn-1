@@ -132,21 +132,12 @@ pre,.code{margin:0;padding:20px;border-radius:12px;background:var(--ground);bord
 .credits a{color:var(--text);text-decoration-color:var(--line-strong)}
 .credits a:hover{text-decoration-color:currentColor}
 
-/* ---------- the closing sheet and the site footer ---------- */
+/* ---------- the closing sheet (its footer is in site.css) ---------- */
 .end h2{font-size:clamp(40px,5.6vw,84px);max-width:14em}
 .end .sub{font-size:clamp(18px,1.4vw,21px);color:var(--ink-2);max-width:34em;margin:24px 0 0;text-wrap:pretty}
 .end .acts{display:flex;align-items:center;gap:14px 28px;flex-wrap:wrap;margin-top:36px}
 .end .more{font-weight:500;text-decoration:underline;text-decoration-color:var(--ink-3)}
 .end .more:hover{text-decoration-color:currentColor}
-.foot{margin-top:clamp(96px,12vw,176px);padding:40px 0 calc(40px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--rule);
-  display:grid;grid-template-columns:1.3fr repeat(4,1fr);gap:32px;font-size:15px;color:var(--ink-2)}
-.foot .mark{display:inline-block;margin-bottom:12px;font:600 20px/1 var(--f-sans);letter-spacing:.01em;text-decoration:none;color:var(--ink)}
-.foot h3{font:600 15px/1.3 var(--f-sans);color:var(--ink);margin:0 0 10px}
-.foot ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}
-.foot a{text-decoration:none}.foot a:hover{color:var(--ink);text-decoration:underline}
-.foot p{margin:0 0 10px;max-width:26em}
-.foot .small{grid-column:1/-1;display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;padding-top:24px;border-top:1px solid var(--rule);font-size:14px;color:var(--ink-3)}
-@media (max-width:860px){.foot{grid-template-columns:1fr 1fr}.foot>div:first-child{grid-column:1/-1}}
 
 /* sections ease in the first time they are scrolled to (the page adds .in; off under reduced motion) */
 .reveal{opacity:0;transform:translateY(18px);transition:opacity .7s ease,transform .8s var(--ease-out)}
