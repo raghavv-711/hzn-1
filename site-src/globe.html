@@ -261,6 +261,7 @@ body.replaying #card,body.replaying #tip{display:none!important}
 #attrib .cred-pop{position:absolute;right:0;bottom:calc(100% + 8px);width:min(300px,calc(100vw - 32px));padding:12px 14px;font-size:12.5px;line-height:1.45;color:var(--muted);display:flex;flex-direction:column;gap:6px}
 #attrib .cred-pop b{color:var(--text);font-weight:600;font-size:12.5px}
 #attrib .cred-pop p{margin:0}
+@media (max-width:760px){#photoBy{display:none}}
 
 /* the tour: the controls step aside for one caption at the bottom; any click, scroll or key brings them back */
 .finder,.key,.bar{transition:opacity .5s}
@@ -439,7 +440,7 @@ html.still-mode body>:not(#globe){display:none!important}
   </ul>
   <p>Fuel Horizon runs on ground-receiver data. <a href="https://claude.ai/artifact/FZrd6xYcEQB9wsWajUwTsp" target="_blank" rel="noopener">HZN-1 ↗</a> is a concept for a chip that could do the same job from a single antenna.</p>
   <label class="lite"><input type="checkbox" id="liteBox"><span><b>Lighter mode</b> for older phones and slow connections: less detail, no stars, fewer frames. Saves battery and data. Without it, the globe still lowers its sharpness by itself when it runs slowly.</span></label>
-  <div class="src">Flights: OpenSky Network, adsb.lol, VRS standing data. Aircraft and airlines: ADS-B Exchange, OpenFlights. Clouds: NOAA (GOES, Meteosat and Himawari satellites). Map: NASA Visible Earth, Natural Earth; close-up imagery EOxCloudless (cloudless.eox.at) by EOX IT Services GmbH, contains modified Copernicus Sentinel data 2025.</div>
+  <div class="src">Flights: OpenSky Network, adsb.lol, VRS standing data. Aircraft and airlines: ADS-B Exchange, OpenFlights. Clouds: NOAA (GOES, Meteosat and Himawari satellites). Map: NASA Visible Earth, Natural Earth; close-up imagery EOxCloudless (cloudless.eox.at) by EOX IT Services GmbH, contains modified Copernicus Sentinel data 2025; aerial photos from USGS, GSI Japan, IGN France, PNOA scne.es, Beeldmateriaal.nl, swisstopo and basemap.at.</div>
 </section>
 </div>
 
@@ -506,10 +507,11 @@ html.still-mode body>:not(#globe){display:none!important}
     <p>Sky: NASA Scientific Visualization Studio (Deep Star Maps 2020, CGI Moon Kit) and the Yale Bright Star Catalogue. The sun, Moon, planets and stars are where they were at the recorded moment.</p>
     <p>Clouds: NOAA Global Mosaic of Geostationary Satellite Imagery, from the GOES, Meteosat and Himawari satellites.</p>
     <p>Close-up imagery: <a href="https://cloudless.eox.at" target="_blank" rel="noopener">EOxCloudless</a> by EOX IT Services GmbH (contains modified Copernicus Sentinel data 2025). Streets at night: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors, drawn by EOX.</p>
+    <p>Aerial photos closer in, blended into that imagery: <a href="https://www.usgs.gov/programs/national-geospatial-program/national-map" target="_blank" rel="noopener">USGS The National Map</a> (US), <a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener">GSI Tiles, Geospatial Information Authority of Japan</a>, BD ORTHO by <a href="https://geoservices.ign.fr/bdortho" target="_blank" rel="noopener">IGN</a> (France), <a href="https://www.scne.es" target="_blank" rel="noopener">PNOA CC-BY 4.0 scne.es</a> (Spain), <a href="https://www.beeldmateriaal.nl" target="_blank" rel="noopener">Beeldmateriaal.nl</a> CC BY 4.0 (Netherlands), <a href="https://www.swisstopo.admin.ch/en" target="_blank" rel="noopener">Federal Office of Topography swisstopo</a>, and <a href="https://basemap.at" target="_blank" rel="noopener">basemap.at</a> CC BY 4.0 (Austria).</p>
     <p>Flights: OpenSky Network, adsb.lol, VRS standing data. Aircraft and airlines: ADS-B Exchange, OpenFlights. Borders: Natural Earth.</p>
     <p>Made by Raghav Vijayapal.</p>
   </div>
-  <button class="cred-btn" id="credBtn" type="button" aria-expanded="false" aria-controls="credPop">Credits</button>
+  <button class="cred-btn" id="credBtn" type="button" aria-expanded="false" aria-controls="credPop"><span id="photoBy"></span>Credits</button>
 </div>
 <div id="tip" class="glass" hidden></div>
 <div id="toast" class="toast glass" hidden></div>
@@ -695,7 +697,7 @@ const scene=new THREE.Scene();
 const camera=new THREE.PerspectiveCamera(38,1,0.005,100);
 camera.position.set(0,0.9,3.3);
 const controls=new THREE.OrbitControls(camera,canvas);
-controls.enablePan=false;controls.enableDamping=true;controls.dampingFactor=0.08;controls.minDistance=1.0025;controls.maxDistance=6;controls.zoomSpeed=0.8;
+controls.enablePan=false;controls.enableDamping=true;controls.dampingFactor=0.08;controls.minDistance=1.0025;  /* closer over an aerial photo: see lowest() */ controls.maxDistance=6;controls.zoomSpeed=0.8;
 let fly=null;controls.addEventListener('start',()=>{fly=null;zoom.on=false;uncover();});
 // the cover (the still picture, or the home page's last frame) goes once the full imagery is drawn, or as soon as the
 // visitor turns the globe or something flies it, provided the first imagery is there to show
@@ -779,13 +781,41 @@ import('../assets/sky.js?v=__V_sky__').then(m=>{SKY=m.skyThree(THREE,scene,[vec(
 // never flicker against its facets); the shader drops anything beyond the horizon.
 const TILE_URL=(z,x,y)=>`https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-2025_3857/default/g/${z}/${y}/${x}.jpg`;
 const NIGHT_URL=(z,x,y)=>`https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/VIIRS_Black_Marble/default/2016-01-01/GoogleMapsCompatible_Level8/${z}/${y}/${x}.png`;
-const ROAD_URL=(z,x,y)=>`https://tiles.maps.eox.at/wmts/1.0.0/streets_3857/default/g/${z}/${y}/${x}.png`,ROAD_ZMIN=9;
+const ROAD_URL=(z,x,y)=>`https://tiles.maps.eox.at/wmts/1.0.0/streets_3857/default/g/${z}/${y}/${x}.png`,ROAD_ZMIN=9,ROAD_ZMAX=15;
+// ---------- sharper still: aerial photos from national mapping agencies ----------
+// EOX's satellite picture ends at 10 m a pixel. Where a country gives its aerial photos away (0.2 to 1 m a pixel), they take
+// over from zoom 14. Each was flown by its own cameras in its own light, so only the detail is taken from them: what a photo
+// adds to its own blurred self is laid over EOX's blurred colours, which keeps the ground one picture, by day and by night.
+// max: the last zoom the server has; low: how far down the camera may go there, in km; at: roughly where it covers (lon,lat).
+// A gap in a photo (white, black, clear or missing) falls back to EOX.
+const FINE=[
+ {id:'us',by:'USGS',max:16,low:3,url:(z,x,y)=>`https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/tile/${z}/${y}/${x}`,at:['-123.29,48.23 -123.13,49.1 -95.23,49.04 -95.12,49.48 -94.78,49.41 -94.58,48.8 -93.71,48.6 -92.93,48.73 -91.64,48.17 -89.43,48.11 -88.37,48.34 -84.85,46.93 -84.6,46.54 -84.03,46.6 -83.96,46.17 -83.53,46.15 -83.45,45.89 -82.5,45.37 -82.33,42.93 -82.53,42.47 -83.08,42.21 -82.68,41.71 -78.98,42.78 -79.14,43.35 -76.82,43.68 -76.35,44.28 -74.88,45.1 -71.55,45.11 -70.55,45.73 -70.03,46.85 -69.25,47.54 -68.96,47.29 -68.12,47.42 -67.72,47.16 -67.71,45.79 -67.34,45.65 -67.34,45.28 -67.03,45.16 -66.89,44.75 -69.8,43.3 -69.6,41 -73.8,40.1 -75,37.5 -75.2,35 -80.5,31 -79.8,26.5 -80,25 -82.2,24.3 -83.2,28.8 -84.2,29.4 -88.4,29.9 -89,28.8 -94,29.2 -96.9,27.5 -96.9,25.8 -99.16,26.34 -99.61,27.52 -101.42,29.64 -102.64,29.64 -103.03,28.91 -103.5,28.96 -104.47,29.47 -104.92,30.46 -106.55,31.71 -108.14,31.71 -108.18,31.27 -111.26,31.27 -114.88,32.39 -114.91,32.65 -116.75,32.46 -118,32.6 -119.7,32.8 -121.2,34.2 -122.8,37 -124.7,40.3 -125,48.5','-169.06,65.74 -163.3,72.02 -140.99,69.95 -140.98,60.34 -139.02,60.39 -139.14,60.11 -137.56,59.28 -137.42,58.97 -136.62,59.22 -136.38,59.63 -135.44,59.84 -132,57.07 -129.94,56.06 -129.94,55.28 -130.57,54.62 -136,55.5 -146,59 -153,56 -165,53 -179.96,50.8 -172.26,63.81','-64.62,18.51 -64.54,17.58 -68.06,17.98 -67.79,18.58','-160.6,18.7 -154.6,18.7 -154.6,20.4 -159,22.5 -160.6,22.5']},
+ {id:'ch',by:'swisstopo',max:18,low:1.5,url:(z,x,y)=>`https://wmts.geo.admin.ch/1.0.0/ch.swisstopo.swissimage/default/current/3857/${z}/${x}/${y}.jpeg`,at:['5.94,46.09 6.1,46.36 6.02,46.4 6.08,46.61 6.39,46.79 6.4,46.96 6.9,47.26 6.84,47.38 6.97,47.54 7.38,47.48 7.58,47.63 8.41,47.62 8.36,47.71 8.55,47.85 8.92,47.7 9.27,47.7 9.59,47.57 9.72,47.4 9.6,47.27 9.63,47.19 9.68,47.11 9.91,47.05 9.93,46.96 10.12,46.89 10.39,47.04 10.54,46.93 10.45,46.68 10.54,46.63 10.5,46.51 10.19,46.58 10.1,46.52 10.21,46.4 10.16,46.19 10.02,46.19 9.94,46.33 9.54,46.26 9.32,46.46 9.34,46.3 9.07,46.02 9.14,45.9 9.03,45.78 8.88,45.8 8.85,45.92 8.75,45.96 8.78,46.05 8.4,46.23 8.42,46.41 8.17,46.25 8.19,46.12 7.86,45.87 7.58,45.93 7.1,45.82 6.75,46.13 6.8,46.27 6.68,46.41 6.29,46.33 6.35,46.22 6.15,46.1']},
+ {id:'at',by:'basemap.at',max:18,low:1.5,url:(z,x,y)=>`https://mapsneu.wien.gv.at/basemap/bmaporthofoto30cm/normal/google3857/${z}/${y}/${x}.jpeg`,at:['12.09,47.03 11.75,46.92 11.26,46.94 11.04,46.72 10.45,46.81 10.39,46.94 10.11,46.8 9.85,46.9 9.84,46.98 9.58,47.02 9.5,47.25 9.62,47.4 9.53,47.5 9.79,47.64 10.14,47.41 10.26,47.42 10.26,47.32 10.42,47.45 10.44,47.63 10.89,47.59 11.02,47.44 11.28,47.45 11.61,47.63 12.14,47.65 12.14,47.73 12.27,47.78 12.51,47.67 12.78,47.71 12.98,47.52 13.05,47.64 12.86,47.72 12.96,47.85 12.71,48.1 12.85,48.24 13.37,48.39 13.4,48.55 13.49,48.62 13.72,48.56 13.84,48.81 14.09,48.63 14.35,48.59 14.46,48.69 14.68,48.64 14.79,48.8 14.93,48.82 14.99,49.05 15.86,48.92 16.21,48.77 16.5,48.85 16.9,48.75 17.01,48.5 16.89,48.36 17.21,48.03 17.1,47.66 16.74,47.64 16.68,47.71 16.59,47.71 16.55,47.67 16.69,47.67 16.75,47.52 16.51,47.35 16.48,47.2 16.59,47.15 16.55,46.98 16.3,46.95 16.04,46.79 16.07,46.62 15.86,46.68 15.49,46.56 15.06,46.61 14.56,46.34 12.35,46.67 12.24,46.84 12.09,46.9']},
+ {id:'nl',by:'Beeldmateriaal.nl',max:18,low:1.5,url:(z,x,y)=>`https://service.pdok.nl/hwh/luchtfotorgb/wmts/v1_0/Actueel_orthoHR/EPSG:3857/${z}/${x}/${y}.jpeg`,at:['3.3,51.34 3.43,51.45 3.37,51.58 3.6,51.66 3.65,51.77 3.9,51.9 3.95,52.04 4.08,52.05 4.37,52.28 4.66,53.1 4.8,53.28 5.16,53.45 6.57,53.62 7.32,53.24 7.3,52.97 7.15,52.79 7.11,52.58 6.83,52.59 6.83,52.53 7.03,52.53 7.15,52.41 7.13,52.2 6.87,52.05 6.9,51.94 6.77,51.84 6.09,51.78 6.28,51.56 6.29,51.34 6.21,51.25 6.23,51.1 6.07,51.04 6.17,50.92 6.08,50.71 5.65,50.71 5.58,50.86 5.73,51.11 5.49,51.23 5.2,51.21 5.01,51.38 4.49,51.39 4.46,51.32 4.29,51.32 3.9,51.15 3.63,51.23 3.42,51.19']},
+ {id:'fr',by:'IGN',max:18,low:1.5,url:(z,x,y)=>`https://data.geopf.fr/tms/1.0.0/ORTHOIMAGERY.ORTHOPHOTOS/${z}/${x}/${y}.jpeg`,at:['-1.77,43.27 -1.86,43.6 -1.49,45.68 -2.95,46.98 -5.27,47.9 -5.45,48.62 -2.96,49.34 -2.53,49.25 -2.49,48.96 -2.01,48.93 -1.89,49.24 -2.16,49.5 -2.09,49.95 -1.26,49.98 -0.8,49.61 -0.3,49.58 0.01,49.94 1.11,50.24 1.26,50.93 2.37,51.35 2.6,51.1 2.67,50.87 2.82,50.77 3.15,50.84 3.31,50.71 3.33,50.57 3.64,50.54 3.72,50.39 4.02,50.41 4.24,50.31 4.23,50.01 4.63,50.04 4.84,50.22 4.94,50.14 4.87,49.99 4.92,49.84 5.3,49.74 5.51,49.56 5.79,49.61 6.02,49.51 6.45,49.52 6.78,49.22 6.95,49.27 7.28,49.18 7.46,49.23 7.67,49.1 8.26,49.01 8.14,48.78 7.85,48.57 7.63,48.1 7.67,47.98 7.58,47.69 7.63,47.56 7.41,47.39 7.05,47.44 7.08,47.29 6.51,46.91 6.48,46.73 6.2,46.57 6.14,46.45 6.21,46.39 6.63,46.51 6.86,46.45 6.91,46.27 6.86,46.18 7.09,45.95 6.87,45.75 7.02,45.69 7.05,45.54 7.23,45.39 7.11,45.17 6.71,45.08 6.82,44.93 7.05,44.87 7.12,44.72 6.93,44.51 7,44.43 6.96,44.39 7.04,44.28 7.38,44.17 7.69,44.23 7.77,44.08 7.56,43.84 7.7,43.54 6.99,43.19 6.64,42.8 5.88,42.78 4.02,43.25 3.34,42.95 3.45,42.38 2.88,42.41 2.53,42.28 2.26,42.38 2.02,42.3 1.69,42.46 1.68,42.57 1.44,42.55 1.32,42.67 0.73,42.8 0.67,42.64 -0.03,42.63 -0.31,42.79 -0.57,42.73 -0.78,42.91 -1.47,43 -1.52,43.1 -1.44,43.22','164.51,-18.27 168.14,-20.99 169.36,-22.77 166.89,-23.29 163.32,-20.51 162.38,-18.19 162.81,-17.59','-53.72,2.18 -54.22,1.99 -54.84,2.26 -54.35,2.82 -54.36,3.2 -54.16,3.48 -54.46,3.99 -54.66,5.02 -53.9,6.04 -52.45,5.48 -51.48,4.51 -51.5,4.09 -52.2,3.08 -52.62,2.22 -52.93,2.04','8.99,42.95 9.19,43.22 9.58,43.24 9.87,42.25 9.65,41.4 8.79,41.22 8.36,41.62 8.21,42.37 8.49,42.76','-61.97,16.59 -60.85,16.62 -60.85,15.71 -61.96,15.71','55.09,-21.54 55.06,-20.75 55.99,-20.74 55.99,-21.52','-61.28,14.33 -61.3,14.93 -60.7,14.93 -60.7,14.34']},
+ {id:'es',by:'PNOA, scne.es',max:18,low:1.5,url:(z,x,y)=>`https://tms-pnoa-ma.idee.es/1.0.0/pnoa-ma/${z}/${x}/${2**z-1-y}.jpeg`,at:['-8.84,41.84 -9.54,41.83 -9.81,44.18 -1.64,43.76 -1.73,43.37 -1.38,43.31 -1.37,43.13 -0.75,43.01 -0.55,42.84 -0.32,42.89 -0.01,42.73 0.5,42.74 0.73,42.9 1.39,42.75 1.49,42.47 1.65,42.54 2.01,42.53 2.01,42.4 2.26,42.48 2.52,42.38 2.93,42.52 3.49,42.53 4.32,42.4 5.14,39.63 -1.33,36.44 -1.79,35.87 -2.14,35.74 -2.96,35.22 -3.01,35.29 -2.96,35.42 -3.15,35.61 -5.26,35.72 -5.42,35.9 -7.38,35.97 -7.45,37.18 -7.56,37.57 -7.29,38.01 -7.04,38.06 -7.01,38.15 -7.11,38.13 -7.38,38.42 -7.3,38.74 -7.01,39.02 -7.26,39.17 -7.35,39.43 -7.58,39.68 -7.05,39.71 -6.92,40.01 -7.07,40.2 -6.85,40.36 -6.86,40.86 -6.97,41.03 -6.83,41.08 -6.68,41.28 -6.47,41.34 -6.25,41.57 -6.57,41.64 -6.61,41.9 -6.79,41.92 -7.14,41.94 -7.18,41.84 -7.41,41.77 -7.7,41.86 -8.18,41.78 -8.26,41.9 -8.17,42.03 -8.23,42.09 -8.62,42.01','-12.46,29.72 -13.99,27.24 -16.69,26.32 -18.96,27.8 -18.26,29.38 -15.55,28.85 -13.68,30.29']},
+ {id:'jp',by:'GSI Japan',max:18,low:1.5,url:(z,x,y)=>`https://cyberjapandata.gsi.go.jp/xyz/seamlessphoto/${z}/${x}/${y}.jpg`,at:['140.86,45.7 142.32,45.58 144.39,44.57 145.41,44.66 145.65,44.24 145.36,43.71 145.77,43.57 146.22,43.02 145.94,42.37 143.08,40.87 142.86,39.15 141.48,36.52 141.61,35.44 141.26,33.39 142.11,32.06 141.68,29.63 139.62,28.66 138.54,32 138.61,33.23 137.85,34.16 136.84,33.25 134.45,32.4 132.22,30.18 129.99,26.28 125.9,24.07 123.5,23.42 122.56,24.46 125.81,26.81 128.36,29.91 127.87,31.89 128.99,34.58 129.75,35.03 130.83,34.98 132.68,36.9 137.54,38.62 139,41.27 138.97,42.04 139.93,43.38 141,43.83 140.67,45.41']}];
+for(const f of FINE)f.at=f.at.map(r=>{const p=r.split(' ').map(q=>q.split(',').map(Number)),xs=p.map(q=>q[0]),ys=p.map(q=>q[1]);return {p,box:[Math.min(...xs),Math.min(...ys),Math.max(...xs),Math.max(...ys)]};});
+const LOWEST=.0025;  // how far down the camera goes elsewhere (16 km), in Earth radii
+const FINE_Z=14,FINE_ON=!FH_LITE&&!STILL_MODE&&renderer.capabilities.isWebGL2,fineGone=new Set(),fineAt=new Map();
+function fineFor(lat,lon){if(!FINE_ON)return null;
+  for(const f of FINE)if(!f.off)for(const {p,box:b} of f.at){if(lon<b[0]||lon>b[2]||lat<b[1]||lat>b[3])continue;let on=false;
+    for(let i=0,j=p.length-1;i<p.length;j=i++)if(p[i][1]>lat!==p[j][1]>lat&&lon<(p[j][0]-p[i][0])*(lat-p[i][1])/(p[j][1]-p[i][1])+p[i][0])on=!on;
+    if(on)return f;}
+  return null;}
+const lowest=v=>{const [la,lo]=toLatLon(v),f=fineFor(la,lo);return f?f.low/6371:LOWEST;};
+// whose photo covers a tile (by its middle), or null. A photo the server didn't have (fineGone) has nothing under it either
+function fineTile(z,x,y){if(!FINE_ON||z<FINE_Z)return null;const key=z+'/'+x+'/'+y;let f=fineAt.get(key);
+  if(f===undefined){const n=1<<z;f=fineFor(Math.atan(Math.sinh(Math.PI*(1-2*(y+.5)/n)))/D2R,(x+.5)/n*360-180);if(fineAt.size>6000)fineAt.clear();fineAt.set(key,f);}
+  if(!f||z>f.max)return null;for(;z>=FINE_Z;z--,x>>=1,y>>=1)if(fineGone.has(z+'/'+x+'/'+y))return null;
+  return f;}
 const NIGHT_ZMAX=8,NIGHT_CACHE=120;
-const TILE_ROOT=3,TILE_ZMAX=FH_LITE?12:14,TILE_MAX=FH_LITE?90:180,TILE_CACHE=FH_LITE?200:360,TILE_SHARP=FH_LITE?.6:1;
+const TILE_ROOT=3,TILE_ZMAX=FH_LITE?12:18,EOX_ZMAX=14,TILE_MAX=FH_LITE?90:180,TILE_CACHE=FH_LITE?200:360,TILE_SHARP=FH_LITE?.6:1;
 const tileOp={value:0},tileHorizon={value:1};
 let baseTexel=Math.PI/1536;  // the globe's own imagery: a texel's width (radians) in the sharpest image loaded so far
-const tileVS=`varying vec2 vUv;varying vec3 vN;varying vec3 vV;varying vec3 vW;void main(){vUv=uv;vW=normalize(position);vN=normalize(normalMatrix*vW);vec4 mv=modelViewMatrix*vec4(position,1.);vV=normalize(-mv.xyz);gl_Position=projectionMatrix*mv;}`;
-const tileFS=`uniform float horizon;uniform sampler2D map;uniform sampler2D nmap;uniform float hasN;uniform vec2 nOff;uniform float nScale;uniform sampler2D roads;uniform float hasR;uniform vec2 rOff;uniform float rScale;uniform float dim;uniform vec3 sun;uniform float op;uniform float fade;uniform float ride;uniform float lamp;uniform float expo;uniform vec3 cell;
+const tileVS=`varying vec2 vUv;varying vec3 vN;varying vec3 vV;varying vec3 vW;void main(){vUv=uv;vW=normalize((modelMatrix*vec4(position,1.)).xyz);vN=normalize(normalMatrix*vW);vec4 mv=modelViewMatrix*vec4(position,1.);vV=normalize(-mv.xyz);gl_Position=projectionMatrix*mv;}`;
+const tileFS=`uniform float horizon;uniform sampler2D map;uniform vec2 mOff;uniform float mScale;uniform sampler2D fine;uniform sampler2D low;uniform float hasF;uniform float close;uniform sampler2D nmap;uniform float hasN;uniform vec2 nOff;uniform float nScale;uniform sampler2D roads;uniform float hasR;uniform vec2 rOff;uniform float rScale;uniform float dim;uniform vec3 sun;uniform float op;uniform float fade;uniform float ride;uniform float lamp;uniform float expo;uniform vec3 cell;
   varying vec2 vUv;varying vec3 vN;varying vec3 vV;varying vec3 vW;${DUSK_GL}
   // close to the ground (or following a plane), the 500 m night picture is broken up into single lamps, denser where it is brighter. A lamp is a dot
   // a pixel or two wide on screen however flat the ground lies, on a grid that coarsens with distance (two steps blended)
@@ -796,7 +826,13 @@ const tileFS=`uniform float horizon;uniform sampler2D map;uniform sampler2D nmap
   vec3 city(float L){vec2 c=vec2(cell.x+vUv.x*cell.z,cell.y-vUv.y*cell.z),dx=dFdx(c),dy=dFdy(c);float big=max(length(dx),length(dy)),dt=dx.x*dy.y-dx.y*dy.x;
     if(abs(dt)<1e-9)return vec3(0.);mat2 inv=mat2(dy.y,-dx.y,-dy.x,dx.x)/dt;float l=max(log2(big*3.2),-1.),k=floor(l),f=smoothstep(0.,1.,l-k),s=exp2(k);
     return mix(lamps(c/s,inv*s,L,k*17.)+lamps(c/s+.5,inv*s,L,k*17.+5.),lamps(c/s/2.,inv*s*2.,L,k*17.+17.)+lamps(c/s/2.+.5,inv*s*2.,L,k*17.+22.),f);}
-  void main(){if(dot(vW,normalize(cameraPosition))<horizon)discard;vec3 base=texture2D(map,vec2(vUv.x,1.-vUv.y)).rgb;  // same source and treatment as the globe's own imagery: tiles just add detail
+  void main(){if(dot(vW,normalize(cameraPosition))<horizon)discard;vec2 mq=mOff+vUv*mScale;mq.y=1.-mq.y;vec3 base=texture2D(map,mq).rgb;float crisp=1.;  // same source and treatment as the globe's own imagery: tiles just add detail
+    // an aerial photo (see FINE): what it adds to its own blurred self, laid over the blurred base. crisp: how bright each spot is for its area
+    ${FINE_ON?`if(hasF>0.){vec2 q=vec2(vUv.x,1.-vUv.y);vec4 f=texture2D(fine,q);vec3 own=textureLod(fine,q,4.).rgb,fl=textureLod(low,mq,2.).rgb,bl=textureLod(map,mq,2.).rgb;
+      float lo=min(min(own.r,own.g),own.b),lo2=min(min(fl.r,fl.g),fl.b),hi=max(max(own.r,own.g),own.b),hi2=max(max(fl.r,fl.g),fl.b);
+      float ok=hasF*f.a*(1.-smoothstep(.96,.99,max(lo,lo2)))*smoothstep(.004,.02,min(hi,hi2));
+      vec3 c=bl+(f.rgb-fl)*.85,p=pow(f.rgb,vec3(1.45));p=mix(vec3(dot(p,vec3(.3,.59,.11))),p,1.25);  // a few km up, the photo's own colours, deepened to match
+      base=mix(base,clamp(mix(c,p,close),.012,1.),ok);crisp=mix(1.,clamp(1.+(dot(f.rgb-fl,vec3(.3,.59,.11)))*2.6,.25,2.2),ok);}`:''}
     float wt=smoothstep(.015,.07,base.b-max(base.r,base.g));base=mix(base,pow(base,vec3(.82))*1.12,wt);
     float ndv=max(dot(vN,vV),0.);
     float sd=dot(vW,sun),day=smoothstep(-.10,.14,sd);
@@ -805,11 +841,11 @@ const tileFS=`uniform float horizon;uniform sampler2D map;uniform sampler2D nmap
     vec3 glowL=mix(vec3(1.,.68,.38),vec3(1.,.83,.59),L*L)*pow(L,1.6)*2.*expo;  // whiter in the middle of a city, and dim enough up close that amber planes stand out over it
     // up close the light goes where it would be on the ground: along the streets, less among the buildings, hardly any on water, parks and
     // woods (by the daylight picture: they are greener than they are red). The night picture says how bright the area is
-    if(L>.004&&day<1.&&max(lamp,hasR)>0.){vec3 g=texture2D(map,vec2(vUv.x,1.-vUv.y),1.5).rgb;
+    if(L>.004&&day<1.&&max(lamp,hasR)>0.){vec3 g=texture2D(map,mq,1.5).rgb;
       float built=smoothstep(.07,.28,dot(g,vec3(.3,.5,.2)))*(1.-smoothstep(.0,.06,g.g-g.r)),spread=.12+.88*built;
       float road=0.,near=0.;if(hasR>0.){vec2 q=rOff+vUv*rScale;q.y=1.-q.y;vec4 r=texture2D(roads,q);road=r.a*(1.-.72*smoothstep(.72,.95,r.g))*hasR;near=texture2D(roads,q,3.).a*hasR;}  // drawn grey with a white edge: the edge is dimmer, so streets stay thin
       float A=pow(L,1.1),on=max(lamp,.75*hasR);vec3 warm=mix(vec3(1.,.62,.30),vec3(1.,.80,.55),L*built);
-      vec3 near3=warm*A*(mix(.30,.20,hasR)*spread+(.36*road+.15*near)*(.45+.55*built));
+      vec3 near3=warm*A*(mix(.30,.20,hasR)*spread*crisp+(.36*road+.15*near)*(.45+.55*built));
       float dots=lamp*mix(.10+.70*built,.05+.36*built+.66*road,hasR);if(dots>.07)near3+=city(L)*(.85+.9*L)*mix(.62,1.,ride)*dots;
       glowL=mix(glowL,near3,on);}
     vec3 night=mix(base*vec3(.12,.14,.19),(pow(base,vec3(.8))*.30+.012)*vec3(.62,.78,1.12),lamp)*dim+glowL*(1.-day);  // riding along, moonlight enough to see the land by
@@ -833,29 +869,55 @@ const roadTex=new Map();let roadZ=0;
 function roadFor(t){const z=t.z>=roadZ?roadZ:t.z-1,k=t.z-z,x=t.x>>k,y=t.y>>k,key=z+'/'+x+'/'+y;if(key===t.rKey)return;
   const old=roadTex.get(t.rKey);if(old&&t.rKey!==t.rOn)old.users.delete(t);t.rKey=key;
   sharedPic(ROAD_URL(z,x,y),roadTex,key,t,e=>{const u=t.mesh.material.uniforms,was=t.rOn!==key&&roadTex.get(t.rOn);if(was)was.users.delete(t);t.rOn=key;t.rAt=t.rAt||performance.now();u.roads.value=e.tex;within(t,z,u.rOff,u.rScale);});}
+// the zoom-14 pictures under a close-up: EOX's (its colours) and the aerial photo's own (what to subtract). Shared by the tiles
+// inside them; users: the tiles waiting for one or showing it
+const groundTex=new Map();
+function groundPic(id,url,z,x,y,t){const key=id+'/'+z+'/'+x+'/'+y;let e=groundTex.get(key);
+  if(!e){e={key,tex:null,users:new Set(),stop:new AbortController()};groundTex.set(key,e);
+    e.ready=loadTile(url(z,x,y),e.stop.signal).then(ontoCard).then(tex=>{e.tex=tex;return tex;});e.ready.catch(()=>{if(groundTex.get(key)===e)groundTex.delete(key);});}
+  else{groundTex.delete(key);groundTex.set(key,e);}
+  e.users.add(t);(t.parts=t.parts||[]).push(e);
+  if(groundTex.size>NIGHT_CACHE)for(const [k,o] of groundTex){if(groundTex.size<=NIGHT_CACHE)break;if(!o.users.size&&o.tex){o.tex.dispose();groundTex.delete(k);}}
+  return e.ready;}
+function letGo(t){for(const e of t.parts||[]){e.users.delete(t);if(!e.users.size&&!e.tex){e.stop.abort();groundTex.delete(e.key);}}t.parts=null;}
+// put a picture on the graphics card when there is time for it (pumpTiles)
+const ontoCard=tex=>new Promise(ok=>tileIn.push(()=>{tex.anisotropy=renderer.capabilities.getMaxAnisotropy();renderer.initTexture(tex);ok(tex);}));
+// everything a tile is drawn from: {map,fine,low}, and own, the pictures that go when it goes
+async function tilePics(t){
+  if(t.z<FINE_Z||!FINE_ON){const map=await loadTile(TILE_URL(t.z,t.x,t.y),t.stop.signal).then(ontoCard);return {map,own:[map]};}
+  const f=fineTile(t.z,t.x,t.y),k=t.z-FINE_Z,x=t.x>>k,y=t.y>>k,
+    // no photo here, or it didn't come: EOX alone. A server that fails three times before it ever answers is left alone, for good
+    photo=(p,key)=>p.then(tex=>{f.up=1;return tex;},e=>{if(t.stop.signal.aborted)throw e;fineGone.add(key);
+      if(e!==404){setTimeout(()=>fineGone.delete(key),20000);if(!f.up&&(f.down=(f.down||0)+1)>=3){f.off=1;fineAt.clear();}}return null;});
+  const all=await Promise.allSettled([groundPic('eox',TILE_URL,FINE_Z,x,y,t),f&&photo(groundPic(f.id,f.url,FINE_Z,x,y,t),FINE_Z+'/'+x+'/'+y),f&&k?photo(loadTile(f.url(t.z,t.x,t.y),t.stop.signal).then(ontoCard),t.key):null]);
+  const own=all[2].value?[all[2].value]:[],bad=all.find(r=>r.status==='rejected');if(bad){own.forEach(p=>p.dispose());throw bad.reason;}
+  const map=all[0].value,low=all[1].value,fine=k?all[2].value:low;return {map,low,fine:low&&fine,by:low&&fine?f.by:null,own};}
 const tiles=new Map();let tileQueue=[],tileLoading=0,tileWanted=new Set(),tilePending=0,tileLastPos=new THREE.Vector3(),tileLastAt=0;
 const tileIn=[];  // tiles that have arrived, put on the graphics card a few a frame
 function pumpTiles(ms){const t0=performance.now();while(tileIn.length){tileIn.shift()();if(performance.now()-t0>=ms)return;}}
-function tileGeo(z,x,y){const N=z<=4?32:z<=6?16:8,n=1<<z,pos=[],uv=[],idx=[],v=new THREE.Vector3();
+function tileGeo(z,x,y,mid){const N=z<=4?32:z<=6?16:8,n=1<<z,pos=[],uv=[],idx=[],v=new THREE.Vector3();
   for(let j=0;j<=N;j++)for(let i=0;i<=N;i++){const lon=(x+i/N)/n*360-180,lat=Math.atan(Math.sinh(Math.PI*(1-2*(y+j/N)/n)))/D2R;
-    vec(lat,lon,v);pos.push(v.x,v.y,v.z);uv.push(i/N,1-j/N);}
+    vec(lat,lon,v).sub(mid);pos.push(v.x,v.y,v.z);uv.push(i/N,1-j/N);}
   for(let j=0;j<N;j++)for(let i=0;i<N;i++){const a=j*(N+1)+i,b=a+1,c=a+N+1,d=c+1;idx.push(a,c,b,b,c,d);}
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeBoundingSphere();return g;}
-const lampU={value:0};
-const tileMat=(tex,cell)=>new THREE.ShaderMaterial({depthTest:false,extensions:{derivatives:true},uniforms:{horizon:tileHorizon,map:{value:tex},nmap:{value:null},hasN:{value:0},roads:{value:null},hasR:{value:0},rOff:{value:new THREE.Vector2()},rScale:{value:1},ride:U.uRide,lamp:lampU,expo:expoU,cell:{value:cell},nOff:{value:new THREE.Vector2()},nScale:{value:1},dim:earthDim,sun:sunU,dusk:duskU,op:tileOp,fade:{value:0}},vertexShader:tileVS,fragmentShader:tileFS,transparent:true,depthWrite:false});
+const lampU={value:0},closeU={value:0};
+const tileMat=(tex,cell)=>new THREE.ShaderMaterial({depthTest:false,extensions:{derivatives:true},uniforms:{horizon:tileHorizon,map:{value:tex},mOff:{value:new THREE.Vector2()},mScale:{value:1},fine:{value:null},low:{value:null},hasF:{value:0},close:closeU,nmap:{value:null},hasN:{value:0},roads:{value:null},hasR:{value:0},rOff:{value:new THREE.Vector2()},rScale:{value:1},ride:U.uRide,lamp:lampU,expo:expoU,cell:{value:cell},nOff:{value:new THREE.Vector2()},nScale:{value:1},dim:earthDim,sun:sunU,dusk:duskU,op:tileOp,fade:{value:0}},vertexShader:tileVS,fragmentShader:tileFS,transparent:true,depthWrite:false});
 function loadNextTiles(){
   while(tileLoading<12&&tileQueue.length){const t=tileQueue.shift();if(!tileWanted.has(t.key)||t.state!=='queued')continue;
     t.state='loading';tileLoading++;t.stop=new AbortController();
-    loadTile(TILE_URL(t.z,t.x,t.y),t.stop.signal).then(tex=>{tileLoading--;tileOk[t.z]=1;
-        tileIn.push(()=>{if(tiles.get(t.key)!==t)return tex.dispose();
-          tex.anisotropy=renderer.capabilities.getMaxAnisotropy();renderer.initTexture(tex);
-          const m=tileMat(tex,new THREE.Vector3(t.x/2**t.z*2**17%4096,(t.y+1)/2**t.z*2**17%4096,2**(17-t.z)));
-          t.mesh=new THREE.Mesh(tileGeo(t.z,t.x,t.y),m);t.mesh.renderOrder=-2+t.z*.01;t.born=performance.now();t.state='ready';scene.add(t.mesh);nightFor(t);});loadNextTiles();})
-      .catch(()=>{tileLoading--;if(t.stop.signal.aborted)return loadNextTiles();
+    tilePics(t).then(pic=>{tileLoading--;tileOk[t.z]=1;t.own=pic.own;
+        if(tiles.get(t.key)!==t){pic.own.forEach(p=>p.dispose());letGo(t);}else{
+          const m=tileMat(pic.map,new THREE.Vector3(t.x/2**t.z*2**17%4096,(t.y+1)/2**t.z*2**17%4096,2**(17-t.z))),u=m.uniforms;
+          if(t.z>EOX_ZMAX)within(t,EOX_ZMAX,u.mOff,u.mScale);
+          if(pic.fine){u.fine.value=pic.fine;u.low.value=pic.low;u.hasF.value=1;t.by=pic.by;}
+          // its vertices are kept relative to its middle: measured from the Earth's, the graphics card would round them to half a metre
+          const mid=tileInfo(t.z,t.x,t.y).c.clone();t.mesh=new THREE.Mesh(tileGeo(t.z,t.x,t.y,mid),m);t.mesh.position.copy(mid);t.mesh.renderOrder=-2+t.z*.01;t.born=performance.now();t.state='ready';scene.add(t.mesh);nightFor(t);}
+        loadNextTiles();})
+      .catch(()=>{tileLoading--;letGo(t);if(t.stop.signal.aborted)return loadNextTiles();
         t.state='failed';t.tries=(t.tries||0)+1;if(t.tries<4)setTimeout(()=>{if(tiles.get(t.key)!==t)return;t.state='queued';if(tileWanted.has(t.key)){tileQueue.push(t);loadNextTiles();}},1500*4**(t.tries-1));  // try it again a few times
-        tileFail[t.z]=(tileFail[t.z]||0)+1;if(tileFail[t.z]>=3&&!tileOk[t.z])tileZCap=Math.min(tileZCap,t.z-1);loadNextTiles();});}}
+        tileFail[t.z]=(tileFail[t.z]||0)+1;if(t.z<=EOX_ZMAX&&tileFail[t.z]>=3&&!tileOk[t.z])tileZCap=Math.min(tileZCap,t.z-1);loadNextTiles();});}}
 if(/[?&]debug\b/.test(location.search))window.__tiles={tiles,get wanted(){return tileWanted},get op(){return tileOp.value},get loading(){return tileLoading},camera};
-function dropTile(t){if(t.mesh){for(const e of [nightTex.get(t.nKey),roadTex.get(t.rKey),roadTex.get(t.rOn)])if(e)e.users.delete(t);scene.remove(t.mesh);t.mesh.geometry.dispose();t.mesh.material.uniforms.map.value.dispose();t.mesh.material.dispose();}tiles.delete(t.key);}
+function dropTile(t){if(t.mesh){for(const e of [nightTex.get(t.nKey),roadTex.get(t.rKey),roadTex.get(t.rOn)])if(e)e.users.delete(t);scene.remove(t.mesh);t.mesh.geometry.dispose();t.own.forEach(p=>p.dispose());t.mesh.material.dispose();}letGo(t);tiles.delete(t.key);}
 // which tiles to show: start from 64 big tiles and split any whose pixels would look bigger than a screen pixel,
 // most blurry first, until the view is sharp or the budget is spent. Tiles behind the horizon or off screen are skipped.
 // if the server stops answering at some zoom, stay one level above it
@@ -880,8 +942,8 @@ function pickTiles(){
   const leaves=[];let count=0;  // tiles that would be drawn
   while(open.length){open.sort((p,q)=>q.b-p.b);const t=open.shift();
     if(t.b>1&&t.z<Math.min(TILE_ZMAX,tileZCap)){const kids=[];for(let k=0;k<4;k++){const c=tileInfo(t.z+1,t.x*2+(k&1),t.y*2+(k>>1));if(seen(c)){c.b=blur(c);kids.push(c);}}
-      const next=count-(useful(t)?1:0)+kids.filter(useful).length;
-      if(next<=TILE_MAX){count=next;open.push(...kids);continue;}}
+      if(t.z<EOX_ZMAX||kids.some(c=>fineTile(c.z,c.x,c.y))){const next=count-(useful(t)?1:0)+kids.filter(useful).length;
+      if(next<=TILE_MAX){count=next;open.push(...kids);continue;}}}  // past EOX's last zoom only where there is a photo to show
     leaves.push(t);}
   // nearest first so the middle of the view sharpens first
   return leaves.filter(useful).sort((p,q)=>ang(p.c,sub)-ang(q.c,sub));}
@@ -898,10 +960,10 @@ function updateTiles(now){
   // where one is still missing, the coarser tile over that spot stays, so no square of the globe's own imagery shows between them
   const cover=new Set();for(const k of tileWanted){const t=tiles.get(k);if(t&&t.mesh&&now-t.born>350)continue;let [z,x,y]=k.split('/').map(Number);
     while(--z>=TILE_ROOT){x>>=1;y>>=1;const c=z+'/'+x+'/'+y,p=tiles.get(c);if(p&&p.mesh){cover.add(c);break;}}}
-  if(!fly&&!zoom.on){roadZ=0;for(const k of tileWanted)roadZ=Math.max(roadZ,parseInt(k)-1);}
+  if(!fly&&!zoom.on){roadZ=0;for(const k of tileWanted)roadZ=Math.max(roadZ,Math.min(parseInt(k)-1,ROAD_ZMAX));}
   const since=at=>at?Math.min(1,(now-at)/350):0;
   for(const t of tiles.values())if(t.mesh){const u=t.mesh.material.uniforms,want=tileWanted.has(t.key),e=nightTex.get(t.nKey);
-    if(want&&!FH_LITE&&t.z>=ROAD_ZMIN&&!fly&&!zoom.on&&t.mesh.geometry.boundingSphere.center.dot(sunU.value)<.12)roadFor(t);
+    if(want&&!FH_LITE&&t.z>=ROAD_ZMIN&&!fly&&!zoom.on&&t.mesh.position.dot(sunU.value)<.12)roadFor(t);
     u.fade.value=since(t.born);u.hasN.value=e&&e.tex?since(e.at):0;u.hasR.value=since(t.rAt);
     t.mesh.visible=show&&(want||cover.has(t.key)||(tilePending>0&&t.keep));}
   // gliding in to a plane, the ground around it is fetched from the start, before what is only passed on the way; the
@@ -920,7 +982,7 @@ function updateTiles(now){
     else tiles.delete(key),tiles.set(key,t);  // most recently wanted last, for the cache below
     t.used=now;if(t.state==='queued')tileQueue.push(t);}
   // passed by before it arrived: call the download off, so what is in view now doesn't wait behind it
-  if(tileQueue.length)for(const t of tiles.values())if(t.state==='loading'&&!tileWanted.has(t.key)&&now-t.used>350){t.stop.abort();tiles.delete(t.key);}
+  if(tileQueue.length)for(const t of tiles.values())if(t.state==='loading'&&!tileWanted.has(t.key)&&now-t.used>350){t.stop.abort();letGo(t);tiles.delete(t.key);}
   loadNextTiles();
 // keep a few hundred tiles in memory; drop the least recently wanted ones that aren't on screen
   if(tiles.size>TILE_CACHE)for(const t of [...tiles.values()]){if(tiles.size<=TILE_CACHE)break;if(!tileWanted.has(t.key)&&!(t.mesh&&t.mesh.visible)&&t.state!=='loading')dropTile(t);}
@@ -974,7 +1036,7 @@ async function loadWeather(){if(wx.mesh||wx.loading)return;wx.loading=true;
 function setWeather(on,auto){wx.on=on;wx.auto=!!auto;$('wxBtn').setAttribute('aria-pressed',on?'true':'false');if(!auto)try{localStorage.setItem('fh-clouds',on?'1':'0');}catch(e){}
   if(on)loadWeather();renderKey();}
 function updateWeather(d,dt){if(!wx.mesh)return;  // the replay shows past hours, and these clouds are from now
-  const want=wx.on&&!RP.on?lerp(.3,1,clamp((d-1.02)/.13,0,1)):0,o=wx.op;
+  const want=wx.on&&!RP.on?lerp(.3,1,clamp((d-1.02)/.13,0,1))*clamp((d-1.0012)/.0025,0,1):0,o=wx.op;
   o.value+=(want-o.value)*(reduce?1:1-Math.exp(-dt/180));if(Math.abs(want-o.value)<.004)o.value=want;
   for(const m of earthMats)m.uniforms.shade.value=o.value*(1-tileOp.value);
   wx.mesh.visible=o.value>0;wx.horizon.value=1/d;wxNear.value=d<2.1?1:0;}
@@ -1406,7 +1468,10 @@ function giveNames(els,want,t,write){
   for(const el of els)if(el._c){const w=want.get(el._c);if(w){w.el=el;}else{el._c=null;el._gone=t+240;el.classList.remove('in');}}
   let i=0;for(const [c,w] of want){if(!w.el){while(i<els.length&&els[i]._p)i++;if(i>=els.length)break;const el=w.el=els[i];el._c=el._p=c;el._new=2;el._dy=w.dy||0;el._text=null;el.hidden=false;}
     const el=w.el;el._w=w.w;el._left=!!w.left;el._want=w.dy||0;write(el,c);}}
-function updateNames(t){
+// whose aerial photo is in the middle of the view, named next to Credits
+function updatePhotoBy(){let by='',near=1e9;if(camera.position.length()<1.02)for(const t of tiles.values())if(t.by&&t.mesh.visible){const a=t.mesh.position.distanceToSquared(camera.position);if(a<near){near=a;by=t.by;}}
+  const s=by&&'Photos: '+by+' · ';if($('photoBy').textContent!==s)$('photoBy').textContent=s;}
+function updateNames(t){updatePhotoBy();
   if(t-panelsAt>1000){panelsAt=t;panelBoxes=PANELS.map(e=>e.getBoundingClientRect()).filter(r=>r.width&&r.height).map(r=>[r.left,r.top,r.right,r.bottom]);}
   const cam=camera.position,cl=cam.length(),alt=(cl-1)*R_E,horizon=limb(cl),camDir=cam.clone().normalize(),W=innerWidth,H=innerHeight,boxes=panelBoxes.slice();
   const free=(b,m)=>!boxes.some(q=>b[0]-m<q[2]&&b[2]+m>q[0]&&b[1]-m*.5<q[3]&&b[3]+m*.5>q[1]);
@@ -1813,7 +1878,7 @@ addEventListener('keydown',e=>{if(/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagN
   else if(e.key==='f'||e.key==='F'){if(ride.p)stopRide();else if(state.sel&&!state.sel.landed)startRide(state.sel);}
   else if(ride.p&&/^Arrow/.test(e.key)){e.preventDefault();rideTurn(e.key==='ArrowLeft'?-.12:e.key==='ArrowRight'?.12:0,e.key==='ArrowUp'?.08:e.key==='ArrowDown'?-.08:0);}
   else if(/^Arrow(Left|Right|Up|Down)$/.test(e.key)&&!e.target.closest('.blist,.results,.seg,.btabs,.tool-menu')){e.preventDefault();uncover();fly=null;zoom.on=false;
-    const d=camera.position.length(),a=clamp((d-1)*.06,.0004,.08)*(e.shiftKey?3:1);
+    const d=camera.position.length(),a=clamp((d-1)*.06,.00001,.08)*(e.shiftKey?3:1);
     if(e.key==='ArrowLeft'||e.key==='ArrowRight')spinAx.set(0,1,0);else spinAx.crossVectors(camera.position,camera.up).normalize();
     spin.setFromAxisAngle(spinAx,(e.key==='ArrowLeft'||e.key==='ArrowUp'?-1:1)*a);
     const next=camera.position.clone().applyQuaternion(spin);if(Math.abs(next.clone().normalize().y)<.985)camera.position.copy(next);camera.lookAt(0,0,0);}});
@@ -2756,9 +2821,11 @@ function frame(t){
     if(fly.q){rideQ.copy(camera.quaternion);camera.quaternion.copy(fly.q).slerp(rideQ,Math.min(1,e*1.3));}if(k>=1)fly=null;}
   if(zoom.on&&!ride.p&&!leave.p)zoomFrame(Math.min(sinceDraw,50));
   if(tour.on)tourTick(t);
-  const d=camera.position.length();controls.rotateSpeed=clamp((d-1)*.6,.0012,.45);
-  // the near plane follows the camera down, so the ground is never clipped when you're 16 km up
-  {const nr=clamp(ride.p||leave.p?Math.min((d-1)*.25,camera.position.distanceTo(rideAt)*.4):(d-1)*.25,.0002,.005);if(Math.abs(camera.near-nr)>nr*.05){camera.near=nr;camera.updateProjectionMatrix();}}controls.zoomSpeed=clamp((d-1)*1.2,.25,.8);
+  // over an aerial photo you can go lower; leaving one, the camera is lifted back up gently
+  if(!ride.p&&!leave.p){const m=controls.minDistance-1,to=lowest(camera.position);controls.minDistance=1+(to<=m?to:Math.min(to,m*Math.exp(Math.min(sinceDraw,50)/260)));}
+  const d=camera.position.length();controls.rotateSpeed=clamp((d-1)*.6,.00012,.45);
+  // the near plane follows the camera down, so the ground is never clipped when you're a mile or two up
+  {const nr=clamp(ride.p||leave.p?Math.min((d-1)*.25,camera.position.distanceTo(rideAt)*.4):(d-1)*.25,.00004,.005);if(Math.abs(camera.near-nr)>nr*.05){camera.near=nr;camera.updateProjectionMatrix();}}controls.zoomSpeed=clamp((d-1)*1.2,.25,.8);
   const per=n=>1-Math.pow(1-n,Math.min(sinceDraw,50)/16.7);  // a share per 60th of a second, so screens of any speed glide alike
   controls.dampingFactor=per(.08);if(!ride.p&&!leave.p&&!(fly&&fly.q))controls.update();
   if(!ride.p&&!leave.p&&rideMix)rideMix=rideMix>.01?rideMix*(1-per(.1)):0;
@@ -2766,11 +2833,13 @@ function frame(t){
   camera.updateMatrixWorld(); // labels must use this frame's camera, not the last one, or they trail behind the globe
   earthDim.value=lerp(1.0,.68,clamp((d-1.25)/2,0,1));
   const bIn=bordersIn?clamp((t-bordersIn)/600,0,1):0;  // borders fade in when static.js arrives
-  stateMat.opacity=clamp((2.4-d)/.6,0,1)*.32*bIn*(1-rideMix);if(stateLines)stateLines.visible=stateMat.opacity>.01;
-  borderMat.opacity=lerp(.7,.45,clamp((d-1.1)/1.6,0,1))*bIn*(1-rideMix);borderMat.linewidth=lerp(1.3,1,clamp((d-1.1)/1.6,0,1));cullLines(d);
+  const bNear=clamp((d-1.0008)/.0017,0,1);  // drawn for the whole Earth, they are too coarse to lie over streets
+  stateMat.opacity=clamp((2.4-d)/.6,0,1)*.32*bIn*(1-rideMix)*bNear;if(stateLines)stateLines.visible=stateMat.opacity>.01;
+  borderMat.opacity=lerp(.7,.45,clamp((d-1.1)/1.6,0,1))*bIn*(1-rideMix)*bNear;borderMat.linewidth=lerp(1.3,1,clamp((d-1.1)/1.6,0,1));cullLines(d);
   airU.H.value=lerp(.0035,.009,clamp((d-1)/1.1,0,1));
   lampU.value=Math.max(rideMix,1-THREE.MathUtils.smoothstep(d-1,.02,.12));
   expoU.value=lerp(.3,1,clamp((d-1.03)/.75,0,1))*(1-.8*lampU.value);  // under the close-up tiles, whose lights are thin streets, it shows only while one is missing
+  closeU.value=1-THREE.MathUtils.smoothstep((d-1)*6371,3,10);
   duskU.value=lerp(.45,1,clamp((d-1.03)/.5,0,1));
   U.uIcon.value=d<1.16?PLANE:ARROW;
   if(RP.on)replayTick(t);
