@@ -6,8 +6,7 @@
 //   npm i playwright-core            (or playwright; in any folder, once)
 //   node /path/to/tools/make_stills.mjs                     (run from that folder)
 //
-// It serves docs/ itself on a free local port and renders with Chrome's software WebGL, so it needs no GPU. The page
-// still loads three.js from its CDNs; set THREE_DIR to a local three@0.128.0 package folder to serve those instead.
+// It serves docs/ itself on a free local port and renders with Chrome's software WebGL, so it needs no GPU.
 // The deploy workflow runs it after each refresh; if it fails, the site keeps the pictures it already had.
 import { createRequire } from 'module';
 import fs from 'fs';
@@ -46,11 +45,6 @@ try {
   for (const kind of ['wide', 'tall']) {
     const ctx = await browser.newContext({ viewport: { width: SIZE, height: SIZE }, deviceScaleFactor: 1 });
     await ctx.route(/fonts\.(googleapis|gstatic)\.com|tiles\.maps\.eox\.at|gibs\.earthdata/, r => r.abort());
-    if (process.env.THREE_DIR) {
-      const send = (r, rel) => r.fulfill({ status: 200, contentType: 'text/javascript', body: fs.readFileSync(path.join(process.env.THREE_DIR, rel)) });
-      await ctx.route(/cdnjs\.cloudflare\.com\/ajax\/libs\/three\.js\/r128\/three\.min\.js/, r => send(r, 'build/three.min.js'));
-      await ctx.route(/cdn\.jsdelivr\.net\/npm\/three@0\.128\.0\/(.*)/, r => send(r, /three@0\.128\.0\/(.*)$/.exec(r.request().url())[1]));
-    }
     const page = await ctx.newPage();
     page.on('pageerror', e => { console.error('page error:', e.message); failed = true; });
     await page.goto(`http://127.0.0.1:${port}/globe/?still=${kind}`);

@@ -54,7 +54,7 @@ button{font:inherit;color:inherit}
 .search input{width:100%;height:46px;border-radius:8px;border:1px solid var(--line-2);background:var(--panel);color:var(--text);padding:0 42px 0 44px;font:16px var(--f-sans);outline:none}
 /* the one live sentence: what is in the air and what it burns, with the fuel used since you arrived ticking up */
 .now{margin:0;width:max-content;max-width:min(760px,calc(100vw - 32px));padding:5px 14px;border-radius:8px;text-align:center;text-wrap:balance;font:400 17px/1.4 var(--f-sans);color:#d3d8de;background:rgba(11,13,16,.62);pointer-events:none!important}
-.now:empty{display:none}
+.now:empty,.now .thin{display:none}
 .now b{color:var(--text);font-weight:600;font-variant-numeric:tabular-nums}
 @media (max-width:1240px){body.card-open .now{display:none}}
 .search .slash{position:absolute;right:12px;top:50%;transform:translateY(-50%);pointer-events:none}
@@ -190,7 +190,8 @@ kbd{font:500 11px/1 var(--f-mono);color:var(--muted);border:1px solid var(--line
 
 /* the key: one small box, bottom left, that says what the colours mean in the current mode */
 .key{position:fixed;left:16px;bottom:var(--key-b);padding:8px 12px;font-size:12.5px}
-.key:empty{visibility:hidden}
+.key:not(.on){visibility:hidden}
+.key-more{display:none}
 :root{--plane:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'%3E%3Cpath d='M64 4C69 4 72 10 72 18V44L122 74V86L72 72V98L96 114V124L64 116L32 124V114L56 98V72L6 86V74L56 44V18C56 10 59 4 64 4Z'/%3E%3C/svg%3E")}
 .key-list{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:4px 14px}
 .key-list+.key-list{margin-top:5px}
@@ -334,8 +335,14 @@ body.riding #card,body.riding #board,body.riding .bar,body.riding .key,body.ridi
   body.card-open .bar{display:none}
   .gauge svg{width:172px}
   .bar{left:16px;right:16px;transform:none;width:auto;max-width:none;align-items:stretch}
-  /* the key is one run of entries, to take fewer lines */
-  .key{display:flex;flex-wrap:wrap;gap:4px 14px}.key .key-list{display:contents}.key .wide{display:none}
+  /* the key is one line, what the colours mean; a tap opens the rest (.xt) as one run of entries */
+  .key{display:flex;flex-direction:row;align-items:flex-start;gap:10px}.key.more{cursor:pointer}
+  .key-in{display:flex;flex-wrap:wrap;gap:4px 14px}.key .key-list{display:contents}.key:not(.open) .xt{display:none}
+  .key.more .key-more{all:unset;display:block;position:relative;width:16px;height:16px;color:var(--muted);cursor:pointer}
+  .key.more .key-more::after{content:'';position:absolute;inset:-14px -12px}
+  .key.more .key-more:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:4px}
+  .key-more svg{display:block;width:16px;height:16px}.key.open .key-more svg{transform:rotate(180deg)}
+  .wide{display:none}.now .thin{display:inline}
   /* one row: names go under their icons, the menu is as wide as the toolbar, and pinching zooms */
   .tools .seg{flex:1}.bar .seg button{flex:1;text-align:center}
   .tools .grp{margin-left:2px;padding-left:4px}
@@ -438,7 +445,7 @@ html.still-mode body>:not(#globe){display:none!important}
     <li><b>Empty areas usually mean no receivers nearby, not no planes.</b> Positions come from volunteers' ground stations, each hearing planes within about 400 km. Few cover Africa, much of Asia or the oceans.</li>
     <li><b>This is a snapshot, not a live feed.</b> The top left corner says how old it is. Each plane keeps moving along its route from where it was recorded, and an open page picks up a newer snapshot by itself.</li>
   </ul>
-  <p>Fuel Horizon runs on ground-receiver data. <a href="https://claude.ai/artifact/FZrd6xYcEQB9wsWajUwTsp" target="_blank" rel="noopener">HZN-1 ↗</a> is a concept for a chip that could do the same job from a single antenna.</p>
+  <p>Fuel Horizon runs on ground-receiver data. <a href="../chip/">HZN-1</a> is a concept for a chip that could do the same job from a single antenna.</p>
   <label class="lite"><input type="checkbox" id="liteBox"><span><b>Lighter mode</b> for older phones and slow connections: less detail, no stars, fewer frames. Saves battery and data. Without it, the globe still lowers its sharpness by itself when it runs slowly.</span></label>
   <div class="src">Flights: OpenSky Network, adsb.lol, VRS standing data. Aircraft and airlines: ADS-B Exchange, OpenFlights. Clouds: NOAA (GOES, Meteosat and Himawari satellites). Map: NASA Visible Earth, Natural Earth; close-up imagery EOxCloudless (cloudless.eox.at) by EOX IT Services GmbH, contains modified Copernicus Sentinel data 2025; aerial photos from USGS, GSI Japan, IGN France, PNOA scne.es, Beeldmateriaal.nl, swisstopo and basemap.at.</div>
 </section>
@@ -447,7 +454,7 @@ html.still-mode body>:not(#globe){display:none!important}
 <aside class="card glass" id="card" hidden aria-label="Flight details" data-fade></aside>
 <aside class="card glass board" id="board" hidden aria-label="Airport board" data-fade></aside>
 
-<aside class="key glass" id="key" aria-label="Color key"></aside>
+<aside class="key glass" id="key" aria-label="Color key"><div class="key-in" id="keyIn"></div><button class="key-more" id="keyMore" aria-expanded="false" aria-controls="keyIn" aria-label="Show the whole key"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg></button></aside>
 
 <footer class="bar glass">
   <div class="slider" id="sliderWrap" hidden>
@@ -519,11 +526,11 @@ html.still-mode body>:not(#globe){display:none!important}
 <script type="application/json" id="fh">__DATA__</script>
 <script>const EARTH_WEST="data:image/jpeg;base64,__EARTH0__";</script>
 <script>const EARTH_EAST="data:image/jpeg;base64,__EARTH1__";</script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/lines/LineSegmentsGeometry.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/lines/LineMaterial.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/lines/LineSegments2.js"></script>
+<script src="../assets/three-r128/three.min.js"></script>
+<script src="../assets/three-r128/OrbitControls.js"></script>
+<script src="../assets/three-r128/LineSegmentsGeometry.js"></script>
+<script src="../assets/three-r128/LineMaterial.js"></script>
+<script src="../assets/three-r128/LineSegments2.js"></script>
 <script>
 (function(){
 const DATA=JSON.parse(document.getElementById('fh').textContent);
@@ -1555,7 +1562,7 @@ function summary(){
   if(typeof RP!=='undefined'&&RP.on&&RP.frames&&RP.frames.length){const F=RP.frames;let i=0;while(i<F.length-2&&F[i+1].t<=RP.t)i++;const A=F[i],B=F[i+1]||A,f=B===A?0:clamp((RP.t-A.t)/(B.t-A.t),0,1);
     $('snapTxt').innerHTML='Replay · <b class="num">'+esc(rWhen(RP.t))+'</b>';
     live.rate=0;live.about=null;
-    setNow('<b>'+fmt(Math.round(lerp(A.n,B.n,f)))+' planes</b> were burning about <b>'+rough(lerp(A.burn,B.burn,f)/1000)+'</b> of fuel an hour');return;}
+    setNow('<b>'+fmt(Math.round(lerp(A.n,B.n,f)))+' planes</b><span class="wide"> were burning</span><span class="thin">,</span> about <b>'+rough(lerp(A.burn,B.burn,f)/1000)+'</b> of fuel an hour');return;}
   if(routes.on){live.rate=0;live.about=null;setNow('These <b>'+routes.list.length+' routes</b> burn about <b>'+rough(routes.burn/1000)+'</b> of fuel an hour, <b>'+fmt(routes.share*100)+'%</b> of the total');}
   let all=0,air=0,burn=0,rt=0,feas=0;
   // counted the way the Dashboard and the home page count them: planes heard at the snapshot (not the ones whose position
@@ -1573,7 +1580,7 @@ function summary(){
   const where=asked+(!area.on||(state.q&&/(^| · )over /.test(state.q.label))?'':area.air?' to and from '+esc(area.name):area.circle?' within '+fmt(area.circle.km)+' km of '+esc(area.name):' over '+esc(area.name));
   if(routes.on)return;
   if(state.mode==='fuel'){if(live.about!==where){live.about=where;live.kg=0;live.at=Date.now();}live.rate=burn;
-    setNow(air?'<b>'+fmt(air)+' plane'+(air===1?'':'s')+'</b>'+where+(air===1?' is':' are')+' burning about <b>'+(burn<1000?fmt(Math.round(burn/100)*100)+'\u00a0kg':rough(burn/1000))+'</b> of fuel an hour':'No planes'+where+' in this snapshot');}
+    setNow(air?'<b>'+fmt(air)+' plane'+(air===1?'':'s')+'</b>'+where+'<span class="wide">'+(air===1?' is':' are')+' burning</span><span class="thin">,</span> about <b>'+(burn<1000?fmt(Math.round(burn/100)*100)+'\u00a0kg':rough(burn/1000))+'</b> of fuel an hour':'No planes'+where+' in this snapshot');}
   else{live.rate=0;live.about=null;setNow('<b>'+fmt(feas)+'</b> of '+fmt(rt)+' flights'+where+' could finish on batteries, <b>'+fmt(rt?feas/rt*100:0,1)+'%</b>');}
 }
 
@@ -1784,15 +1791,17 @@ async function sharePicture(p){if(!p)return;const id=p.cs||p.hex.toUpperCase(),u
   setTimeout(()=>URL.revokeObjectURL(a.href),4000);toast('Picture saved');}
 
 // ---------- key: what the colours mean in the current mode ----------
-// the key is one line: what the colours mean in the current mode
+// (on phones only the colours show until the key is tapped: .xt marks the rest)
 function renderKey(){
-  const sw=(c,t)=>'<li><span class="sw" style="background:'+rgb(c)+'"></span>'+t+'</li>';
-  $('key').innerHTML='<ul class="key-list">'+(routes.on?'<li>Less fuel <span class="wedge"></span> More fuel an hour</li>':state.mode==='elec'
+  const sw=(c,t,x)=>'<li'+(x?' class="xt"':'')+'><span class="sw" style="background:'+rgb(c)+'"></span>'+t+'</li>';
+  const h='<ul class="key-list">'+(routes.on?'<li>Less fuel <span class="wedge"></span> More fuel an hour</li>':state.mode==='elec'
     ?sw(C_OK,'Makes it on batteries')+sw(C_DEAD,'Runs out')
-    :'<li>Landing soon <span class="tripbar"></span> Just took off</li><li><span class="sw" style="background:'+rgb(C_DIM)+'"></span>No known route</li>')+'</ul>'
-    +(busy.inKey?'<ul class="key-list"><li><span class="dot" style="background:radial-gradient(#a5dcff,rgba(70,140,240,.15))"></span><span>Busy sky<span class="wide">, zoom in for more planes</span></span></li></ul>':'')
-    +(wx.on&&wx.mesh&&!RP.on?'<ul class="key-list"><li><span class="dot" style="background:#dfe5ec"></span>Clouds at '+ct(wx.t)+'</li><li><span class="dot" style="background:#8b63ee"></span>Storms</li></ul>':'');
+    :'<li>Landing soon <span class="tripbar"></span> Just took off</li>'+sw(C_DIM,'No known route',true))+'</ul>'
+    +(busy.inKey?'<ul class="key-list"><li class="xt"><span class="dot" style="background:radial-gradient(#a5dcff,rgba(70,140,240,.15))"></span><span>Busy sky<span class="wide">, zoom in for more planes</span></span></li></ul>':'')
+    +(wx.on&&wx.mesh&&!RP.on?'<ul class="key-list"><li class="xt"><span class="dot" style="background:#dfe5ec"></span>Clouds at '+ct(wx.t)+'</li><li class="xt"><span class="dot" style="background:#8b63ee"></span>Storms</li></ul>':'');
+  $('keyIn').innerHTML=h;$('key').classList.add('on');$('key').classList.toggle('more',h.includes('"xt"'));
 }
+$('key').addEventListener('click',()=>{if(!PHONE())return;const on=$('key').classList.toggle('open'),b=$('keyMore');b.setAttribute('aria-expanded',on);b.setAttribute('aria-label',on?'Show less of the key':'Show the whole key');});
 
 // ---------- interaction ----------
 const fitScale=()=>{const a=innerWidth/innerHeight;return a<1.1?Math.min(2.3,1.05/a):1;};

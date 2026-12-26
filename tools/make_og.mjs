@@ -2,11 +2,11 @@
 // picture of that page, taken from the page itself (the 3D globes, the chip, the accuracy chart) or its drawings.
 // Also draws assets/touch-icon.png, the icon phones use for a bookmark on the home screen, from favicon.svg.
 //
-//   npm i playwright three@0.128.0              (in any folder, once)
+//   npm i playwright                            (in any folder, once)
 //   node /path/to/tools/make_og.mjs [name ...]  (run from that folder; names such as og-chip redraw just those)
 //
-// It serves docs/ itself on a free local port and draws with software WebGL, so it needs no GPU. three.js comes from the
-// local package, the fonts and close-up map tiles from the web. The globes show the snapshot in docs/globe/data.js.
+// It serves docs/ itself on a free local port and draws with software WebGL, so it needs no GPU. The fonts and close-up
+// map tiles come from the web. The globes show the snapshot in docs/globe/data.js.
 // Then run site-src/build_site.py so every page's og:image link picks up the new files.
 import { createRequire } from 'module';
 import fs from 'fs';
@@ -16,7 +16,6 @@ import { fileURLToPath } from 'url';
 const require = createRequire(process.cwd() + '/');
 const { chromium } = require('playwright');
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), DOCS = path.join(ROOT, 'docs');
-const THREE_DIR = path.join(process.cwd(), 'node_modules', 'three');
 const SK = JSON.parse(fs.readFileSync(path.join(ROOT, 'site-src/sketches.json'), 'utf8'));
 const W = 1200, H = 630;
 
@@ -48,9 +47,6 @@ const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--ena
 
 async function open(url, width, height, dpr, css) {
   const ctx = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: dpr, reducedMotion: 'reduce' });
-  const send = (r, rel) => r.fulfill({ status: 200, contentType: 'text/javascript', body: fs.readFileSync(path.join(THREE_DIR, rel)) });
-  await ctx.route(/cdnjs\.cloudflare\.com\/ajax\/libs\/three\.js\/r128\//, r => send(r, 'build/three.min.js'));
-  await ctx.route(/cdn\.jsdelivr\.net\/npm\/three@0\.128\.0\//, r => send(r, /three@0\.128\.0\/([^?]*)/.exec(r.request().url())[1]));
   await ctx.addInitScript(() => { localStorage.setItem('hzn-tour', '1'); sessionStorage.setItem('hzn-intro', '1'); sessionStorage.setItem('hzn-open', '1'); });
   const page = await ctx.newPage();
   page.on('pageerror', e => console.error('page error:', e.message));

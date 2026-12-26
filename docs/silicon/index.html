@@ -517,7 +517,7 @@ count <= count + <span class="n">7'd1</span>;
   // three.js is only fetched when the block is near the screen; without it (or WebGL) the flat drawing stays and the controls still work
   const box = $('stage'), script = src => new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = no; document.head.append(s); });
   const near = new IntersectionObserver(async es => { if (!es.some(e => e.isIntersecting)) return; near.disconnect();
-    try { const [d] = await Promise.all([ready, window.THREE || script('https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js')]);
+    try { const [d] = await Promise.all([ready, window.THREE || script('../assets/three-r128/three.min.js')]);
       Stage.init(THREE, Stage.rows(d, role), d.nets); labels(d); box.classList.add('live'); Stage.loadTrain(bits, colors); Stage.clear(Chip.values); Stage.feed(at); } catch (e) { console.warn('3D view unavailable', e); $('views').parentNode.hidden = true; }
   }, { rootMargin: '400px' });
   near.observe(box);
