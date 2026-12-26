@@ -785,8 +785,8 @@ const tileFS=`uniform float horizon;uniform sampler2D map;uniform sampler2D nmap
     float sd=dot(vW,sun),day=smoothstep(-.10,.14,sd);
     vec3 lit=base*dim*(.72+.32*ndv)*sunHigh(sd);
     float L=0.;if(hasN>0.){vec2 q=nOff+vUv*nScale;vec3 n=texture2D(nmap,vec2(q.x,1.-q.y)).rgb;float lo=.06*clamp(1.-(1./nScale-1.)/3.,0.,1.);L=smoothstep(lo,.85,dot(n,vec3(.35,.5,.15)))*hasN;}  // enlarged far past its 500 m pixels, a light gets a soft edge, not a hard-edged blob
-    vec3 glowL=vec3(1.,.76,.45)*pow(L,1.5)*1.9*expo;
-    if(lamp>0.&&day<1.)glowL=mix(glowL,vec3(1.,.66,.34)*(pow(L,1.2)*mix(.30,.50,ride))+(L>.004?city(L)*(.85+.9*L):vec3(0.)),lamp);
+    vec3 glowL=mix(vec3(1.,.68,.38),vec3(1.,.83,.59),L*L)*pow(L,1.6)*2.*expo;  // whiter in the middle of a city, and dim enough up close that amber planes stand out over it
+    if(lamp>0.&&day<1.)glowL=mix(glowL,vec3(1.,.66,.34)*(pow(L,1.2)*mix(.24,.50,ride))+(L>.004?city(L)*(.85+.9*L)*mix(.72,1.,ride):vec3(0.)),lamp);
     vec3 night=mix(base*vec3(.12,.14,.19),(pow(base,vec3(.8))*.30+.012)*vec3(.62,.78,1.12),lamp)*dim+glowL*(1.-day);  // riding along, moonlight enough to see the land by
     vec3 col=duskOn(mix(night,lit,day),sd);{vec3 w=normalize(vW);col+=glint(w,normalize(cameraPosition-w),sd,wt)*dim;}
     gl_FragColor=vec4(col,op*fade*mix(smoothstep(-.02,.16,sd),1.,hasN));}`;
@@ -986,7 +986,7 @@ function addBorders(){countryIds=Object.keys(DATA.areas.shapes).filter(k=>k.star
     // thinner and fainter than country borders, fading in as you zoom in
     stateLines=cut(nB,nB+nS,stateMat);
     k=0;const pts=[];build(0,nB,null,pts);borderFar=add(pts,borderMat,scene);
-    bordersIn=performance.now();
+    bordersIn=performance.now();warmLines();
   }).catch(e=>console.warn('Borders failed to load',e));}
 
 // ---------- aircraft: bold plane shapes far away, detailed silhouettes up close ----------
@@ -1365,6 +1365,7 @@ function updateNames(t){
   if(t-panelsAt>1000){panelsAt=t;panelBoxes=PANELS.map(e=>e.getBoundingClientRect()).filter(r=>r.width&&r.height).map(r=>[r.left,r.top,r.right,r.bottom]);}
   const cam=camera.position,cl=cam.length(),alt=(cl-1)*R_E,horizon=limb(cl),camDir=cam.clone().normalize(),W=innerWidth,H=innerHeight,boxes=panelBoxes.slice();
   const free=(b,m)=>!boxes.some(q=>b[0]-m<q[2]&&b[2]+m>q[0]&&b[1]-m*.5<q[3]&&b[3]+m*.5>q[1]);
+  for(const l of labels)if(l.el._w&&!l.el.hidden){const s=project(l.v);boxes.push([s[0]-l.el._w/2,s[1]-l.el._h*1.4,s[0]+l.el._w/2,s[1]]);}  // the ends of a picked flight
   const cities=new Map(),countries=new Map(),apts=new Map(),had=new Map(),hadC=new Map();
   for(const el of cityEls)if(el._c)had.set(el._c,el);for(const el of countryEls)if(el._c)hadC.set(el._c,el);
   const aptOn=!RP.on&&!routes.on&&!ride.p&&!STILL_MODE&&earthShown;
@@ -2472,6 +2473,8 @@ const drawUnseen=o=>{const auto=renderer.autoClear;renderer.autoClear=false;cons
 // the shaders the map itself will want soon (tiles, the glow, clouds, borders), one a frame while the still picture is up
 async function warmMap(){if(STILL_MODE)return;const g=new THREE.PlaneGeometry(1,1),one=new THREE.DataTexture(new Uint8Array(4),1,1),line=new THREE.LineSegmentsGeometry().setPositions([0,0,0,1,0,0]),w=wxBuild(one,75);scene.remove(w);
   for(const o of [new THREE.Mesh(g,tileMat(null,new THREE.Vector3())),new THREE.Mesh(g,glow.material),new THREE.Mesh(g,w.children[0].material),new THREE.LineSegments2(line,borderMat)]){await new Promise(ok=>requestAnimationFrame(ok));drawUnseen(o);}}
+// the detailed borders are put on the graphics card a piece at a time, not all at once on the first zoom in
+async function warmLines(){for(const g of [borderNear,stateLines])for(const l of g.children){await new Promise(ok=>requestAnimationFrame(ok));drawUnseen(l);}}
 const warm={left:null,pos:new THREE.Vector3(),at:0};
 function warmRide(all){
   if(!warm.left){rideModel.ready();warm.left=[...rideModel.parts,rideAir];if(!all)return;}
@@ -2708,8 +2711,8 @@ function frame(t){
   stateMat.opacity=clamp((2.4-d)/.6,0,1)*.32*bIn*(1-rideMix);if(stateLines)stateLines.visible=stateMat.opacity>.01;
   borderMat.opacity=lerp(.7,.45,clamp((d-1.1)/1.6,0,1))*bIn*(1-rideMix);borderMat.linewidth=lerp(1.3,1,clamp((d-1.1)/1.6,0,1));cullLines(d);
   airU.H.value=lerp(.0035,.009,clamp((d-1)/1.1,0,1));
-  lampU.value=Math.max(rideMix,1-THREE.MathUtils.smoothstep(d-1,.02,.09));
-  expoU.value=lerp(.45,1,clamp((d-1.03)/.75,0,1));
+  lampU.value=Math.max(rideMix,1-THREE.MathUtils.smoothstep(d-1,.02,.12));
+  expoU.value=lerp(.3,1,clamp((d-1.03)/.75,0,1));
   duskU.value=lerp(.45,1,clamp((d-1.03)/.5,0,1));
   U.uIcon.value=d<1.16?PLANE:ARROW;
   if(RP.on)replayTick(t);
