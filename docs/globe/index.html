@@ -309,6 +309,15 @@ body.touring :is(.finder,.key,.bar){opacity:0!important;visibility:hidden;transi
 .country.big{font-size:13px;letter-spacing:.22em}
 .city i{width:5px;height:5px;border-radius:50%;background:#fff;box-shadow:0 0 0 1px rgba(0,0,0,.6)}
 .city.big{font-weight:600}
+/* the smaller places, and states, water, land and peaks: quieter than the big cities */
+.city.small{font-size:12px;color:#eef2f6;text-shadow:0 0 2px #000,0 0 3px #000,0 0 5px rgba(0,0,0,.8),0 1px 2px rgba(0,0,0,.9)}.city.small i{width:4px;height:4px;background:#d5dde6}
+.city.part{font-size:11.5px;color:#c6d0da}.city.part i{visibility:hidden}
+.geo{position:absolute;left:0;top:0;white-space:nowrap;opacity:0;transition:opacity .22s ease;will-change:transform,opacity;font-size:12px;line-height:16px;color:#e2d8bd;text-shadow:0 0 2px #000,0 0 4px rgba(0,0,0,.85),0 1px 3px rgba(0,0,0,.85)}
+.geo.in{opacity:1}
+.geo.state{font-size:10.5px;font-weight:500;letter-spacing:.14em;text-transform:uppercase;color:rgba(255,255,255,.66)}
+.geo.water{font-style:italic;color:#a9cdea}
+.geo.land{font-style:italic}
+.geo.peak::before{content:"";display:inline-block;margin-right:5px;border:3.5px solid transparent;border-top:0;border-bottom:6px solid currentColor}
 .lbl{position:absolute;left:0;top:0;font:500 11px var(--f-mono);color:var(--text);background:rgba(13,19,27,.8);border:1px solid var(--line);padding:2px 6px;border-radius:6px;white-space:nowrap}
 .lbl.dead{color:var(--bad)}
 /* follow mode: the camera rides behind one plane, everything but this strip steps aside */
@@ -481,7 +490,7 @@ html.still-mode body>:not(#globe){display:none!important}
   </ul>
   <p>Fuel Horizon runs on ground-receiver data. <a href="../chip/">HZN-1</a> is a concept for a chip that could do the same job from a single antenna.</p>
   <label class="lite"><input type="checkbox" id="liteBox"><span><b>Lighter mode</b> for older phones and slow connections: less detail, no stars, fewer frames. Saves battery and data. Without it, the globe still lowers its sharpness by itself when it runs slowly.</span></label>
-  <div class="src">Flights: OpenSky Network, adsb.lol, VRS standing data. Aircraft and airlines: ADS-B Exchange, OpenFlights. Clouds: NOAA (GOES, Meteosat and Himawari satellites). Map: NASA Visible Earth, Natural Earth; close-up imagery EOxCloudless (cloudless.eox.at) by EOX IT Services GmbH, contains modified Copernicus Sentinel data 2025; aerial photos from USGS, GSI Japan, IGN France, PNOA scne.es, Beeldmateriaal.nl, swisstopo and basemap.at.</div>
+  <div class="src">Flights: OpenSky Network, adsb.lol, VRS standing data. Aircraft and airlines: ADS-B Exchange, OpenFlights. Clouds: NOAA (GOES, Meteosat and Himawari satellites). Map: NASA Visible Earth, Natural Earth; town names GeoNames (CC BY 4.0); close-up imagery EOxCloudless (cloudless.eox.at) by EOX IT Services GmbH, contains modified Copernicus Sentinel data 2025; aerial photos from USGS, GSI Japan, IGN France, PNOA scne.es, Beeldmateriaal.nl, swisstopo and basemap.at.</div>
 </section>
 </div>
 
@@ -549,7 +558,7 @@ html.still-mode body>:not(#globe){display:none!important}
     <p>Clouds: NOAA Global Mosaic of Geostationary Satellite Imagery, from the GOES, Meteosat and Himawari satellites.</p>
     <p>Close-up imagery: <a href="https://cloudless.eox.at" target="_blank" rel="noopener">EOxCloudless</a> by EOX IT Services GmbH (contains modified Copernicus Sentinel data 2025). Streets at night: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors, drawn by EOX.</p>
     <p>Aerial photos closer in, blended into that imagery: <a href="https://www.usgs.gov/programs/national-geospatial-program/national-map" target="_blank" rel="noopener">USGS The National Map</a> (US), <a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener">GSI Tiles, Geospatial Information Authority of Japan</a>, BD ORTHO by <a href="https://geoservices.ign.fr/bdortho" target="_blank" rel="noopener">IGN</a> (France), <a href="https://www.scne.es" target="_blank" rel="noopener">PNOA CC-BY 4.0 scne.es</a> (Spain), <a href="https://www.beeldmateriaal.nl" target="_blank" rel="noopener">Beeldmateriaal.nl</a> CC BY 4.0 (Netherlands), <a href="https://www.swisstopo.admin.ch/en" target="_blank" rel="noopener">Federal Office of Topography swisstopo</a>, and <a href="https://basemap.at" target="_blank" rel="noopener">basemap.at</a> CC BY 4.0 (Austria).</p>
-    <p>Flights: OpenSky Network, adsb.lol, VRS standing data. Aircraft and airlines: ADS-B Exchange, OpenFlights. Borders: Natural Earth.</p>
+    <p>Flights: OpenSky Network, adsb.lol, VRS standing data. Aircraft and airlines: ADS-B Exchange, OpenFlights. Borders and the names of states, seas and mountains: Natural Earth. Smaller towns: <a href="https://www.geonames.org" target="_blank" rel="noopener">GeoNames</a>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>.</p>
     <p>Made by Raghav Vijayapal.</p>
   </div>
   <button class="cred-btn" id="credBtn" type="button" aria-expanded="false" aria-controls="credPop"><span id="photoBy"></span>Credits</button>
@@ -622,7 +631,7 @@ function arrived(){const d=document.getElementById('arrive');if(!d||d.classList.
 setTimeout(arrived,8000);
 </script>
 <script src="data.js?v=8f3a783fdf"></script>
-<script>const STATIC_JS="static.js?v=8056029b1e",LINES_BIN="lines.bin?v=88fc06bb96",MORE_JSON="more.json?v=3685fc8771";const EARTH_FIRST=["earth-west-1k.webp","earth-east-1k.webp"],EARTH_WEST="earth-west-small.webp",EARTH_EAST="earth-east-small.webp";const EARTH_HI=Math.min(screen.width,screen.height)<820||(navigator.connection&&navigator.connection.saveData)?null:["earth-west.webp","earth-east.webp"];</script>
+<script>const STATIC_JS="static.js?v=8056029b1e",LINES_BIN="lines.bin?v=88fc06bb96",MORE_JSON="more.json?v=3685fc8771",NAMES_V="c2fee69c98";const EARTH_FIRST=["earth-west-1k.webp","earth-east-1k.webp"],EARTH_WEST="earth-west-small.webp",EARTH_EAST="earth-east-small.webp";const EARTH_HI=Math.min(screen.width,screen.height)<820||(navigator.connection&&navigator.connection.saveData)?null:["earth-west.webp","earth-east.webp"];</script>
 <script src="../assets/three-r128/three.min.js"></script>
 <script src="../assets/three-r128/OrbitControls.js"></script>
 <script src="../assets/three-r128/LineSegmentsGeometry.js"></script>
@@ -1542,7 +1551,7 @@ function tickPlanes(){const now=simNow();U.uTime.value=(now-SNAP)/1000;if(state.
 let CITIES=[],COUNTRIES=[];
 const FAR_KM=[26000,19000,9000,5000,3000];
 // country names: big countries show from far away, smaller ones as you zoom in
-function addNames(){CITIES=DATA.places.map(c=>({name:c[0],v:vec(c[1],c[2]),rank:c[3],big:c[3]<=1||c[5]}));
+function addNames(){CITIES=DATA.places.map(c=>({name:c[0],key:c[0]+' '+c[1],v:vec(c[1],c[2]),rank:c[3],big:c[3]<=1||c[5]}));
   COUNTRIES=countryIds.map(id=>({name:id.slice(8),v:vec(DATA.areas.shapes[id].c[0],DATA.areas.shapes[id].c[1]),e:DATA.areas.shapes[id].e}))
     .filter(c=>c.name!=='Antarctica'&&c.e>=60).sort((a,b)=>b.e-a.e);}
 // static.js: borders, areas and place names. Fetched once the globe is drawn; things that need it wait for it
@@ -1554,6 +1563,32 @@ function loadStatic(then){if(loadStatic.on||STILL_MODE)return then&&then();loadS
   const sc=document.createElement('script');sc.src=STATIC_JS;sc.onload=got;sc.onerror=()=>{console.warn('Borders and place names failed to load');if(then)then();};document.head.appendChild(sc);}
 const countryEls=[];for(let i=0;i<40;i++){const el=document.createElement('div');el.className='country';el.hidden=true;labelsEl.appendChild(el);countryEls.push(el);}
 const cityEls=[];for(let i=0;i<80;i++){const el=document.createElement('div');el.className='city';el.innerHTML='<i></i><span></span>';el.hidden=true;labelsEl.appendChild(el);cityEls.push(el);}
+// The smaller places, and states, seas, lakes, mountains and islands (tools/make_names.py, from GeoNames and Natural Earth).
+// Each has the height in km below which it may show. They load as you come down: world.json first, then squares of 20 and
+// then 5 degrees around the view, so someone who stays far out downloads none of it.
+const KIND=['state','water','land','peak'],OCEANS=[['North Pacific Ocean',28,-155],['South Pacific Ocean',-30,-125],['North Atlantic Ocean',33,-42],['South Atlantic Ocean',-25,-14],['Indian Ocean',-22,80],['Southern Ocean',-62,20],['Southern Ocean',-62,-140],['Arctic Ocean',84,-160]];
+const NAMES={files:new Map(),max:FH_LITE?40:110,oceans:OCEANS.map(o=>({name:o[0],v:vec(o[1],o[2]),far:40000,kind:'water'}))};
+const geoEls=[];for(let i=0;i<48;i++){const el=document.createElement('div');el.className='geo';el.hidden=true;labelsEl.appendChild(el);geoEls.push(el);}
+for(let i=0;i<70;i++){const el=cityEls[0].cloneNode(true);labelsEl.appendChild(el);cityEls.push(el);}
+function namesFile(key){let f=NAMES.files.get(key);
+  if(!f)NAMES.files.set(key,f={rows:null,tries:0,at:0});
+  if(!f.rows&&!f.busy&&f.tries<4&&performance.now()>f.at){f.busy=true;f.tries++;
+    fetch('names/'+key+'.json?v='+NAMES_V).then(r=>{if(!r.ok)throw r.status;return r.json();}).then(d=>{
+      // apt: tapping one of these never opens an airport, as the nearest one may well be the big city's
+      f.rows=[...d.p.map(r=>({name:r[0],v:vec(r[1]/1000,r[2]/1000),far:r[3],part:!!r[4],small:true,apt:null})),...d.g.map(r=>({name:r[0],v:vec(r[1]/1000,r[2]/1000),far:r[3],kind:KIND[r[4]]}))].sort((a,b)=>b.far-a.far);
+      if(d.a){NAMES.cells={a:new Set(d.a),b:new Set(d.b)};NAMES.cities=CITIES.filter(c=>c.far=d.c[c.key]).sort((a,b)=>b.far-a.far);}lastCity=0;
+    }).catch(()=>{f.at=performance.now()+5000*f.tries;}).finally(()=>{f.busy=false;});}
+  return f.rows;}
+// the lists that matter here: the world's, and the squares within sight
+function namesNear(alt,cl){const lists=[NAMES.oceans];if(alt>9500||!CITIES.length)return lists;
+  const add=k=>{const r=namesFile(k);if(r)lists.push(r);};add('world');if(!NAMES.cells)return lists;lists.push(NAMES.cities);  // cities that may show sooner than their rank says
+  const [lat,lon]=toLatLon(camera.position),half=Math.tan(camera.fov/2*D2R)*Math.hypot(1,camera.aspect);
+  for(const [level,deg,top,reach] of [['a',20,900,1100],['b',5,250,280]]){if(alt>top*1.1)continue;
+    const r=Math.min(Math.acos(1/cl)*R_E,ride.p?reach:alt*half*1.2,reach)/111.2,rl=Math.min(180,r/Math.max(.02,Math.cos(Math.min(89,Math.abs(lat)+r)*D2R)));
+    for(let i=Math.floor((Math.max(-90,lat-r)+90)/deg);i<=Math.floor((Math.min(89.99,lat+r)+90)/deg);i++)
+      for(let j=Math.floor((lon-rl+180)/deg);j<=Math.floor((lon+rl+180)/deg);j++){const n=360/deg,k=i+'_'+((j%n)+n)%n;if(NAMES.cells[level].has(k))add(level+'_'+k);}}
+  if(NAMES.files.size>90)for(const [k,f] of NAMES.files)if(k!=='world'&&!f.busy&&!lists.includes(f.rows)){NAMES.files.delete(k);if(NAMES.files.size<=70)break;}
+  return lists;}
 const pv=new THREE.Vector3();
 // names stop a little short of the horizon; low down the horizon is close, so the margin shrinks with height
 const limb=cl=>1/cl+Math.min(.02,(1-1/cl)*.15);
@@ -1561,13 +1596,13 @@ const limb=cl=>1/cl+Math.min(.02,(1-1/cl)*.15);
 const nameShows=c=>!ride.p||c.v.distanceToSquared(camera.position)<(c.rank<=1?.006:c.rank<=3?.0012:.0004);
 function project(v){pv.copy(v).project(camera);return [(pv.x+1)/2*innerWidth,(1-pv.y)/2*innerHeight];}
 // Which names to show, worked out five times a second: the open airport first, then big cities, big countries, the other
-// cities and countries, and the airports in what room is left. A name that would cover another moves aside (a city's to the
+// cities and countries, the airports, and in what room is left the smaller places, states, water and mountains. A name that would cover another moves aside (a city's to the
 // left of its dot, a country's up or down) or is left out. Names fade in and out where they are.
 const inkOf=(()=>{const g=document.createElement('canvas').getContext('2d'),seen=new Map();if(document.fonts)document.fonts.ready.then(()=>seen.clear());
   return (text,font,space=0)=>{const k=font+text;let w=seen.get(k);if(w===undefined){g.font=font;w=g.measureText(text).width+space*text.length;seen.set(k,w);}return w;};})();
 const SANS=getComputedStyle(document.body).fontFamily;
-const cityW=c=>inkOf(c.name,(c.big?600:500)+' 12.5px '+SANS)+10,countryW=c=>c.e>1500?inkOf(c.name.toUpperCase(),'600 13px '+SANS,2.86):inkOf(c.name.toUpperCase(),'600 11px '+SANS,1.98);
-const PANELS=['.search','#summary','#askChip','#areaChip','#key','.bar','#card','#board','#snap','#tour','#replay','header nav','header .brand'].map(q=>document.querySelector(q)).filter(Boolean);let panelBoxes=[],panelsAt=-1e9;
+const cityW=c=>inkOf(c.name,(c.part?'500 11.5px ':c.small?'500 12px ':(c.big?600:500)+' 12.5px ')+SANS)+10,geoW=c=>c.kind==='state'?inkOf(c.name.toUpperCase(),'500 10.5px '+SANS,1.47):inkOf(c.name,(c.kind==='peak'?'400 12px ':'italic 400 12px ')+SANS)+(c.kind==='peak'?12:0),countryW=c=>c.e>1500?inkOf(c.name.toUpperCase(),'600 13px '+SANS,2.86):inkOf(c.name.toUpperCase(),'600 11px '+SANS,1.98);
+const PANELS=['.search','#summary','#askChip','#areaChip','#key','.bar','#card','#board','#snap','#tour','#replay','#ride','header nav','header .brand'].map(q=>document.querySelector(q)).filter(Boolean);let panelBoxes=[],panelsAt=-1e9;
 // give each wanted thing an element: the one it already has, or a free one. want: thing -> what to remember for it
 function giveNames(els,want,t,write){
   for(const el of els)if(el._c){const w=want.get(el._c);if(w){w.el=el;}else{el._c=null;el._gone=t+240;el.classList.remove('in');}}
@@ -1579,17 +1614,20 @@ function updatePhotoBy(){let by='',near=1e9;if(camera.position.length()<1.02)for
 function updateNames(t){updatePhotoBy();
   if(t-panelsAt>1000){panelsAt=t;panelBoxes=PANELS.map(e=>e.getBoundingClientRect()).filter(r=>r.width&&r.height).map(r=>[r.left,r.top,r.right,r.bottom]);}
   const cam=camera.position,cl=cam.length(),alt=(cl-1)*R_E,horizon=limb(cl),camDir=cam.clone().normalize(),W=innerWidth,H=innerHeight,boxes=panelBoxes.slice();
-  const free=(b,m)=>!boxes.some(q=>b[0]-m<q[2]&&b[2]+m>q[0]&&b[1]-m*.5<q[3]&&b[3]+m*.5>q[1]);
+  // m: the room to leave around it. close: boxes a name may sit right beside, as a town does with its airport's code
+  const aptBoxes=new Set(),free=(b,m,close)=>!boxes.some(q=>{const g=close&&close.has(q)?0:m;return b[0]-g<q[2]&&b[2]+g>q[0]&&b[1]-g*.5<q[3]&&b[3]+g*.5>q[1];});
   for(const l of labels)if(l.el._w&&!l.el.hidden){const s=project(l.v);boxes.push([s[0]-l.el._w/2,s[1]-l.el._h*1.4,s[0]+l.el._w/2,s[1]]);}  // the ends of a picked flight
+  if(ride.p){const s=project(rideV.copy(ride.p.pos).setLength(altR(ride.p.alt)));boxes.push([s[0]-W*.1,s[1]-45,s[0]+W*.1,s[1]+35]);}  // the followed plane itself
   const cities=new Map(),countries=new Map(),apts=new Map(),had=new Map(),hadC=new Map();
   for(const el of cityEls)if(el._c)had.set(el._c,el);for(const el of countryEls)if(el._c)hadC.set(el._c,el);
   const aptOn=!RP.on&&!routes.on&&!ride.p&&!STILL_MODE&&earthShown;
   // the open airport's own name takes the place of its city's
   const me=aptOn&&area.on&&area.air?project(area.circle.v):null;
-  const city=c=>{if(cities.size>=60||alt>(FAR_KM[c.rank]||1800)||c.v.dot(camDir)<horizon||!nameShows(c))return;
+  const city=c=>{if(cities.size>=60||alt>(FAR_KM[c.rank]||1800)||!nameShows(c))return;town(c,5);};
+  const town=(c,gap)=>{if(c.v.dot(camDir)<horizon)return;
     const s=project(c.v);if(pv.z>1||s[0]<-50||s[0]>W+50||s[1]<-20||s[1]>H+20||me&&Math.hypot(s[0]-me[0],s[1]-me[1])<16)return;
-    const el=had.get(c),w=cityW(c),m=el?1:5,R=[s[0]-4,s[1]-8,s[0]+w,s[1]+8],L=[s[0]-w,s[1]-8,s[0]+4,s[1]+8];  // one that shows already keeps its place unless something really covers it
-    for(const left of el&&el._left?[true,false]:[false,true]){const b=left?L:R;if(!free(b,m))continue;boxes.push(b);cities.set(c,{w,left});return;}};
+    const el=had.get(c),w=cityW(c),m=el?1:gap,up=c.small?7:8,R=[s[0]-4,s[1]-up,s[0]+w,s[1]+up],L=[s[0]-w,s[1]-up,s[0]+4,s[1]+up];  // one that shows already keeps its place unless something really covers it
+    for(const left of el?el._left?[true,false]:[false,true]:R[2]>W&&c.small?[true]:[false,true]){const b=left?L:R;if(!free(b,m,aptBoxes))continue;boxes.push(b);cities.set(c,{w,left});return;}};
   const country=c=>{if(countries.size>=30||alt>c.e*28||alt<c.e*.12||c.v.dot(camDir)<horizon+.05)return;
     const s=project(c.v);if(pv.z>1||s[0]<-80||s[0]>W+80||s[1]<-20||s[1]>H+20)return;const el=hadC.get(c),w=countryW(c),m=el?1:6,room=c.e>1500?[0,-20,20,-38,38]:[0,-16,16];
     if(el)room.unshift(el._want);
@@ -1601,8 +1639,19 @@ function updateNames(t){updatePhotoBy();
     for(const pass of [1,0])for(const a of AIRPORTS){const on=a.code===area.air;if(on!==!!pass)continue;if(apts.size>=30||(!on&&a.n<min))break;
       if(a.v.dot(camDir)<1/cl+.04)continue;const s=project(a.v);if(s[0]<20||s[0]>W||s[1]<0||s[1]>H)continue;
       const w=inkOf(a.code,on?'600 13px ui-monospace,Menlo,monospace':'500 11px ui-monospace,Menlo,monospace')+14,b=[s[0]-w,s[1]-8,s[0]+6,s[1]+8];
-      if(!on&&!free(b,has.has(a)?0:2))continue;boxes.push(b);apts.set(a,{w,on});}}
-  giveNames(cityEls,cities,t,(el,c)=>{if(el._text!==c.name){el._text=el.lastChild.textContent=c.name;el.classList.toggle('big',!!c.big);}el.classList.toggle('left',el._left);});
+      if(!on&&!free(b,has.has(a)?0:2))continue;boxes.push(b);aptBoxes.add(b);apts.set(a,{w,on});}}
+  const geos=new Map();
+  if(!routes.on&&earthShown){const hadG=new Set(),max=ride.p?PHONE()?18:34:PHONE()?Math.min(46,NAMES.max):NAMES.max,want=[],k=ride.p?.4:1;for(const el of geoEls)if(el._c)hadG.add(el._c);
+    for(const list of namesNear(alt,cl))for(const c of list){if(c.far*1.12<alt)break;if(cities.has(c))continue;
+      const km=c.v.distanceTo(cam)*R_E/k,on=had.has(c)||hadG.has(c);  // far places in a tilted view count as further away; one that shows holds on a little longer
+      if(km>c.far*(on?1.12:1)||c.kind&&c.kind!=='peak'&&alt<c.far*.05||c.v.dot(camDir)<horizon+(c.kind?.03*Math.min(1,alt/2000):0))continue;
+      const s=project(c.v);const edge=c.kind?14:0;if(pv.z>1||s[0]<edge||s[0]>W-edge||s[1]<edge||s[1]>H-edge)continue;c.pri=on?c.far*1.5:c.far;want.push(c);}
+    want.sort((a,b)=>b.pri-a.pri);  // names on screen go before new ones of about the same size, so they don't come and go
+    const region=c=>{const s=project(c.v),w=geoW(c),el=hadG.has(c)?geoEls.find(e=>e._c===c):null,room=c.kind==='peak'?[0]:[0,-18,18,-34,34];if(el)room.unshift(el._want);
+      for(const dy of room){const b=[s[0]-w/2,s[1]-8+dy,s[0]+w/2,s[1]+8+dy];if(b[1]<4||b[3]>H-4||!free(b,el?1:8))continue;boxes.push(b);geos.set(c,{w,dy});return;}};
+    for(const c of want){if(cities.size+geos.size>=max)break;if(!c.kind)town(c,9);else if(geos.size<40)region(c);}}
+  giveNames(geoEls,geos,t,(el,c)=>{if(el._text!==c.name){el._text=el.textContent=c.name;el.className='geo '+c.kind+(el._in?' in':'');}});
+  giveNames(cityEls,cities,t,(el,c)=>{if(el._text!==c.name){el._text=el.lastChild.textContent=c.name;el.classList.toggle('big',!!c.big);el.classList.toggle('small',!!c.small);el.classList.toggle('part',!!c.part);}el.classList.toggle('left',el._left);});
   giveNames(countryEls,countries,t,(el,c)=>{if(el._text!==c.name){el._text=el.textContent=c.name;el.classList.toggle('big',c.e>1500);}});
   giveNames(aptEls,apts,t,(el,a)=>{const on=apts.get(a).on;if(el._text!==a.code){el._text=el.lastChild.textContent=a.code;}el.classList.toggle('on',on);});
 }
@@ -1619,7 +1668,8 @@ function placeLabels(t){
     if(up||el._in)at(el,s);}};
   put(cityEls,horizon,(el,s)=>{el.style.transform='translate('+snap(s[0]-3)+'px,'+snap(s[1]-9)+'px)'+(el._left?' translateX(6px) translateX(-100%)':'');});
   put(aptEls,1/cl+.02,(el,s)=>{el.style.transform='translate('+snap(s[0]+5)+'px,'+snap(s[1]-8)+'px) translateX(-100%)';});
-  put(countryEls,horizon+.05,(el,s)=>{el._dy+=(el._want-el._dy)*.12;el.style.transform='translate('+snap(s[0])+'px,'+snap(s[1]-8+el._dy)+'px) translateX(-50%)';});
+  const centred=(el,s)=>{el._dy+=(el._want-el._dy)*.12;el.style.transform='translate('+snap(s[0])+'px,'+snap(s[1]-8+el._dy)+'px) translateX(-50%)';};
+  put(countryEls,horizon+.05,centred);put(geoEls,horizon,centred);
   if(routes.on)placeRouteNames(cam,cl);
   for(const l of labels){const vis=l.v.clone().normalize().dot(camDir)>1/cl;l.el.hidden=!vis;if(!vis)continue;
     const s=project(ride.p?rideV.copy(l.v).setLength(1.0004):l.v);if(pv.z>1){l.el.hidden=true;continue;}size(l.el);l.el.style.transform='translate('+snap(s[0]-l.el._w/2)+'px,'+snap(s[1]-l.el._h*1.4)+'px)';}

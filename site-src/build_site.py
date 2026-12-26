@@ -448,6 +448,14 @@ def version(path):
     return hashlib.sha1(path.read_bytes()).hexdigest()[:10] if path.exists() else "0"
 
 
+def names_version():
+    """The same for the Globe's place names, which are many small files (tools/make_names.py) fetched by the page itself."""
+    h = hashlib.sha1()
+    for f in sorted((DOCS / "globe" / "names").glob("*.json")):
+        h.update(f.name.encode() + f.read_bytes())
+    return h.hexdigest()[:10]
+
+
 # loading indicator: covers the page while the flight data downloads, then shrinks to a pill until the imagery arrives
 LOADING = """<style>
 #loading{position:fixed;inset:0;z-index:50;display:grid;place-items:center;background:radial-gradient(120% 90% at 50% 45%,#0c1420 0%,#060a10 62%);transition:opacity .45s,background .45s}
@@ -543,7 +551,7 @@ def build(data_json=None):
             LOADING.replace("__STILL_V__", version(DOCS / "globe" / "data.js"))
             + f'<script src="data.js?v={version(DOCS / "globe" / "data.js")}"></script>')
     g = rep(g, '<script>const EARTH_WEST="data:image/jpeg;base64,__EARTH0__";</script>',
-            f'<script>const STATIC_JS="static.js?v={version(DOCS / "globe" / "static.js")}",LINES_BIN="lines.bin?v={version(DOCS / "globe" / "lines.bin")}",MORE_JSON="more.json?v={version(DOCS / "globe" / "more.json")}";'
+            f'<script>const STATIC_JS="static.js?v={version(DOCS / "globe" / "static.js")}",LINES_BIN="lines.bin?v={version(DOCS / "globe" / "lines.bin")}",MORE_JSON="more.json?v={version(DOCS / "globe" / "more.json")}",NAMES_V="{names_version()}";'
             'const EARTH_FIRST=["earth-west-1k.webp","earth-east-1k.webp"],EARTH_WEST="earth-west-small.webp",EARTH_EAST="earth-east-small.webp";'
             'const EARTH_HI=Math.min(screen.width,screen.height)<820||(navigator.connection&&navigator.connection.saveData)?null:["earth-west.webp","earth-east.webp"];</script>')
     g = rep(g, '<script>const EARTH_EAST="data:image/jpeg;base64,__EARTH1__";</script>\n', '')
