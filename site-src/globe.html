@@ -845,25 +845,29 @@ const tileFS=`uniform float horizon;uniform sampler2D map;uniform vec2 mOff;unif
       float road=0.,near=0.;if(hasR>0.){vec2 q=rOff+vUv*rScale;q.y=1.-q.y;vec4 r=texture2D(roads,q);road=r.a*(1.-.72*smoothstep(.72,.95,r.g))*hasR;near=texture2D(roads,q,3.).a*hasR;}  // drawn grey with a white edge: the edge is dimmer, so streets stay thin
       float A=pow(L,1.1),on=max(lamp,.75*hasR);vec3 warm=mix(vec3(1.,.62,.30),vec3(1.,.80,.55),L*built);
       vec3 near3=warm*A*(mix(.30,.20,hasR)*spread*crisp+(.36*road+.15*near)*(.45+.55*built));
-      if(lamp>0.)near3+=city(L)*(.85+.9*L)*mix(.62,1.,ride)*lamp*mix(.10+.70*built,.05+.36*built+.66*road,hasR);
+      float dots=lamp*mix(.10+.70*built,.05+.36*built+.66*road,hasR);if(dots>.07)near3+=city(L)*(.85+.9*L)*mix(.62,1.,ride)*dots;
       glowL=mix(glowL,near3,on);}
     vec3 night=mix(base*vec3(.12,.14,.19),(pow(base,vec3(.8))*.30+.012)*vec3(.62,.78,1.12),lamp)*dim+glowL*(1.-day);  // riding along, moonlight enough to see the land by
     vec3 col=duskOn(mix(night,lit,day),sd);{vec3 w=normalize(vW);col+=glint(w,normalize(cameraPosition-w),sd,wt)*dim;}
     gl_FragColor=vec4(col,op*fade*mix(smoothstep(-.02,.16,sd),1.,hasN));}`;
 // night-lights tiles are shared: a zoom-11 day tile uses the zoom-8 night tile it sits inside
 const nightTex=new Map();
-const sharedPic=(url,cache,key,t,name)=>{let e=cache.get(key);  // a shared picture (night lights or streets), fetched once for all the tiles it covers
-  if(!e){e={tex:null,users:new Set()};cache.set(key,e);
-    loadTile(url).then(tex=>{tileIn.push(()=>{renderer.initTexture(tex);e.tex=tex;e.at=performance.now();for(const m of e.users)m.uniforms[name].value=tex;});}).catch(()=>{e.failed=true;setTimeout(()=>{if(!e.users.size)cache.delete(key);},4000);});}
+const sharedPic=(url,cache,key,t,use)=>{let e=cache.get(key);  // night lights or streets: one picture, fetched once for all the tiles it covers
+  if(!e){e={tex:null,users:new Map()};cache.set(key,e);
+    loadTile(url).then(tex=>{tileIn.push(()=>{renderer.initTexture(tex);e.tex=tex;e.at=performance.now();for(const [t,use] of e.users)if(t.mesh)use(e);});}).catch(()=>{setTimeout(()=>{if(cache.get(key)===e)cache.delete(key);for(const t of e.users.keys())if(t.rKey===key)t.rKey=null;},5000);});}
   else{cache.delete(key);cache.set(key,e);}
-  e.users.add(t.mesh.material);if(e.tex)t.mesh.material.uniforms[name].value=e.tex;
+  e.users.set(t,use);if(e.tex)use(e);
   if(cache.size>NIGHT_CACHE)for(const [k2,e2] of cache){if(cache.size<=NIGHT_CACHE)break;if(!e2.users.size&&e2.tex){e2.tex.dispose();cache.delete(k2);}}};
-// where tile t sits inside the bigger tile pz levels up
-const within=(t,pz,off,scale)=>{const k=t.z-pz,px=t.x>>k,py=t.y>>k,n=1<<k;scale.value=1/n;off.value.set((t.x-(px<<k))/n,(n-(t.y-(py<<k))-1)/n);return [px,py,pz+'/'+px+'/'+py];};
-// the street network (OpenStreetMap, drawn by EOX), one level coarser than the imagery: a quarter as many pictures
-const roadTex=new Map();
-function roadFor(t){const u=t.mesh.material.uniforms,z=Math.min(t.z-1,ROAD_ZMAX),[x,y,key]=within(t,z,u.rOff,u.rScale);t.rKey=key;sharedPic(ROAD_URL(z,x,y),roadTex,key,t,'roads');}
-function nightFor(t){const u=t.mesh.material.uniforms,z=Math.min(t.z,NIGHT_ZMAX),[x,y,key]=within(t,z,u.nOff,u.nScale);t.nKey=key;sharedPic(NIGHT_URL(z,x,y),nightTex,key,t,'nmap');}
+// where tile t sits inside the bigger tile at zoom z
+const within=(t,z,off,scale)=>{const k=t.z-z,n=1<<k;scale.value=1/n;off.value.set((t.x-(t.x>>k<<k))/n,(n-(t.y-(t.y>>k<<k))-1)/n);};
+function nightFor(t){const u=t.mesh.material.uniforms,z=Math.min(t.z,NIGHT_ZMAX),k=t.z-z,x=t.x>>k,y=t.y>>k;within(t,z,u.nOff,u.nScale);t.nKey=z+'/'+x+'/'+y;
+  sharedPic(NIGHT_URL(z,x,y),nightTex,t.nKey,t,e=>{u.nmap.value=e.tex;});}
+// the street network (OpenStreetMap, drawn by EOX), one level coarser than the sharpest imagery in view: a quarter as many
+// pictures, and the same streets everywhere on screen. The old ones stay until the new ones are in
+const roadTex=new Map();let roadZ=0;
+function roadFor(t){const z=t.z>=roadZ?roadZ:t.z-1,k=t.z-z,x=t.x>>k,y=t.y>>k,key=z+'/'+x+'/'+y;if(key===t.rKey)return;
+  const old=roadTex.get(t.rKey);if(old&&t.rKey!==t.rOn)old.users.delete(t);t.rKey=key;
+  sharedPic(ROAD_URL(z,x,y),roadTex,key,t,e=>{const u=t.mesh.material.uniforms,was=t.rOn!==key&&roadTex.get(t.rOn);if(was)was.users.delete(t);t.rOn=key;t.rAt=t.rAt||performance.now();u.roads.value=e.tex;within(t,z,u.rOff,u.rScale);});}
 // the zoom-14 pictures under a close-up: EOX's (its colours) and the aerial photo's own (what to subtract). Shared by the tiles
 // inside them; users: the tiles waiting for one or showing it
 const groundTex=new Map();
@@ -881,7 +885,7 @@ const ontoCard=tex=>new Promise(ok=>tileIn.push(()=>{tex.anisotropy=renderer.cap
 async function tilePics(t){
   if(t.z<FINE_Z||!FINE_ON){const map=await loadTile(TILE_URL(t.z,t.x,t.y),t.stop.signal).then(ontoCard);return {map,own:[map]};}
   const f=fineTile(t.z,t.x,t.y),k=t.z-FINE_Z,x=t.x>>k,y=t.y>>k,
-        // no photo here, or it didn't come: EOX alone. A server that fails three times before it ever answers is left alone, for good
+    // no photo here, or it didn't come: EOX alone. A server that fails three times before it ever answers is left alone, for good
     photo=(p,key)=>p.then(tex=>{f.up=1;return tex;},e=>{if(t.stop.signal.aborted)throw e;fineGone.add(key);
       if(e!==404){setTimeout(()=>fineGone.delete(key),20000);if(!f.up&&(f.down=(f.down||0)+1)>=3){f.off=1;fineAt.clear();}}return null;});
   const all=await Promise.allSettled([groundPic('eox',TILE_URL,FINE_Z,x,y,t),f&&photo(groundPic(f.id,f.url,FINE_Z,x,y,t),FINE_Z+'/'+x+'/'+y),f&&k?photo(loadTile(f.url(t.z,t.x,t.y),t.stop.signal).then(ontoCard),t.key):null]);
@@ -912,7 +916,7 @@ function loadNextTiles(){
         t.state='failed';t.tries=(t.tries||0)+1;if(t.tries<4)setTimeout(()=>{if(tiles.get(t.key)!==t)return;t.state='queued';if(tileWanted.has(t.key)){tileQueue.push(t);loadNextTiles();}},1500*4**(t.tries-1));  // try it again a few times
         tileFail[t.z]=(tileFail[t.z]||0)+1;if(t.z<=EOX_ZMAX&&tileFail[t.z]>=3&&!tileOk[t.z])tileZCap=Math.min(tileZCap,t.z-1);loadNextTiles();});}}
 if(/[?&]debug\b/.test(location.search))window.__tiles={tiles,get wanted(){return tileWanted},get op(){return tileOp.value},get loading(){return tileLoading},camera};
-function dropTile(t){if(t.mesh){for(const e of [nightTex.get(t.nKey),roadTex.get(t.rKey)])if(e)e.users.delete(t.mesh.material);scene.remove(t.mesh);t.mesh.geometry.dispose();t.own.forEach(p=>p.dispose());t.mesh.material.dispose();}letGo(t);tiles.delete(t.key);}
+function dropTile(t){if(t.mesh){for(const e of [nightTex.get(t.nKey),roadTex.get(t.rKey),roadTex.get(t.rOn)])if(e)e.users.delete(t);scene.remove(t.mesh);t.mesh.geometry.dispose();t.own.forEach(p=>p.dispose());t.mesh.material.dispose();}letGo(t);tiles.delete(t.key);}
 // which tiles to show: start from 64 big tiles and split any whose pixels would look bigger than a screen pixel,
 // most blurry first, until the view is sharp or the budget is spent. Tiles behind the horizon or off screen are skipped.
 // if the server stops answering at some zoom, stay one level above it
@@ -955,10 +959,11 @@ function updateTiles(now){
   // where one is still missing, the coarser tile over that spot stays, so no square of the globe's own imagery shows between them
   const cover=new Set();for(const k of tileWanted){const t=tiles.get(k);if(t&&t.mesh&&now-t.born>350)continue;let [z,x,y]=k.split('/').map(Number);
     while(--z>=TILE_ROOT){x>>=1;y>>=1;const c=z+'/'+x+'/'+y,p=tiles.get(c);if(p&&p.mesh){cover.add(c);break;}}}
-  const shown=e=>e&&e.tex?Math.min(1,(now-e.at)/350):0;
-  for(const t of tiles.values())if(t.mesh){const u=t.mesh.material.uniforms,want=tileWanted.has(t.key);
-    if(want&&!t.rKey&&!FH_LITE&&t.z>=ROAD_ZMIN&&!fly&&t.mesh.position.dot(sunU.value)<.12)roadFor(t);
-    u.fade.value=Math.min(1,(now-t.born)/350);u.hasN.value=shown(nightTex.get(t.nKey));u.hasR.value=shown(roadTex.get(t.rKey));
+  if(!fly&&!zoom.on){roadZ=0;for(const k of tileWanted)roadZ=Math.max(roadZ,Math.min(parseInt(k)-1,ROAD_ZMAX));}
+  const since=at=>at?Math.min(1,(now-at)/350):0;
+  for(const t of tiles.values())if(t.mesh){const u=t.mesh.material.uniforms,want=tileWanted.has(t.key),e=nightTex.get(t.nKey);
+    if(want&&!FH_LITE&&t.z>=ROAD_ZMIN&&!fly&&!zoom.on&&t.mesh.position.dot(sunU.value)<.12)roadFor(t);
+    u.fade.value=since(t.born);u.hasN.value=e&&e.tex?since(e.at):0;u.hasR.value=since(t.rAt);
     t.mesh.visible=show&&(want||cover.has(t.key)||(tilePending>0&&t.keep));}
   // gliding in to a plane, the ground around it is fetched from the start, before what is only passed on the way; the
   // middling tiles under it (path) also cover the way back up
@@ -2827,7 +2832,7 @@ function frame(t){
   camera.updateMatrixWorld(); // labels must use this frame's camera, not the last one, or they trail behind the globe
   earthDim.value=lerp(1.0,.68,clamp((d-1.25)/2,0,1));
   const bIn=bordersIn?clamp((t-bordersIn)/600,0,1):0;  // borders fade in when static.js arrives
-  const bNear=clamp((d-1.0008)/.0017,.0,1);  // drawn for the whole Earth, they are too coarse to lie over streets
+  const bNear=clamp((d-1.0008)/.0017,0,1);  // drawn for the whole Earth, they are too coarse to lie over streets
   stateMat.opacity=clamp((2.4-d)/.6,0,1)*.32*bIn*(1-rideMix)*bNear;if(stateLines)stateLines.visible=stateMat.opacity>.01;
   borderMat.opacity=lerp(.7,.45,clamp((d-1.1)/1.6,0,1))*bIn*(1-rideMix)*bNear;borderMat.linewidth=lerp(1.3,1,clamp((d-1.1)/1.6,0,1));cullLines(d);
   airU.H.value=lerp(.0035,.009,clamp((d-1)/1.1,0,1));
