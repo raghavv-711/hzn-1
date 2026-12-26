@@ -538,7 +538,7 @@ html.still-mode body>:not(#globe){display:none!important}
     <p>Earth imagery: NASA Visible Earth and Black Marble.</p>
     <p>Sky: NASA Scientific Visualization Studio (Deep Star Maps 2020, CGI Moon Kit) and the Yale Bright Star Catalogue. The sun, Moon, planets and stars are where they were at the recorded moment.</p>
     <p>Clouds: NOAA Global Mosaic of Geostationary Satellite Imagery, from the GOES, Meteosat and Himawari satellites.</p>
-    <p>Close-up imagery: <a href="https://cloudless.eox.at" target="_blank" rel="noopener">EOxCloudless</a> by EOX IT Services GmbH (contains modified Copernicus Sentinel data 2025).</p>
+    <p>Close-up imagery: <a href="https://cloudless.eox.at" target="_blank" rel="noopener">EOxCloudless</a> by EOX IT Services GmbH (contains modified Copernicus Sentinel data 2025). Streets at night: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors, drawn by EOX.</p>
     <p>Flights: OpenSky Network, adsb.lol, VRS standing data. Aircraft and airlines: ADS-B Exchange, OpenFlights. Borders: Natural Earth.</p>
     <p>Made by Raghav Vijayapal.</p>
   </div>
@@ -875,12 +875,13 @@ import('../assets/sky.js?v=0f4cd66d0c').then(m=>{SKY=m.skyThree(THREE,scene,[vec
 // never flicker against its facets); the shader drops anything beyond the horizon.
 const TILE_URL=(z,x,y)=>`https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-2025_3857/default/g/${z}/${y}/${x}.jpg`;
 const NIGHT_URL=(z,x,y)=>`https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/VIIRS_Black_Marble/default/2016-01-01/GoogleMapsCompatible_Level8/${z}/${y}/${x}.png`;
+const ROAD_URL=(z,x,y)=>`https://tiles.maps.eox.at/wmts/1.0.0/streets_3857/default/g/${z}/${y}/${x}.png`,ROAD_ZMIN=9;
 const NIGHT_ZMAX=8,NIGHT_CACHE=120;
 const TILE_ROOT=3,TILE_ZMAX=FH_LITE?12:14,TILE_MAX=FH_LITE?90:180,TILE_CACHE=FH_LITE?200:360,TILE_SHARP=FH_LITE?.6:1;
 const tileOp={value:0},tileHorizon={value:1};
 let baseTexel=Math.PI/1536;  // the globe's own imagery: a texel's width (radians) in the sharpest image loaded so far
 const tileVS=`varying vec2 vUv;varying vec3 vN;varying vec3 vV;varying vec3 vW;void main(){vUv=uv;vW=normalize(position);vN=normalize(normalMatrix*vW);vec4 mv=modelViewMatrix*vec4(position,1.);vV=normalize(-mv.xyz);gl_Position=projectionMatrix*mv;}`;
-const tileFS=`uniform float horizon;uniform sampler2D map;uniform sampler2D nmap;uniform float hasN;uniform vec2 nOff;uniform float nScale;uniform float dim;uniform vec3 sun;uniform float op;uniform float fade;uniform float ride;uniform float lamp;uniform float expo;uniform vec3 cell;
+const tileFS=`uniform float horizon;uniform sampler2D map;uniform sampler2D nmap;uniform float hasN;uniform vec2 nOff;uniform float nScale;uniform sampler2D roads;uniform float hasR;uniform vec2 rOff;uniform float rScale;uniform float dim;uniform vec3 sun;uniform float op;uniform float fade;uniform float ride;uniform float lamp;uniform float expo;uniform vec3 cell;
   varying vec2 vUv;varying vec3 vN;varying vec3 vV;varying vec3 vW;${DUSK_GL}
   // close to the ground (or following a plane), the 500 m night picture is broken up into single lamps, denser where it is brighter. A lamp is a dot
   // a pixel or two wide on screen however flat the ground lies, on a grid that coarsens with distance (two steps blended)
@@ -898,19 +899,36 @@ const tileFS=`uniform float horizon;uniform sampler2D map;uniform sampler2D nmap
     vec3 lit=base*dim*(.72+.32*ndv)*sunHigh(sd);
     float L=0.;if(hasN>0.){vec2 q=nOff+vUv*nScale;vec3 n=texture2D(nmap,vec2(q.x,1.-q.y)).rgb;float lo=.06*clamp(1.-(1./nScale-1.)/3.,0.,1.);L=smoothstep(lo,.85,dot(n,vec3(.35,.5,.15)))*hasN;}  // enlarged far past its 500 m pixels, a light gets a soft edge, not a hard-edged blob
     vec3 glowL=mix(vec3(1.,.68,.38),vec3(1.,.83,.59),L*L)*pow(L,1.6)*2.*expo;  // whiter in the middle of a city, and dim enough up close that amber planes stand out over it
-    if(lamp>0.&&day<1.)glowL=mix(glowL,vec3(1.,.66,.34)*(pow(L,1.2)*mix(.24,.50,ride))+(L>.004?city(L)*(.85+.9*L)*mix(.72,1.,ride):vec3(0.)),lamp);
+    // up close the light goes where it would be on the ground: along the streets, less among the buildings, hardly any on water, parks and
+    // woods (by the daylight picture: they are greener than they are red). The night picture says how bright the area is
+    if(L>.004&&day<1.&&max(lamp,hasR)>0.){vec3 g=texture2D(map,vec2(vUv.x,1.-vUv.y),1.5).rgb;
+      float built=smoothstep(.07,.28,dot(g,vec3(.3,.5,.2)))*(1.-smoothstep(.0,.06,g.g-g.r)),spread=.12+.88*built;
+      float road=0.,near=0.;if(hasR>0.){vec2 q=rOff+vUv*rScale;q.y=1.-q.y;vec4 r=texture2D(roads,q);road=r.a*(1.-.72*smoothstep(.72,.95,r.g))*hasR;near=texture2D(roads,q,3.).a*hasR;}  // drawn grey with a white edge: the edge is dimmer, so streets stay thin
+      float A=pow(L,1.1),on=max(lamp,.75*hasR);vec3 warm=mix(vec3(1.,.62,.30),vec3(1.,.80,.55),L*built);
+      vec3 near3=warm*A*(mix(.30,.20,hasR)*spread+(.36*road+.15*near)*(.45+.55*built));
+      float dots=lamp*mix(.10+.70*built,.05+.36*built+.66*road,hasR);if(dots>.07)near3+=city(L)*(.85+.9*L)*mix(.62,1.,ride)*dots;
+      glowL=mix(glowL,near3,on);}
     vec3 night=mix(base*vec3(.12,.14,.19),(pow(base,vec3(.8))*.30+.012)*vec3(.62,.78,1.12),lamp)*dim+glowL*(1.-day);  // riding along, moonlight enough to see the land by
     vec3 col=duskOn(mix(night,lit,day),sd);{vec3 w=normalize(vW);col+=glint(w,normalize(cameraPosition-w),sd,wt)*dim;}
     gl_FragColor=vec4(col,op*fade*mix(smoothstep(-.02,.16,sd),1.,hasN));}`;
 // night-lights tiles are shared: a zoom-11 day tile uses the zoom-8 night tile it sits inside
 const nightTex=new Map();
-function nightFor(t){const pz=Math.min(t.z,NIGHT_ZMAX),k=t.z-pz,px=t.x>>k,py=t.y>>k,key=pz+'/'+px+'/'+py,n=1<<k;
-  const u=t.mesh.material.uniforms;u.nScale.value=1/n;u.nOff.value.set((t.x-(px<<k))/n,(n-(t.y-(py<<k))-1)/n);t.nKey=key;
-  let e=nightTex.get(key);
-  if(!e){e={tex:null,users:new Set(),used:0};nightTex.set(key,e);
-    loadTile(NIGHT_URL(pz,px,py)).then(tex=>{tileIn.push(()=>{renderer.initTexture(tex);e.tex=tex;e.at=performance.now();for(const m of e.users)m.uniforms.nmap.value=tex;});}).catch(()=>{e.failed=true;});}
-  e.users.add(t.mesh.material);e.used=performance.now();if(e.tex)u.nmap.value=e.tex;
-  if(nightTex.size>NIGHT_CACHE)for(const [k2,e2] of nightTex){if(nightTex.size<=NIGHT_CACHE)break;if(!e2.users.size&&e2.tex){e2.tex.dispose();nightTex.delete(k2);}}}
+const sharedPic=(url,cache,key,t,use)=>{let e=cache.get(key);  // night lights or streets: one picture, fetched once for all the tiles it covers
+  if(!e){e={tex:null,users:new Map()};cache.set(key,e);
+    loadTile(url).then(tex=>{tileIn.push(()=>{renderer.initTexture(tex);e.tex=tex;e.at=performance.now();for(const [t,use] of e.users)if(t.mesh)use(e);});}).catch(()=>{setTimeout(()=>{if(cache.get(key)===e)cache.delete(key);for(const t of e.users.keys())if(t.rKey===key)t.rKey=null;},5000);});}
+  else{cache.delete(key);cache.set(key,e);}
+  e.users.set(t,use);if(e.tex)use(e);
+  if(cache.size>NIGHT_CACHE)for(const [k2,e2] of cache){if(cache.size<=NIGHT_CACHE)break;if(!e2.users.size&&e2.tex){e2.tex.dispose();cache.delete(k2);}}};
+// where tile t sits inside the bigger tile at zoom z
+const within=(t,z,off,scale)=>{const k=t.z-z,n=1<<k;scale.value=1/n;off.value.set((t.x-(t.x>>k<<k))/n,(n-(t.y-(t.y>>k<<k))-1)/n);};
+function nightFor(t){const u=t.mesh.material.uniforms,z=Math.min(t.z,NIGHT_ZMAX),k=t.z-z,x=t.x>>k,y=t.y>>k;within(t,z,u.nOff,u.nScale);t.nKey=z+'/'+x+'/'+y;
+  sharedPic(NIGHT_URL(z,x,y),nightTex,t.nKey,t,e=>{u.nmap.value=e.tex;});}
+// the street network (OpenStreetMap, drawn by EOX), one level coarser than the sharpest imagery in view: a quarter as many
+// pictures, and the same streets everywhere on screen. The old ones stay until the new ones are in
+const roadTex=new Map();let roadZ=0;
+function roadFor(t){const z=t.z>=roadZ?roadZ:t.z-1,k=t.z-z,x=t.x>>k,y=t.y>>k,key=z+'/'+x+'/'+y;if(key===t.rKey)return;
+  const old=roadTex.get(t.rKey);if(old&&t.rKey!==t.rOn)old.users.delete(t);t.rKey=key;
+  sharedPic(ROAD_URL(z,x,y),roadTex,key,t,e=>{const u=t.mesh.material.uniforms,was=t.rOn!==key&&roadTex.get(t.rOn);if(was)was.users.delete(t);t.rOn=key;t.rAt=t.rAt||performance.now();u.roads.value=e.tex;within(t,z,u.rOff,u.rScale);});}
 const tiles=new Map();let tileQueue=[],tileLoading=0,tileWanted=new Set(),tilePending=0,tileLastPos=new THREE.Vector3(),tileLastAt=0;
 const tileIn=[];  // tiles that have arrived, put on the graphics card a few a frame
 function pumpTiles(ms){const t0=performance.now();while(tileIn.length){tileIn.shift()();if(performance.now()-t0>=ms)return;}}
@@ -920,7 +938,7 @@ function tileGeo(z,x,y){const N=z<=4?32:z<=6?16:8,n=1<<z,pos=[],uv=[],idx=[],v=n
   for(let j=0;j<N;j++)for(let i=0;i<N;i++){const a=j*(N+1)+i,b=a+1,c=a+N+1,d=c+1;idx.push(a,c,b,b,c,d);}
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeBoundingSphere();return g;}
 const lampU={value:0};
-const tileMat=(tex,cell)=>new THREE.ShaderMaterial({depthTest:false,extensions:{derivatives:true},uniforms:{horizon:tileHorizon,map:{value:tex},nmap:{value:null},hasN:{value:0},ride:U.uRide,lamp:lampU,expo:expoU,cell:{value:cell},nOff:{value:new THREE.Vector2()},nScale:{value:1},dim:earthDim,sun:sunU,dusk:duskU,op:tileOp,fade:{value:0}},vertexShader:tileVS,fragmentShader:tileFS,transparent:true,depthWrite:false});
+const tileMat=(tex,cell)=>new THREE.ShaderMaterial({depthTest:false,extensions:{derivatives:true},uniforms:{horizon:tileHorizon,map:{value:tex},nmap:{value:null},hasN:{value:0},roads:{value:null},hasR:{value:0},rOff:{value:new THREE.Vector2()},rScale:{value:1},ride:U.uRide,lamp:lampU,expo:expoU,cell:{value:cell},nOff:{value:new THREE.Vector2()},nScale:{value:1},dim:earthDim,sun:sunU,dusk:duskU,op:tileOp,fade:{value:0}},vertexShader:tileVS,fragmentShader:tileFS,transparent:true,depthWrite:false});
 function loadNextTiles(){
   while(tileLoading<12&&tileQueue.length){const t=tileQueue.shift();if(!tileWanted.has(t.key)||t.state!=='queued')continue;
     t.state='loading';tileLoading++;t.stop=new AbortController();
@@ -930,9 +948,10 @@ function loadNextTiles(){
           const m=tileMat(tex,new THREE.Vector3(t.x/2**t.z*2**17%4096,(t.y+1)/2**t.z*2**17%4096,2**(17-t.z)));
           t.mesh=new THREE.Mesh(tileGeo(t.z,t.x,t.y),m);t.mesh.renderOrder=-2+t.z*.01;t.born=performance.now();t.state='ready';scene.add(t.mesh);nightFor(t);});loadNextTiles();})
       .catch(()=>{tileLoading--;if(t.stop.signal.aborted)return loadNextTiles();
-        t.state='failed';tileFail[t.z]=(tileFail[t.z]||0)+1;if(tileFail[t.z]>=3&&!tileOk[t.z])tileZCap=Math.min(tileZCap,t.z-1);loadNextTiles();});}}
+        t.state='failed';t.tries=(t.tries||0)+1;if(t.tries<4)setTimeout(()=>{if(tiles.get(t.key)!==t)return;t.state='queued';if(tileWanted.has(t.key)){tileQueue.push(t);loadNextTiles();}},1500*4**(t.tries-1));  // try it again a few times
+        tileFail[t.z]=(tileFail[t.z]||0)+1;if(tileFail[t.z]>=3&&!tileOk[t.z])tileZCap=Math.min(tileZCap,t.z-1);loadNextTiles();});}}
 if(/[?&]debug\b/.test(location.search))window.__tiles={tiles,get wanted(){return tileWanted},get op(){return tileOp.value},get loading(){return tileLoading},camera};
-function dropTile(t){if(t.mesh){const e=nightTex.get(t.nKey);if(e)e.users.delete(t.mesh.material);scene.remove(t.mesh);t.mesh.geometry.dispose();t.mesh.material.uniforms.map.value.dispose();t.mesh.material.dispose();}tiles.delete(t.key);}
+function dropTile(t){if(t.mesh){for(const e of [nightTex.get(t.nKey),roadTex.get(t.rKey),roadTex.get(t.rOn)])if(e)e.users.delete(t);scene.remove(t.mesh);t.mesh.geometry.dispose();t.mesh.material.uniforms.map.value.dispose();t.mesh.material.dispose();}tiles.delete(t.key);}
 // which tiles to show: start from 64 big tiles and split any whose pixels would look bigger than a screen pixel,
 // most blurry first, until the view is sharp or the budget is spent. Tiles behind the horizon or off screen are skipped.
 // if the server stops answering at some zoom, stay one level above it
@@ -972,7 +991,15 @@ function updateTiles(now){
   const show=tileOp.value>0;
   // fade new tiles in, and hide the ones that are no longer needed once everything in view has arrived
   tilePending=0;for(const k of tileWanted){const t=tiles.get(k);if(t&&(t.state==='queued'||t.state==='loading'))tilePending++;}
-  for(const t of tiles.values())if(t.mesh){const u=t.mesh.material.uniforms,e=nightTex.get(t.nKey);u.fade.value=Math.min(1,(now-t.born)/350);u.hasN.value=e&&e.tex?Math.min(1,(now-e.at)/350):0;t.mesh.visible=show&&(tileWanted.has(t.key)||(tilePending>0&&t.keep));}
+  // where one is still missing, the coarser tile over that spot stays, so no square of the globe's own imagery shows between them
+  const cover=new Set();for(const k of tileWanted){const t=tiles.get(k);if(t&&t.mesh&&now-t.born>350)continue;let [z,x,y]=k.split('/').map(Number);
+    while(--z>=TILE_ROOT){x>>=1;y>>=1;const c=z+'/'+x+'/'+y,p=tiles.get(c);if(p&&p.mesh){cover.add(c);break;}}}
+  if(!fly&&!zoom.on){roadZ=0;for(const k of tileWanted)roadZ=Math.max(roadZ,parseInt(k)-1);}
+  const since=at=>at?Math.min(1,(now-at)/350):0;
+  for(const t of tiles.values())if(t.mesh){const u=t.mesh.material.uniforms,want=tileWanted.has(t.key),e=nightTex.get(t.nKey);
+    if(want&&!FH_LITE&&t.z>=ROAD_ZMIN&&!fly&&!zoom.on&&t.mesh.geometry.boundingSphere.center.dot(sunU.value)<.12)roadFor(t);
+    u.fade.value=since(t.born);u.hasN.value=e&&e.tex?since(e.at):0;u.hasR.value=since(t.rAt);
+    t.mesh.visible=show&&(want||cover.has(t.key)||(tilePending>0&&t.keep));}
   // gliding in to a plane, the ground around it is fetched from the start, before what is only passed on the way; the
   // middling tiles under it (path) also cover the way back up
   const pre=ride.p?!ride.settled&&ride.pre:leave.p&&ride.path;
@@ -2839,7 +2866,7 @@ function frame(t){
   borderMat.opacity=lerp(.7,.45,clamp((d-1.1)/1.6,0,1))*bIn*(1-rideMix);borderMat.linewidth=lerp(1.3,1,clamp((d-1.1)/1.6,0,1));cullLines(d);
   airU.H.value=lerp(.0035,.009,clamp((d-1)/1.1,0,1));
   lampU.value=Math.max(rideMix,1-THREE.MathUtils.smoothstep(d-1,.02,.12));
-  expoU.value=lerp(.3,1,clamp((d-1.03)/.75,0,1));
+  expoU.value=lerp(.3,1,clamp((d-1.03)/.75,0,1))*(1-.8*lampU.value);  // under the close-up tiles, whose lights are thin streets, it shows only while one is missing
   duskU.value=lerp(.45,1,clamp((d-1.03)/.5,0,1));
   U.uIcon.value=d<1.16?PLANE:ARROW;
   if(RP.on)replayTick(t);
