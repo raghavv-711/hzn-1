@@ -11,7 +11,7 @@
 // perspective like the Globe page's (0, the default, is the flat far-away view), sky: how bright to draw the stars (1 by default), and skyTop: a height in pixels over which the stars fade in from the canvas's top edge, or from skyFrom pixels below it. h: the height to size things by, when it isn't the canvas's own (the opening, on phones).
 // Behind the Earth is the sky as it really was at the snapshot's moment (sky.js).
 import { sky } from './sky.js?v=0f4cd66d0c';
-import { makeEarth, distanceFor, planePx, FLY, FLY_MAX } from './earth.js?v=b0379e3043';
+import { makeEarth, distanceFor, planePx, FLY, FLY_MAX } from './earth.js?v=029e20d276';
 const D2R = Math.PI / 180;
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
@@ -27,7 +27,7 @@ export async function loadData(src) {
   const d = typeof src === 'string' ? await (await fetch(src)).json() : src;
   const n = d.pts.length / 4;
   // each flight as a point on the unit sphere (x, y, z), the direction it is heading (a unit vector along the ground),
-  // its fuel, its class (0 heavy widebody to 7 helicopter) and whether its place is an estimate
+  // its fuel, its class (0 heavy widebody to 7 helicopter, 8 glider, 9 balloon, 10 drone) and whether its place is an estimate
   const P = { n, px: new Float32Array(n), py: new Float32Array(n), pz: new Float32Array(n),
     hx: new Float32Array(n), hy: new Float32Array(n), hz: new Float32Array(n), f: new Float32Array(n), cls: new Uint8Array(n).fill(2), est: new Uint8Array(n),
     x: new Float32Array(n), y: new Float32Array(n), vis: new Uint8Array(n) };

@@ -12,7 +12,10 @@ Sources
     For ~10x more, create a free OpenSky API client and set
     OPENSKY_CLIENT_ID and OPENSKY_CLIENT_SECRET.
   - adsb.lol /v2/point: the 250 nm around wherever the globe is pointed,
-    refreshed every few seconds.
+    refreshed every few seconds. The website's hourly refresh also asks it for
+    the busiest areas, and for helicopters, gliders, balloons and drones by
+    type, to add aircraft OpenSky didn't hear. 500 requests a day are free;
+    set ADSB_LOL_KEY (a free key from adsb.lol) for 1,000.
   - VRS standing data (routes, airports), the ADS-B Exchange basic aircraft
     database (types) and Natural Earth countries and cities, downloaded once into
     .fuel-horizon-cache/.
@@ -34,9 +37,10 @@ HERE = Path(__file__).resolve().parent
 CACHE = HERE / ".fuel-horizon-cache"
 PAGE = HERE / "fuel_horizon.html"
 UA = {"User-Agent": "fuel-horizon/1.0 (student project)"}
-OPENSKY_URL = "https://opensky-network.org/api/states/all"
+OPENSKY_URL = "https://opensky-network.org/api/states/all?extended=1"  # extended: also says what kind of aircraft each one is
 OPENSKY_TOKEN_URL = "https://auth.opensky-network.org/auth/realms/opensky-network/protocol/openid-connect/token"
 REGION_URL = "https://api.adsb.lol/v2/point/{lat:.1f}/{lon:.1f}/250"
+TYPE_URL = "https://api.adsb.lol/v2/type/{type}"
 TRACE_URL = "https://adsb.lol/data/traces/{tail}/trace_full_{hex}.json"
 TRAIL_SECONDS = 2 * 3600  # how much recent path the server remembers per aircraft
 HISTORY_SAVE_EVERY = 600  # seconds; history is saved to disk so restarts keep the trails
@@ -122,14 +126,24 @@ CLASS_TYPES = {
     3: "E75L E75S E170 E190 E195 E290 E295 CRJ1 CRJ2 CRJ7 CRJ9 CRJX E135 E145 E45X BCS1 F100 RJ85 RJ1H SU95 AJ27 F70",
     4: "DH8A DH8B DH8C DH8D AT43 AT45 AT72 AT75 AT76 PC12 B350 BE20 BE9L BE99 BE30 C208 SF34 JS41 D328 C130 C30J P180 TBM7 TBM8 TBM9 SW4 TEX2 PC21 DHC6 L410 C441 PAY2 PAY3 AN26 M600 PA46 KODI E120 B190",
     5: "C25A C25B C25C C25M C510 C525 C550 C560 C56X C650 C680 C68A C700 C750 CL30 CL35 CL60 GLF4 GLF5 GLF6 GL5T GL7T GLEX G280 E50P E55P E545 E550 LJ35 LJ40 LJ45 LJ60 LJ75 F2TH F900 FA7X FA8X FA50 H25B PC24 HDJT SF50 GALX BE40 PRM1 C501 C551 E35L ASTR",
-    6: "C150 C152 C162 C170 C172 C177 C180 C182 C185 C195 C206 C207 C210 P28A P28B P28R P28T P32R P32T PA32 PA24 PA28 PA30 PA31 PA34 PA44 SR20 SR22 S22T DA40 DA42 DA62 DA20 DV20 M20P M20T BE33 BE35 BE36 BE58 BE55 BE76 BE23 AA5 AA1 C340 C310 C414 C421 RV7 RV8 RV6 RV10 RV14 RV9 RV12 GLAS J3 CH7A AT3 TOBA P210 G115 C77R C140 BL8 LA4 PA22 PA18 PA12 PA38 GA8 VL3 R200 EV97 DR40",
+    6: "C150 C152 C162 C170 C172 C177 C180 C182 C185 C195 C206 C207 C210 P28A P28B P28R P28T P32R P32T PA32 PA24 PA28 PA30 PA31 PA34 PA44 SR20 SR22 S22T DA40 DA42 DA62 DA20 DV20 M20P M20T BE33 BE35 BE36 BE58 BE55 BE76 BE23 AA5 AA1 C340 C310 C414 C421 RV7 RV8 RV6 RV10 RV14 RV9 RV12 GLAS J3 CH7A AT3 TOBA P210 G115 C77R C140 BL8 LA4 PA22 PA18 PA12 PA38 GA8 VL3 R200 EV97 DR40 PIAT",
+    8: "GLID GLIM ULAC GYRO PARA AS20 AS21 AS25 AS28 AS29 AS31 AS33 DG1T DG40 DG50 DG80 DISC DUOD JANU LS4 LS6 LS8 NIMB VENT ARCU",
+    9: "BALL SHIP",
+    10: "DRON Q9 Q4 Q1 HRON",
     7: "EC45 EC35 EC30 EC55 EC75 EC20 EC25 B407 B06 B429 B412 B427 B505 H60 H47 H64 AS50 AS55 AS65 AS32 A109 A119 A139 A169 A149 A189 R44 R22 R66 S76 S92 H125 H130 H135 H145 H160 MD52 MD60 EH10 NH90 B212 UH1 V22 S70 A129 BK17 EXPL CABR",
 }
 TYPE_CLASS = {}
 for c, codes in CLASS_TYPES.items():
     for t in codes.split():
         TYPE_CLASS.setdefault(t, c)
-CATEGORY_CLASS = {"A1": 6, "A2": 4, "A3": 2, "A4": 2, "A5": 1, "A6": 5, "A7": 7}
+CATEGORY_CLASS = {"A1": 6, "A2": 4, "A3": 2, "A4": 2, "A5": 1, "A6": 5, "A7": 7,
+                  "B1": 8, "B2": 9, "B3": 8, "B4": 8, "B6": 10}
+# OpenSky's category numbers as the ADS-B codes adsb.lol uses. 16 and up are vehicles on the ground and fixed obstacles.
+OPENSKY_CATEGORY = {**{n: "A%d" % (n - 1) for n in range(2, 9)}, 9: "B1", 10: "B2", 11: "B3", 12: "B4", 14: "B6", 15: "B7"}
+# the kinds that can hover, drift or soar: 7 helicopters, 8 gliders and ultralights, 9 balloons and airships, 10 drones
+SLOW_CLASSES = {7, 8, 9, 10}
+KIND_TOP_KT = {8: 180, 9: 130, 10: 200}   # faster than this, one that only calls itself a glider, balloon or drone is a mislabelled plane
+MIN_KT = 39                      # other aircraft slower than this are nearly always taxiing
 AIRLINE = re.compile(r"^[A-Z]{3}\d")
 
 def hav(a, b, c, d):
@@ -168,11 +182,15 @@ class Matcher:
     def row(self, hexid, cs, lat, lon, alt_ft, gs, trk, vr_fpm, category, country, tpos, type_hint=None, squawk=""):
         cs = (cs or "").strip()
         t = type_hint or self.types.get(hexid, "")
+        if t in ("DRON", "ULAC") and gs > KIND_TOP_KT[TYPE_CLASS[t]]:  # catch-all types, sometimes given to ordinary planes
+            t = ""
         cls = TYPE_CLASS.get(t)
         if cls is None and category in CATEGORY_CLASS:
             cls = CATEGORY_CLASS[category]
+            if cls >= 8 and (AIRLINE.match(cs) or gs > KIND_TOP_KT[cls]):
+                cls = None
         inferred = cls is None
-        r = self.route(cs, lat, lon, trk)
+        r = self.route(cs, lat, lon, trk) if cls is None or cls < 8 else None
         D = r[3] if r else 0
         if cls is None:
             if AIRLINE.match(cs):
@@ -192,6 +210,10 @@ class Matcher:
         return [hexid, cs or hexid.upper(), t, round(lat, 4), round(lon, 4), int(alt_ft), int(gs),
                 round(trk or 0, 1), int(vr_fpm or 0), cls, int(inferred),
                 r[1] if r else "", r[2] if r else "", (country or "")[:24], int(tpos * 1000), squawk or "", fuel]
+
+def flying(row):
+    """Whether a feed row is worth showing: anything at flying speed, and slower only the kinds that can fly that slowly."""
+    return row[6] >= MIN_KT or row[9] in SLOW_CLASSES
 
 # ---------------------------------------------------------------- live feeds
 class Live:
@@ -259,13 +281,14 @@ class Live:
                 hexid, cs, country, tpos, lastc, lon, lat, balt, ground, vel, trk, vr, _, galt = s[:14]
                 cat = s[17] if len(s) > 17 else None
                 alt = balt if balt is not None else galt
-                if ground or lat is None or lon is None or vel is None or alt is None or vel < 20:
+                if ground or lat is None or lon is None or vel is None or alt is None or (cat or 0) >= 16:
                     continue
                 if data["time"] - (tpos or lastc or 0) > 120:
                     continue
-                category = "A%d" % (cat - 1) if isinstance(cat, int) and 2 <= cat <= 8 else ""
-                rows.append(self.m.row(hexid, cs, lat, lon, alt * 3.28084, vel * 1.94384, trk,
-                                       (vr or 0) * 196.85, category, country, tpos or lastc, squawk=s[14]))
+                row = self.m.row(hexid, cs, lat, lon, alt * 3.28084, vel * 1.94384, trk,
+                                 (vr or 0) * 196.85, OPENSKY_CATEGORY.get(cat, ""), country, tpos or lastc, squawk=s[14])
+                if flying(row):
+                    rows.append(row)
             self.remember(rows)
             self.prune_history()
             if time.time() - self.saved_at > HISTORY_SAVE_EVERY:
@@ -315,6 +338,64 @@ class Live:
             if want and ready and time.time() - asked < 30:  # stop polling when no page is open
                 self.poll_region(*want)
 
+    def lol_rows(self, d):
+        """Feed rows for the airborne aircraft in one adsb.lol answer."""
+        rows, now = [], d.get("now") or time.time() * 1000
+        for a in d.get("ac") or []:
+            alt, category = a.get("alt_baro"), a.get("category") or ""
+            if a.get("lat") is None or a.get("lon") is None or a.get("gs") is None or not isinstance(alt, (int, float)):
+                continue  # alt_baro is "ground" for taxiing aircraft
+            if a.get("seen_pos", 99) > 60 or a["hex"].startswith("~") or category[:1] in ("C", "D"):
+                continue  # "~" marks an address that isn't an aircraft's own; C and D are ground vehicles and obstacles
+            row = self.m.row(a["hex"], a.get("flight"), a["lat"], a["lon"], alt, a["gs"], a.get("track"),
+                             a.get("baro_rate") or a.get("geom_rate") or 0, category, "", now / 1000 - a.get("seen_pos", 0),
+                             type_hint=a.get("t"), squawk=a.get("squawk"))
+            if flying(row):
+                rows.append(row)
+        return rows
+
+    def fill_in(self, points, types, gap=1.1):
+        """Add aircraft OpenSky didn't hear to the last global pull: adsb.lol's traffic around each of `points` (lat, lon)
+        and everywhere for each aircraft type in `types`. Stops quietly once the day's free requests are used up.
+        Returns (requests answered, aircraft added)."""
+        key = (os.environ.get("ADSB_LOL_KEY") or "").strip()
+        urls = [TYPE_URL.format(type=t) for t in types] + [REGION_URL.format(lat=a, lon=b) for a, b in points]
+        have, found, added, answered, trouble = {r[0] for r in self.global_rows}, {}, [], 0, 0
+        for url in urls:
+            for again in range(3):
+                time.sleep(gap)
+                try:
+                    with fetch(url, timeout=15, headers={"x-api-key": key} if key else None) as r:
+                        d = json.load(r)
+                    before = len(found)
+                    for row in self.lol_rows(d):
+                        if row[0] not in have:
+                            found[row[0]] = row
+                    answered += 1; added.append(f"{url.split('/v2/')[1]} +{len(found) - before}")
+                    break
+                except urllib.error.HTTPError as e:
+                    trouble += 1
+                    if e.code != 429:
+                        break
+                    if e.headers.get("x-ratelimit-remaining") == "0":
+                        print("[adsb.lol] this address's free requests for the day are used up", flush=True)
+                        trouble = 99
+                        break
+                    wait = e.headers.get("Retry-After") or ""
+                    time.sleep(min(float(wait), 20) if wait.isdigit() else 5)  # it is busy, or was asked too quickly
+                except Exception as e:
+                    print("[adsb.lol] error:", e, flush=True)
+                    trouble += 1
+                    break
+            if trouble >= 8:
+                break
+        rows = list(found.values())
+        self.remember(rows)
+        with self.lock:
+            self.global_rows = self.global_rows + rows
+        print(f"[adsb.lol] {answered} of {len(urls)} requests answered, {len(rows)} aircraft added: {', '.join(added)}", flush=True)
+        return answered, len(rows)
+
     def poll_region(self, lat, lon):
         now = time.time()
         with self.lock:
@@ -322,17 +403,7 @@ class Live:
         try:
             with fetch(REGION_URL.format(lat=lat, lon=lon), timeout=15) as r:
                 d = json.load(r)
-            rows = []
-            for a in d.get("ac", []):
-                alt = a.get("alt_baro")
-                if a.get("lat") is None or a.get("gs") is None or not isinstance(alt, (int, float)):
-                    continue  # alt_baro is "ground" for taxiing aircraft
-                if a.get("seen_pos", 99) > 60 or a["gs"] < 40:
-                    continue
-                tpos = d.get("now", now * 1000) / 1000 - a.get("seen_pos", 0)
-                rows.append(self.m.row(a["hex"], a.get("flight"), a["lat"], a["lon"], alt, a["gs"], a.get("track"),
-                                       a.get("baro_rate") or a.get("geom_rate") or 0, a.get("category", ""), "", tpos,
-                                       type_hint=a.get("t"), squawk=a.get("squawk")))
+            rows = self.lol_rows(d)
             self.remember(rows)
             with self.lock:
                 self.region = {"rows": rows, "t": now, "center": [round(lat, 2), round(lon, 2)], "note": ""}

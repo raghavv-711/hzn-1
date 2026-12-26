@@ -368,7 +368,7 @@ def write_horizon():
         i = len(meta)
         pts += [round(r[3], 2), round(r[4], 2), f, round(r[7] or 0)]
         meta.append([cs, o, de, r[2] or ""])
-        cls.append(("abcdefgh" if len(r) > 17 and r[17] else "01234567")[r[9]])  # its class, as a letter when its position is an estimate
+        cls.append(("abcdefghijk" if len(r) > 17 and r[17] else "0123456789:")[r[9]])  # its class, as a letter when its position is an estimate
         for code, key in ((o, r[11]), (de, r[12])):
             if code:
                 cities[code] = ap[key][1]

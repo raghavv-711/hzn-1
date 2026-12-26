@@ -19,7 +19,7 @@ export const planePx = (d, h) => 12.5 * clamp(h / 800, .7, 1.3) * Math.pow(Math.
 // planes fly on from where the snapshot saw them at a typical airliner's speed (850 km/h), in radians a second
 export const FLY = 850 / 6371 / 3600, FLY_MAX = 3600;
 const TAIL = 850 / 6371 * 8 / 60;    // eight minutes of flight
-const SIZE = [1.45, 1.25, 1, .85, .75, .7, .6, .6];   // by class, widebodies to helicopters
+const SIZE = [1.45, 1.25, 1, .85, .75, .7, .6, .6, .6, .6, .6];   // by class, widebodies to helicopters, gliders, balloons and drones
 
 // ---------- shaders ----------
 const HEAD = `#version 300 es

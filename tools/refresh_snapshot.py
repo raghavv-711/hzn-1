@@ -2,15 +2,15 @@
 
     python3 tools/refresh_snapshot.py [--pulls 3] [--gap 240]
 
-Pulls OpenSky's global feed a few times (a few minutes apart, so each plane gets a short trail), runs the
-fuel model on every flight, and writes docs/globe/data.js, more.json and docs/assets/globe-points.json through
+Pulls OpenSky's global feed a few times (a few minutes apart, so each plane gets a short trail), adds aircraft
+it didn't hear from adsb.lol (see LOL_POINTS), runs the fuel model on every flight, and writes docs/globe/data.js, more.json and docs/assets/globe-points.json through
 site-src/build_site.py. Recent paths are kept in .fuel-horizon-cache/history.json.gz between runs, so trails
 grow longer when this runs on a schedule. Country, state, city and airport shapes live in docs/globe/static.js,
 which this leaves alone since they don't change.
 
 Exits with an error (leaving the site's data untouched) if OpenSky can't be reached or returns too few flights.
 """
-import argparse, gzip, json, math, re, sys, tempfile, time
+import argparse, gzip, json, math, os, re, sys, tempfile, time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -23,6 +23,15 @@ REPLAY_DIR = F.CACHE / "replay"   # one compact frame per run, kept between runs
 REPLAY_HOURS = 24.5
 REPLAY_MIN_GAP = 40 * 60      # pushes add extra frames; keep at most one per 40 minutes
 MIN_FLIGHTS = 2000      # a healthy global pull has 5,000-10,000 airborne aircraft
+# What adsb.lol is asked for on top of OpenSky, one request each: everything within 250 nm of a point, or a kind of
+# aircraft worldwide (balloons, then common helicopters). Picked by how many aircraft each added on 2026-12-26 at 19:50
+# UTC; the 52 that were answered added 917. Twenty an hour stays inside its 500 free requests a day; with a free key (ADSB_LOL_KEY)
+# the limit is 1,000, so the refresh asks for MORE too.
+LOL_TYPES = ["BALL", "B407", "R44", "EC30"]
+LOL_POINTS = [(29, -81), (37, -77), (34, -117), (38, -87), (39, -110), (25, 55), (31, -88), (44, -77), (45, -88),
+              (46, -110), (32, -97), (39, -98), (46, -99), (33, -107), (51, 21), (-41, 174)]
+MORE_TYPES = ["SHIP", "GLID", "Q9", "EC35", "AS50", "B06", "R66", "B429", "EC45", "A139"]
+MORE_POINTS = [(40, -121), (-23, -47), (19, -99), (4, -74), (41, -4), (40, 15), (47, -121), (46, 11), (52, 9), (53, -4)]
 TRAIL_KEEP = 7200       # seconds of path to ship with the snapshot
 TRAIL_STEP = 180        # one trail point every 3 minutes keeps the file small
 
@@ -284,10 +293,13 @@ def main():
         live.pull_global()
         if live.global_t != before:
             got += 1
+    if not got or len(live.global_rows) < MIN_FLIGHTS:
+        live.save_history()
+        sys.exit(f"refresh failed: {got} successful pulls, {len(live.global_rows)} flights. {live.global_note}")
+    more = bool(os.environ.get("ADSB_LOL_KEY"))
+    live.fill_in(LOL_POINTS + (MORE_POINTS if more else []), LOL_TYPES + (MORE_TYPES if more else []))
     rows, t = live.global_rows, live.global_t
     live.save_history()
-    if not got or len(rows) < MIN_FLIGHTS:
-        sys.exit(f"refresh failed: {got} successful pulls, {len(rows)} flights. {live.global_note}")
 
     payload = live.payload(rows, {})
     hexes = {r[0] for r in rows}
@@ -314,6 +326,8 @@ def main():
     write_stats(rows, payload["ap"], airlines, t)
     build_site.build(f.name)
     modelled = sum(1 for r in rows if len(r) > 16 and r[16])
+    kinds = [sum(1 for r in rows if r[9] == k) for k in (7, 8, 9, 10)]
+    print("helicopters {}, gliders and ultralights {}, balloons and airships {}, drones {}".format(*kinds), flush=True)
     print(f"snapshot {time.strftime('%Y-%m-%d %H:%M UTC', time.gmtime(t))}: {len(rows):,} flights, "
           f"{modelled:,} modelled by type, {len(trails):,} trails, {len(carried):,} carried along their route", flush=True)
 
