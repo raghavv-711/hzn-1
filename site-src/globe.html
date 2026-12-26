@@ -546,8 +546,8 @@ html.still-mode body>:not(#globe){display:none!important}
 (function(){
 const DATA=JSON.parse(document.getElementById('fh').textContent);
 const R_E=6371, D2R=Math.PI/180;
-const FUEL_WH=4190, ETA=0.9, RES_H=0.75, OVH_TO=0.25, OVH_TRIP=0.4, MAX_EXTRAP_H=1.5, MAX_DRIFT_H=0.75;
-const CLS={0:'Heavy widebody',1:'Widebody',2:'Narrowbody',3:'Regional jet',4:'Turboprop',5:'Business jet',6:'Piston',7:'Helicopter'};
+const FUEL_WH=4190, ETA=0.9, RES_H=0.75, OVH_TO=0.25, OVH_TRIP=0.4, MAX_EXTRAP_H=1.5, MAX_DRIFT_H=0.75, MAX_WANDER_H=1/6;
+const CLS={0:'Heavy widebody',1:'Widebody',2:'Narrowbody',3:'Regional jet',4:'Turboprop',5:'Business jet',6:'Piston',7:'Helicopter',8:'Glider or ultralight',9:'Balloon or airship',10:'Drone'};
 // plain names for the aircraft types the fuel model knows (stamped by build_site.py from fuel_model.py); anything else gets
 // its registry entry tidied: "THE BOEING COMPANY 777-333ER" reads "Boeing 777-333ER"
 const TYPES=__TYPES__;
@@ -558,8 +558,9 @@ const MAKERS=[[/^(THE )?BOEING( COMPANY)?\b/i,'Boeing'],[/^AIRBUS( CANADA LP| S\
 function planeName(p,model){if(TYPES[p.type])return TYPES[p.type];if(!model)return p.type||'';
   let m=model.trim();for(const [re,name] of MAKERS)if(re.test(m)){m=(name+' '+m.replace(re,'').trim()).replace(/\s+/g,' ').trim();break;}
   return m===m.toUpperCase()?m.replace(/\b([A-Z])([A-Z]+)\b/g,(w,a,b)=>w.length<=3?w:a+b.toLowerCase()):m;}
-const PERF={0:[150000,7600,490],1:[100000,5600,485],2:[21000,2450,450],3:[9500,1600,430],4:[5000,650,280],5:[7000,850,450],6:[150,30,120],7:[600,250,120]};
-const SIZE=[1.45,1.25,1,.85,.75,.7,.6,.6];  // by class, so a jumbo looks bigger than a regional jet
+const PERF={0:[150000,7600,490],1:[100000,5600,485],2:[21000,2450,450],3:[9500,1600,430],4:[5000,650,280],5:[7000,850,450],6:[150,30,120],7:[600,250,120],8:[0,0,50],9:[0,0,15],10:[0,0,100]};
+const noFuel=p=>p.cls>=8;  // gliders, balloons and drones: nothing sensible to say about their fuel
+const SIZE=[1.45,1.25,1,.85,.75,.7,.6,.72,.72,.8,.72];  // by class, so a jumbo looks bigger than a regional jet
 const AP=DATA.ap;
 const $=id=>document.getElementById(id);
 // the still picture of the opening view (put up by the loading code before anything else arrives), and the mode that
@@ -604,7 +605,7 @@ const planes=DATA.p.map((r,idx)=>{
       p.needDens=p.burnEff*(p.Dk/p.ck+OVH_TO)*FUEL_WH/(p.cap*ETA);}
   }else{p.A=p.B=null;p.burnEff=p.fm?p.fm[7]:p.burn;}
   // every plane flies a great circle: pos = P0·cos(a) + E·sin(a), where the angle a grows by w each second from t0 up to aMax
-  p.w=gs*1.852/3600/R_E;p.aMax=Math.min(p.w*3600*(p.est?24:p.B?MAX_EXTRAP_H:MAX_DRIFT_H),p.B?p.rem0/R_E:Math.PI);p.E=p.T0;
+  p.w=gs*1.852/3600/R_E;p.aMax=Math.min(p.w*3600*(p.est?24:p.B?MAX_EXTRAP_H:p.cls>6?MAX_WANDER_H:MAX_DRIFT_H),p.B?p.rem0/R_E:Math.PI);p.E=p.T0;
   if(p.B){const e=p.B.clone().addScaledVector(p.P0,-p.P0.dot(p.B));if(e.lengthSq()>1e-12)p.E=e.normalize();}
   return p;
 });
@@ -621,7 +622,8 @@ function loadMore(){if(loadMore.on||STILL_MODE)return;loadMore.on=1;
 const byHex=new Map(planes.map(p=>[p.hex,p]));
 // where a plane is now: along its route at its last speed until it arrives (planes out of receiver range, marked
 // estimated, for as long as that takes; heard ones for up to 90 minutes, the longest a snapshot is shown), and planes
-// with no known route straight ahead for up to 45 minutes, after which they hold their place
+// with no known route straight ahead for up to 45 minutes (helicopters, gliders, balloons and drones, which seldom keep
+// to a straight line, for 10), after which they hold their place
 // The graphics card works this out for every plane on every frame (see MOTION); here it is done for all planes once a
 // second (step) and for the picked plane every frame. For any other plane's exact place, call predict(p,simNow()) first.
 function predict(p,now){
@@ -1116,8 +1118,18 @@ function addBorders(){countryIds=Object.keys(DATA.areas.shapes).filter(k=>k.star
   }).catch(e=>console.warn('Borders failed to load',e));}
 
 // ---------- aircraft: bold plane shapes far away, detailed silhouettes up close ----------
-function icon(draw){const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d');
-  g.beginPath();draw(g);g.closePath();g.lineJoin='round';g.lineWidth=10;g.strokeStyle='rgba(0,0,0,.6)';g.stroke();g.fillStyle='#fff';g.fill();return new THREE.CanvasTexture(c);}
+// One strip of eight squares: the plane, then a helicopter, a glider, a balloon and a drone (SHAPE says which a plane uses).
+const SHAPE=[0,0,0,0,0,0,0,1,2,3,4];
+const ring=(g,x,y,r)=>{g.moveTo(x+r,y);g.arc(x,y,r,0,Math.PI*2);g.closePath();};
+const bar=(g,x0,y0,x1,y1,w)=>{const l=Math.hypot(x1-x0,y1-y0),a=(y1-y0)/l*w/2,b=(x1-x0)/l*w/2;g.moveTo(x0+a,y0-b);g.lineTo(x1+a,y1-b);g.lineTo(x1-a,y1+b);g.lineTo(x0-a,y0+b);g.closePath();};
+const KINDS=[
+  g=>{bar(g,20,16,108,92,11);bar(g,108,16,20,92,11);g.moveTo(64,22);g.bezierCurveTo(80,22,84,42,82,58);g.bezierCurveTo(81,72,72,78,70,84);g.lineTo(69,108);g.lineTo(82,108);g.lineTo(82,118);g.lineTo(46,118);g.lineTo(46,108);g.lineTo(59,108);
+    g.lineTo(58,84);g.bezierCurveTo(56,78,47,72,46,58);g.bezierCurveTo(44,42,48,22,64,22);g.closePath();},
+  g=>{g.moveTo(64,18);g.bezierCurveTo(70,18,71,30,71,42);g.lineTo(123,52);g.lineTo(123,61);g.lineTo(70,62);g.lineTo(67,102);g.lineTo(84,106);g.lineTo(84,114);g.lineTo(44,114);g.lineTo(44,106);g.lineTo(61,102);g.lineTo(58,62);g.lineTo(5,61);g.lineTo(5,52);g.lineTo(57,42);g.bezierCurveTo(57,30,58,18,64,18);g.closePath();},
+  g=>{g.moveTo(64,8);g.bezierCurveTo(92,8,106,30,102,52);g.bezierCurveTo(99,70,84,82,76,94);g.lineTo(52,94);g.bezierCurveTo(44,82,29,70,26,52);g.bezierCurveTo(22,30,36,8,64,8);g.closePath();g.rect(53,102,22,17);},
+  g=>{bar(g,30,30,98,98,12);bar(g,98,30,30,98,12);ring(g,28,28,19);ring(g,100,28,19);ring(g,28,100,19);ring(g,100,100,19);g.rect(49,46,30,36);}];
+function icon(draw){const c=document.createElement('canvas');c.width=1024;c.height=128;const g=c.getContext('2d');g.lineJoin='round';g.lineWidth=10;
+  [draw,...KINDS].forEach((d,i)=>{g.setTransform(1,0,0,1,i*128,0);g.beginPath();d(g);g.closePath();g.strokeStyle='rgba(0,0,0,.6)';g.stroke();g.fillStyle='#fff';g.fill();});return new THREE.CanvasTexture(c);}
 // zoomed out, a bold top-down plane that still reads as one at a few pixels (the key's swatch is the same shape)
 const ARROW=icon(g=>{g.moveTo(64,4);g.bezierCurveTo(69,4,72,10,72,18);g.lineTo(72,44);g.lineTo(122,74);g.lineTo(122,86);g.lineTo(72,72);g.lineTo(72,98);
   g.lineTo(96,114);g.lineTo(96,124);g.lineTo(64,116);g.lineTo(32,124);g.lineTo(32,114);g.lineTo(56,98);g.lineTo(56,72);g.lineTo(6,86);g.lineTo(6,74);
@@ -1181,6 +1193,7 @@ gP.setAttribute('mot',new THREE.BufferAttribute(aMot,4));
 gP.setAttribute('color',new THREE.BufferAttribute(aCol,3).setUsage(THREE.DynamicDrawUsage));
 gP.setAttribute('size',new THREE.BufferAttribute(aSize,1).setUsage(THREE.DynamicDrawUsage));
 gP.setAttribute('crowd',new THREE.BufferAttribute(aCrowd,1));
+gP.setAttribute('shape',new THREE.BufferAttribute(Float32Array.from(planes,p=>SHAPE[p.cls]),1));
 gP.setAttribute('gap',new THREE.BufferAttribute(aGap,1).setUsage(THREE.DynamicDrawUsage));
 const U={uScale:{value:20},uAspect:{value:1},uMax:{value:60},uIcon:{value:ARROW},uCrowd:{value:1},uTime:{value:0},uRide:{value:0},uGap:{value:0}};
 // mot: radians a second, start (seconds from the snapshot), furthest angle, distance from the Earth's centre.
@@ -1196,11 +1209,12 @@ const SEEN=`uniform float uGap;float seen(float gap,float z){return uGap<=0.?1.:
 const planeSeen=(i,z)=>{const g=U.uGap.value;if(g<=0||!(z>0))return 1;const k=clamp((aGap[i]/(g*Math.pow(z,.45))-.75)/.4,0,1);return k*k*(3-2*k);};
 // draws one plane: its spot P, heading T, size k and colour, turned to point along its track on screen. Planes well
 // behind the Earth are dropped before any pixel is touched (.1 leaves room for icons that peek over the edge).
-const PLANE_V=SEEN+`uniform float uScale;uniform float uAspect;uniform float uMax;uniform float uCrowd;uniform float uRide;varying vec3 vC;varying vec2 vR;varying vec4 vInv;
-  void plane(vec3 P,vec3 T,float k,float gap,vec3 col){vC=col;float d2=dot(cameraPosition,cameraPosition);
+const PLANE_V=SEEN+`uniform float uScale;uniform float uAspect;uniform float uMax;uniform float uCrowd;uniform float uRide;attribute float shape;varying vec3 vC;varying vec2 vR;varying vec4 vInv;varying float vS;
+  void plane(vec3 P,vec3 T,float k,float gap,vec3 col){vC=col;vS=shape;float d2=dot(cameraPosition,cameraPosition);
     if(k<=0.||dot(P,cameraPosition)<1.-sqrt((d2-1.)*(dot(P,P)-1.))-.1*sqrt(d2)){gl_PointSize=1.;gl_Position=vec4(2.,2.,2.,1.);return;}
     vec4 mv=modelViewMatrix*vec4(P,1.);k*=seen(gap,-mv.z);if(k<.15){gl_PointSize=1.;gl_Position=vec4(2.,2.,2.,1.);return;}vec4 c0=projectionMatrix*mv;vec4 c1=projectionMatrix*modelViewMatrix*vec4(P+T*.002,1.);
-    vec2 s=c1.xy/c1.w-c0.xy/c0.w;s.x*=uAspect;float l=length(s);vR=l>0.?s.yx/l:vec2(1.,0.);
+    vec2 s=c1.xy/c1.w-c0.xy/c0.w;s.x*=uAspect;float l=length(s);vR=l>0.&&abs(shape-3.)>.5?s.yx/l:vec2(1.,0.);  // a balloon stays upright
+   
     gl_PointSize=min(k*uScale*pow(-mv.z,-.55),uMax*k);gl_Position=c0;
     // following a plane, the others are seen from beside, not above: lay each one flat in the air (never quite edge-on,
     // or it would stop reading as a plane), and let it shrink with distance
@@ -1208,9 +1222,9 @@ const PLANE_V=SEEN+`uniform float uScale;uniform float uAspect;uniform float uMa
       vec3 F=normalize(cross(up,R));float e=max(abs(dot(V,up)),.5);if(dot(C,F)<0.)F=-F;R=cross(F,up);
       vec2 f=vec2(dot(T,R),dot(T,F)*e),w=vec2(dot(rt,R),dot(rt,F)*e);float dt=w.x*f.y-w.y*f.x;vInv=vec4(f.y,-f.x,-w.y,w.x)/dt;
       gl_PointSize*=mix(1.,min(1.25,.027/max(-mv.z,1e-4))*smoothstep(.15,.11,-mv.z),uRide);if(gl_PointSize<1.)gl_Position=vec4(2.,2.,2.,1.);}}`;
-const PLANE_F=`uniform sampler2D uIcon;uniform float uRide;varying vec3 vC;varying vec2 vR;varying vec4 vInv;
+const PLANE_F=`uniform sampler2D uIcon;uniform float uRide;varying vec3 vC;varying vec2 vR;varying vec4 vInv;varying float vS;
   void main(){vec2 q=gl_PointCoord-.5;q.y=-q.y;vec2 r=vec2(vR.x*q.x-vR.y*q.y,vR.y*q.x+vR.x*q.y);if(uRide>.02)r=vec2(dot(vInv.xy,q),dot(vInv.zw,q));
-    if(abs(r.x)>.5||abs(r.y)>.5)discard;vec4 t=texture2D(uIcon,r+.5);if(t.a<.05)discard;gl_FragColor=vec4(vC*t.r,t.a);}`;
+    if(abs(r.x)>.5||abs(r.y)>.5)discard;vec4 t=texture2D(uIcon,vec2((r.x+.5+floor(vS+.5))*.125,r.y+.5));if(t.a<.05)discard;gl_FragColor=vec4(vC*t.r,t.a);}`;
 const planeMat=new THREE.ShaderMaterial({uniforms:U,transparent:true,depthWrite:false,fragmentShader:PLANE_F,
   vertexShader:`attribute vec3 color;attribute float size;attribute float crowd;attribute float gap;`+MOTION+PLANE_V+`
   void main(){vec2 a=cosSin(flown());plane((position*a.x+axis*a.y)*mot.w,axis*a.x-position*a.y,size*mix(1.,crowd,uCrowd),gap,color);}`});
@@ -1435,7 +1449,7 @@ function recolor(){
   for(const p of planes){const i=p.idx;let s=SIZE[p.cls],c=[0,0,0];
     if(p.landed||(area.on&&!p.inA&&p!==state.sel)||(state.q&&!state.q.set.has(p)&&p!==state.sel)||(routes.on&&!routes.planes.has(p)&&p!==state.sel)){aSize[i]=0;p.col=C_DIM;continue;}
     if(routes.on&&p.B){const k=routes.sel&&routes.planes.get(p)!==routes.sel?.4:1;c=C_OK.map(v=>v*k);s*=.8;}  // there the arcs carry the colour
-    else if(!p.B){c=C_DIM.slice();s*=.75;}
+    else if(!p.B){c=C_DIM.slice();if(p.cls<7)s*=.75;}
     else if(state.mode==='fuel')ramp(fuelState(p).trip,c);
     else if(elecState(p,state.dens).feasible)c=C_OK.slice();else{c=C_DEAD.slice();s*=.85;}
     if(p.est&&p!==state.sel){c=[c[0]*.55+.06,c[1]*.55+.07,c[2]*.55+.09];s*=.85;}  // estimated: out of receiver range, moved along its route
@@ -1666,7 +1680,8 @@ function cardHTML(){
     '<button class="icon-btn" id="closeCard" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>';
   if(chips.length)h+='<div class="chips">'+chips.join('')+'</div>';
   const fs=p.B?fuelState(p):null,e=p.B&&state.mode==='elec'?elecState(p,state.dens):null;
-  if(!p.B)h+='<div class="metric"><div class="note">There\'s no route on file for this flight number, so there\'s nothing to estimate from. '+
+  if(noFuel(p))h+='<div class="metric"><div class="note">'+['Gliders carry little or no fuel, and ultralights only a few liters','Balloons and airships burn very little fuel, as they float','There are no fuel figures for drones'][p.cls-8]+', so there\'s no estimate here.</div></div>';
+  else if(!p.B)h+='<div class="metric"><div class="note">There\'s no route on file for this flight number, so there\'s nothing to estimate from. '+
       (state.mode==='fuel'?(p.fm?'It was burning about <strong class="num">'+fmt(p.burnEff)+' kg an hour</strong>.':'Planes this size typically burn <strong class="num">'+fmt(p.burn)+' kg an hour</strong>.'):'With '+fmt(state.dens)+' Wh/kg batteries it could fly about <strong class="num">'+fmt(elecState(p,state.dens).endH*60)+' min</strong>.')+'</div></div>';
   else{const prog=(clamp(fs.flown/p.Dk,0,1)*100).toFixed(1);
     h+=e?gaugeHTML(e.batt,e.batt>0?rgb(ramp(e.batt,[0,0,0])):'var(--bad)',0,'battery left',e.feasible?'It would make it':e.xdead>0?'It would run out after '+fmt(e.xdead)+' km':'It would run out while climbing')
@@ -1675,7 +1690,7 @@ function cardHTML(){
       '<div class="track"><div class="done" style="width:'+prog+'%"></div>'+(e&&!e.feasible?'<div class="dead" style="left:'+clamp(e.xdead/p.Dk,0,1)*100+'%"></div>':'')+
       '<div class="me" style="left:'+prog+'%"></div></div>'+
       '<div class="eta">'+(p.landed?'Arrived':'Lands in about <strong>'+dur(p.rem/(Math.max(p.gs,150)*1.852))+'</strong>')+'</div></div>';}
-  if(!p.landed)h+='<button class="ride-btn" id="rideBtn" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 5 14l7-3 7 3z"/><path d="M12 16v5"/></svg>Follow this flight</button>';
+  if(!p.landed&&canRide(p))h+='<button class="ride-btn" id="rideBtn" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 5 14l7-3 7 3z"/><path d="M12 16v5"/></svg>Follow this flight</button>';
   // everything past the gauge and the route stays folded away until it's asked for
   h+='<button class="more-btn" id="moreBtn" type="button" aria-expanded="'+state.more+'"><span>'+(state.more?'Fewer details':'More details')+'</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>';
   if(!state.more)return h;
@@ -1698,7 +1713,7 @@ function cardHTML(){
     (/^[A-Z]{3}\d/.test(p.cs)?'<a href="https://www.flightaware.com/live/flight/'+encodeURIComponent(p.cs)+'" target="_blank" rel="noopener">FlightAware ↗</a>':'')+'</div>'+
     '<button class="link-btn" id="copyLink" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M10 14a5 5 0 0 0 7.07 0l3-3a5 5 0 0 0-7.07-7.07l-1 1"/><path d="M14 10a5 5 0 0 0-7.07 0l-3 3a5 5 0 0 0 7.07 7.07l1-1"/></svg><span>Copy link to this flight</span></button>'+
     '<button class="link-btn" id="sharePic" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="m21 16-5-5-8 8"/></svg><span>'+(navigator.share?'Share a picture of this flight':'Save a picture of this flight')+'</span></button>'+
-    '<div class="foot">'+(p.hist?'The bright line behind it is where it actually flew.':p.B?'The line behind it is estimated from its route.':'No route on file.')+'</div></div>';
+    '<div class="foot">'+(p.hist?'The bright line behind it is where it actually flew.':p.B?'The line behind it is estimated from its route.':noFuel(p)?'':'No route on file.')+'</div></div>';
   return h;
 }
 // ---------- airport board: every flight in the air heading to or from the chosen airport ----------
@@ -2082,6 +2097,9 @@ const ASK_TYPES=[ // [words in the question, label, test]
   [/\b(crjs?|canadairs?)\b/,'CRJs',p=>/^CRJ/.test(p.type)],
   [/\b(atrs?|dash ?8s?|q400s?)\b/,'ATRs and Dash 8s',p=>/^AT[4-7]|^DH8/.test(p.type)],
   [/\b(helicopters?|choppers?)\b/,'Helicopters',p=>p.cls===7],
+  [/\b(gliders?|sailplanes?|ultra-?lights?|paragliders?|hang ?gliders?)\b/,'Gliders and ultralights',p=>p.cls===8],
+  [/\b(balloons?|blimps?|airships?|zeppelins?)\b/,'Balloons and airships',p=>p.cls===9],
+  [/\b(drones?|uavs?|unmanned( aircraft)?)\b/,'Drones',p=>p.cls===10],
   [/\b(private|business|corporate) ?jets?\b|\bbizjets?\b/,'Private jets',p=>p.cls===5],
   [/\b(turboprops?|propeller planes?)\b/,'Turboprops',p=>p.cls===4],
   [/\b(small|light|piston) (planes?|aircraft)\b|\bcessnas?\b/,'Small planes',p=>p.cls===6],
@@ -2178,7 +2196,7 @@ function runAsk(text){
 function clearAsk(){if(!state.q)return;state.q=null;$('askChip').hidden=true;recolor();summary();
   if(/^#ask\//.test(location.hash))setHash(area.on&&area.id?'area/'+area.id:'');}
 $('askClear').addEventListener('click',clearAsk);
-const ASK_EXAMPLES=['longest flight right now','A380s in the air','planes over Texas','flying through sunset','flights to London','lowest on fuel','United 787s','fastest plane','about to land','oldest plane flying'];
+const ASK_EXAMPLES=['longest flight right now','A380s in the air','helicopters','planes over Texas','flying through sunset','flights to London','lowest on fuel','United 787s','fastest plane','about to land','oldest plane flying'];
 const q=$('q'),res=$('results'),qx=$('qx');
 const I_FIND='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>';
 const I_NEAR='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="7.5"/></svg>';
@@ -2194,7 +2212,7 @@ const say=html=>{const d=document.createElement('p');d.className='none';d.innerH
 const press=id=>()=>$(id).click(),lit=id=>()=>$(id).getAttribute('aria-pressed')==='true',iconOf=id=>$(id).querySelector('svg').outerHTML;
 const I=d=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+d+'</svg>';
 const COMMANDS=[ // {label, other words for it, icon, act, on, key}
-  {n:'Follow this flight',w:['follow','ride along'],i:I('<path d="M12 3 5 14l7-3 7 3z"/><path d="M12 16v5"/>'),act:()=>startRide(state.sel),when:()=>state.sel&&!state.sel.landed,key:'F'},
+  {n:'Follow this flight',w:['follow','ride along'],i:I('<path d="M12 3 5 14l7-3 7 3z"/><path d="M12 16v5"/>'),act:()=>startRide(state.sel),when:()=>state.sel&&!state.sel.landed&&canRide(state.sel),key:'F'},
   {n:'Planes over me',w:['over me','near me','my location','overhead'],i:I_NEAR,act:()=>locateMe()},
   {n:'Fuel left',w:['fuel','fuel view'],i:I('<path d="M4 17a8 8 0 1 1 16 0M12 17l4-6"/>'),act:press('mFuel'),on:lit('mFuel'),stay:1},
   {n:'If electric',w:['electric','battery','batteries'],i:I('<path d="M13 3 5 14h6l-1 7 8-11h-6z"/>'),act:press('mElec'),on:lit('mElec'),stay:1},
@@ -2269,7 +2287,7 @@ const REPLAY_URL='replay.json?v=__RV__';
 const RP={on:false,frames:null,loading:false,t:0,playing:false,last:0,pair:-1,map:null,area:null};
 // Like the live planes, the graphics card moves these: each stretch between two recorded hours is sent once, and every
 // frame only says how far along it we are (uF).
-const rGeo=new THREE.BufferGeometry();let rCap=0,rPos,rAxis,rLeg,rVal,rSize,rCrowd,rGap;
+const rGeo=new THREE.BufferGeometry();let rCap=0,rPos,rAxis,rLeg,rVal,rSize,rCrowd,rGap,rShape;
 // how crowded each replayed plane's patch of sky is (see aCrowd) at the start (end=0) and end (1) of a stretch
 function rCrowdFor(n,end){const K=1.2,COLS=304,cell=new Uint16Array(154*COLS),at=new Int32Array(n);  // a border of empty cells all round
   for(let k=0;k<n;k++){const i=k*3,w=end?rLeg[k*4]:0,c=Math.cos(w),q=Math.sin(w),y=rPos[i+1]*c+rAxis[i+1]*q;
@@ -2278,7 +2296,7 @@ function rCrowdFor(n,end){const K=1.2,COLS=304,cell=new Uint16Array(154*COLS),at
   for(let k=0;k<n;k++){let c=cell[at[k]]*.5;for(let i=-COLS;i<=COLS;i+=COLS)for(let j=-1;j<=1;j++)c+=cell[at[k]+i+j]*.5;
     rCrowd[k*2+end]=clamp(Math.sqrt(9/Math.max(c,1)),.42,1);}}
 function rAlloc(n){rCap=n;rGeo.dispose();const add=(name,size)=>{const a=new Float32Array(n*size);rGeo.setAttribute(name,new THREE.BufferAttribute(a,size).setUsage(THREE.DynamicDrawUsage));return a;};
-  rPos=add('position',3);rAxis=add('axis',3);rLeg=add('mot',4);rVal=add('val',3);rSize=add('size',1);rCrowd=add('crowd',2);rGap=add('gap',2);}
+  rPos=add('position',3);rAxis=add('axis',3);rLeg=add('mot',4);rVal=add('val',3);rSize=add('size',1);rCrowd=add('crowd',2);rGap=add('gap',2);rShape=add('shape',1);}
 const glv=c=>'vec3('+c.map(v=>v.toFixed(4)).join(',')+')';
 const rU=Object.assign({uF:{value:0}},U);
 // mot here: the angle flown in this stretch, unused, the distance from the Earth's centre at its start and at its end.
@@ -2308,7 +2326,7 @@ function rPair(i){ // entries for the stretch between frame i and i+1: [index in
     if(!w){const fr=frameAt(rA),hd=G.v[j*5+3]*D2R;rT.copy(fr.north).multiplyScalar(Math.cos(hd)).addScaledVector(fr.east,Math.sin(hd));}
     rA.toArray(rPos,k*3);rT.toArray(rAxis,k*3);
     rLeg[k*4]=w;rLeg[k*4+2]=altR(G.v[j*5+2]*100);rLeg[k*4+3]=altR(H.v[h*5+2]*100);
-    rVal[k*3]=G.v[j*5+4]/100;rVal[k*3+1]=H.v[h*5+4]/100;rVal[k*3+2]=both?0:a>=0?1:2;rSize[k]=1;}
+    rVal[k*3]=G.v[j*5+4]/100;rVal[k*3+1]=H.v[h*5+4]/100;rVal[k*3+2]=both?0:a>=0?1:2;rSize[k]=1;const now=byHex.get(G.h[j]);rShape[k]=now?SHAPE[now.cls]:0;}  // the replay doesn't record kinds; most of these are still flying
   rBusy(A);rBusy(B);for(let k=0;k<n;k++){const a=m[k*2],b=m[k*2+1];rGap[k*2]=a>=0?A.gap[a]:B.gap[b];rGap[k*2+1]=b>=0?B.gap[b]:A.gap[a];}
   rCrowdFor(n,0);rCrowdFor(n,1);rGeo.setDrawRange(0,n);for(const a in rGeo.attributes)rGeo.attributes[a].needsUpdate=true;}
 const rTmp={pos:new THREE.Vector3()},rA=new THREE.Vector3(),rB=new THREE.Vector3(),rT=new THREE.Vector3();
@@ -2747,7 +2765,8 @@ const northYaw=p=>{const f=frameAt(rideUp);return Math.atan2(p.T.dot(f.east),p.T
 // far away the model is about the size of the arrow it stands in for; it grows as the camera comes in
 const showModel=(t,D)=>{rideModel.g.scale.setScalar(.00074*Math.pow(D/RIDE_DIST,D>RIDE_DIST?.6:.7));rideModel.light(t,camera.position);};
 function rideLines(){applyTrails();buildRoute();}
-function startRide(p,instant){if(!p||p.landed||p===ride.p)return;zoom.on=false;if(RP.on)closeReplay();closeRoutes();if(!$('info').hidden)setAbout(false);
+const canRide=p=>p.cls<8;  // there's no 3D model of a glider, balloon or drone
+function startRide(p,instant){if(!p||p.landed||p===ride.p||!canRide(p))return;zoom.on=false;if(RP.on)closeReplay();closeRoutes();if(!$('info').hidden)setAbout(false);
   uncover();fly=null;leave.p=null;warmRide(true);const hop=!!ride.p,now=simNow();rideModel.dress(p);placeRide(p);
   const from=camera.position.clone(),w=ang(from.clone().normalize(),p.pos),D0=Math.max(from.length()-rideAt.length(),RIDE_DIST),yaw0=northYaw(p);
   Object.assign(ride,{p,start:now,flown0:p.B?p.Dk-p.rem:0,k:0,dur:instant||reduce?1:hop?1500:2400+800*w/Math.PI,from,fromQ:camera.quaternion.clone(),hop,settled:false,hudAt:0,D0,yaw0,wait:.3*w/Math.PI,mix0:rideMix,last:performance.now()});

@@ -37,21 +37,33 @@ jobs:
           mkdir raw && cd raw
           curl -sS -m 90 -D os.h -o os.json "https://opensky-network.org/api/states/all?extended=1" || true
           for t in BALL SHIP GLID EC35 R44; do curl -sS -m 30 -D $t.h -o $t.json "https://api.adsb.lol/v2/type/$t" || true; sleep 2; done
-          head -c 300 os.h; ls -la
+          grep -hi "x-ratelimit" *.h || true
+      - name: What the labels say
+        run: |
+          cat > /tmp/count.py <<'P'
+          import json, collections as C
+          d = json.load(open("raw/os.json")); S = d["states"]; t = d["time"]
+          a = [s for s in S if not s[8] and s[5] is not None and s[6] is not None and t - (s[3] or s[4] or 0) <= 120]
+          print("COUNT airborne", len(a), "by category", sorted(C.Counter(s[17] for s in a).items()))
+          slow = [s for s in a if s[9] is not None and s[9] < 20]
+          print("COUNT slow", len(slow), "by category", sorted(C.Counter(s[17] for s in slow).items()))
+          for k in (9, 10, 11, 12, 14, 15, 16, 17, 18): print("COUNT kind", k, [(s[1].strip(), s[0], s[2][:14], round(s[5], 1), round(s[6], 1), s[7], s[9]) for s in a if s[17] == k][:15])
+          for f in "BALL SHIP GLID EC35 R44".split():
+              try:
+                  x = [y for y in json.load(open(f"raw/{f}.json")).get("ac") or [] if y.get("lat") and y.get("alt_baro") != "ground"]
+                  print("COUNT type", f, len(x), [(y.get("flight"), y.get("category"), y.get("gs"), y.get("alt_baro"), round(y["lat"], 1), round(y["lon"], 1)) for y in x][:5])
+              except Exception as e: print("COUNT type", f, "no answer")
+          P
+          python /tmp/count.py
       - name: Record a snapshot
         env: { PYTHONWARNINGS: ignore }
         run: python tools/refresh_snapshot.py --pulls 1
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: snapshot
-          retention-days: 3
-          path: |
-            raw
-            docs/globe/data.js
-            docs/globe/more.json
-            docs/globe/airports.json
-            docs/globe/replay.json
-            docs/assets/horizon.json
-            docs/assets/globe-points.json
-            docs/stats/stats.json
+      - name: The aircraft of the new kinds and from the second feed, for a look at them
+        run: |
+          python - <<'P'
+          import json
+          s = open("docs/globe/data.js").read(); d = json.loads(s[s.index("=") + 1:].rstrip().rstrip(";"))
+          r = [x for x in d["p"] if not (len(x) > 17 and x[17]) and (x[9] >= 7 or not x[13])]
+          print("ROWT", d["t"], len(d["p"]))
+          for i in range(0, len(r), 40): print("ROWS", json.dumps([x[:17] for x in r[i:i + 40]], separators=(",", ":")))
+          P
