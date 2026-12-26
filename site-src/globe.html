@@ -709,9 +709,11 @@ const DUSK_GL=`uniform float dusk;float bell(float x,float w){return exp(-x*x/(w
   vec3 glint(vec3 w,vec3 v,float sd,float wt){if(wt<=0.||sd<=0.)return vec3(0.);vec3 h=normalize(v+sun);float nh=max(dot(w,h),0.),f=.45+.55*pow(1.-max(dot(v,h),0.),2.);
     return mix(vec3(1.,.70,.42),vec3(1.,.95,.86),smoothstep(.05,.5,sd))*(pow(nh,900.)*.22+pow(nh,110.)*.17+pow(nh,18.)*.075)*f*wt*smoothstep(0.,.22,sd);}`;
 const haloRide={value:0};  // riding along with a plane, the air is drawn from inside instead (rideAir)
-const earthMat=new THREE.ShaderMaterial({uniforms:{ride:haloRide,map:{value:null},hasMap:{value:0},dim:earthDim,lights:{value:null},hasLights:{value:0},sun:sunU,dusk:duskU,cloud:{value:null},shade:{value:0},cloudHalf:{value:new THREE.Vector2(0,75)}},
+// the city lights' exposure: turned down on the way in, as an eye adjusts, or a city becomes one white patch
+const expoU={value:1};
+const earthMat=new THREE.ShaderMaterial({uniforms:{ride:haloRide,expo:expoU,map:{value:null},hasMap:{value:0},dim:earthDim,lights:{value:null},hasLights:{value:0},sun:sunU,dusk:duskU,cloud:{value:null},shade:{value:0},cloudHalf:{value:new THREE.Vector2(0,75)}},
   vertexShader:`varying vec2 vUv;varying vec3 vN;varying vec3 vV;varying vec3 vW;void main(){vUv=uv;vN=normalize(normalMatrix*normal);vW=normalize(mat3(modelMatrix)*normal);vec4 mv=modelViewMatrix*vec4(position,1.);vV=normalize(-mv.xyz);gl_Position=projectionMatrix*mv;}`,
-  fragmentShader:`uniform float ride;uniform sampler2D map;uniform float hasMap;uniform float dim;uniform sampler2D lights;uniform float hasLights;uniform vec3 sun;uniform sampler2D cloud;uniform float shade;uniform vec2 cloudHalf;varying vec2 vUv;varying vec3 vN;varying vec3 vV;varying vec3 vW;${DUSK_GL}
+  fragmentShader:`uniform float ride;uniform float expo;uniform sampler2D map;uniform float hasMap;uniform float dim;uniform sampler2D lights;uniform float hasLights;uniform vec3 sun;uniform sampler2D cloud;uniform float shade;uniform vec2 cloudHalf;varying vec2 vUv;varying vec3 vN;varying vec3 vV;varying vec3 vW;${DUSK_GL}
   void main(){vec2 at=vec2(vUv.x,1.-vUv.y);vec3 base=hasMap>.5?texture2D(map,at).rgb:vec3(.04,.08,.13);float ndv=max(dot(vN,vV),0.);
     // the sea: a little lifted so the ocean-floor relief shows from afar, and the sun's glint on the water
     float wt=smoothstep(.015,.07,base.b-max(base.r,base.g));base=mix(base,pow(base,vec3(.82))*1.12,wt);
@@ -722,11 +724,11 @@ const earthMat=new THREE.ShaderMaterial({uniforms:{ride:haloRide,map:{value:null
       vec2 q=vec2((vUv.x+cloudHalf.x)*.5+dot(t,e)/(6.2831853*max(sqrt(1.-w.y*w.y),.05)),.5-((vUv.y-.5)*180.+dot(t,cross(w,e))*57.29578)/(2.*cloudHalf.y));
       if(q.y>0.&&q.y<1.)lit*=1.-shade*.42*smoothstep(.10,.60,texture2D(cloud,q).r);}
     float L=hasLights>.5?texture2D(lights,at).r+texture2D(lights,at,4.5).r*.35:0.;  // each city with a soft glow around it
-    vec3 night=base*dim*vec3(.12,.14,.19)+vec3(1.,.78,.48)*pow(L,.8)*2.6*(1.-day)*mix(1.,.2,ride);  // faint moonlit ground, so coasts and terrain still read at night
+    vec3 night=base*dim*vec3(.12,.14,.19)+vec3(1.,.78,.48)*pow(L,.8)*2.6*expo*(1.-day)*mix(1.,.2,ride);  // faint moonlit ground, so coasts and terrain still read at night
     vec3 col=duskOn(mix(night,lit,day),sd);{vec3 w=normalize(vW);col+=glint(w,normalize(cameraPosition-w),sd,wt)*dim;}
     col=air(col,ndv,sd);gl_FragColor=vec4(col,1.);}`});
 // the globe is two halves (west and east of 0°), each with its own 6,144-pixel image, for twice the detail one texture allows
-const earthMats=[earthMat,earthMat.clone()];earthMats[1].uniforms.dim=earthDim;earthMats[1].uniforms.ride=haloRide;earthMats[1].uniforms.sun=sunU;earthMats[1].uniforms.dusk=duskU;
+const earthMats=[earthMat,earthMat.clone()];earthMats[1].uniforms.dim=earthDim;earthMats[1].uniforms.ride=haloRide;earthMats[1].uniforms.expo=expoU;earthMats[1].uniforms.sun=sunU;earthMats[1].uniforms.dusk=duskU;
 // where the sun is overhead at a given moment (NOAA solar position formulas), as a direction from the Earth's centre
 function subsolar(ms){const d=new Date(ms),doy=(ms-Date.UTC(d.getUTCFullYear(),0,0))/864e5,g=2*Math.PI/365*(doy-1+(d.getUTCHours()-12)/24);
   const decl=.006918-.399912*Math.cos(g)+.070257*Math.sin(g)-.006758*Math.cos(2*g)+.000907*Math.sin(2*g)-.002697*Math.cos(3*g)+.00148*Math.sin(3*g);
@@ -766,9 +768,9 @@ const TILE_ROOT=3,TILE_ZMAX=FH_LITE?12:14,TILE_MAX=FH_LITE?90:180,TILE_CACHE=FH_
 const tileOp={value:0},tileHorizon={value:1};
 let baseTexel=Math.PI/1536;  // the globe's own imagery: a texel's width (radians) in the sharpest image loaded so far
 const tileVS=`varying vec2 vUv;varying vec3 vN;varying vec3 vV;varying vec3 vW;void main(){vUv=uv;vW=normalize(position);vN=normalize(normalMatrix*vW);vec4 mv=modelViewMatrix*vec4(position,1.);vV=normalize(-mv.xyz);gl_Position=projectionMatrix*mv;}`;
-const tileFS=`uniform float horizon;uniform sampler2D map;uniform sampler2D nmap;uniform float hasN;uniform vec2 nOff;uniform float nScale;uniform float dim;uniform vec3 sun;uniform float op;uniform float fade;uniform float ride;uniform vec3 cell;
+const tileFS=`uniform float horizon;uniform sampler2D map;uniform sampler2D nmap;uniform float hasN;uniform vec2 nOff;uniform float nScale;uniform float dim;uniform vec3 sun;uniform float op;uniform float fade;uniform float ride;uniform float lamp;uniform float expo;uniform vec3 cell;
   varying vec2 vUv;varying vec3 vN;varying vec3 vV;varying vec3 vW;${DUSK_GL}
-  // following a plane, the 500 m night picture is broken up into single lamps, denser where it is brighter. A lamp is a dot
+  // close to the ground (or following a plane), the 500 m night picture is broken up into single lamps, denser where it is brighter. A lamp is a dot
   // a pixel or two wide on screen however flat the ground lies, on a grid that coarsens with distance (two steps blended)
   vec4 hash4(vec2 p){vec4 q=fract(vec4(p.xyx,p.y)*vec4(.1031,.1030,.0973,.1099));q+=dot(q,q.wzxy+33.33);return fract((q.xxyz+q.yzzw)*q.zywx);}
   vec3 lamps(vec2 c,mat2 toPx,float L,float seed){vec2 i=floor(c);vec4 h=hash4(i+seed),g=hash4(i+seed+71.);vec2 d=toPx*(c-i-.2-.6*h.xy);
@@ -783,9 +785,9 @@ const tileFS=`uniform float horizon;uniform sampler2D map;uniform sampler2D nmap
     float sd=dot(vW,sun),day=smoothstep(-.10,.14,sd);
     vec3 lit=base*dim*(.72+.32*ndv)*sunHigh(sd);
     float L=0.;if(hasN>0.){vec2 q=nOff+vUv*nScale;vec3 n=texture2D(nmap,vec2(q.x,1.-q.y)).rgb;float lo=.06*clamp(1.-(1./nScale-1.)/3.,0.,1.);L=smoothstep(lo,.85,dot(n,vec3(.35,.5,.15)))*hasN;}  // enlarged far past its 500 m pixels, a light gets a soft edge, not a hard-edged blob
-    vec3 glowL=vec3(1.,.76,.45)*pow(L,1.5)*1.9;
-    if(ride>0.&&day<1.)glowL=mix(glowL,vec3(1.,.66,.34)*(pow(L,1.2)*.50)+(L>.004?city(L)*(.85+.9*L):vec3(0.)),ride);
-    vec3 night=mix(base*vec3(.12,.14,.19),(pow(base,vec3(.8))*.30+.012)*vec3(.62,.78,1.12),ride)*dim+glowL*(1.-day);  // riding along, moonlight enough to see the land by
+    vec3 glowL=vec3(1.,.76,.45)*pow(L,1.5)*1.9*expo;
+    if(lamp>0.&&day<1.)glowL=mix(glowL,vec3(1.,.66,.34)*(pow(L,1.2)*mix(.30,.50,ride))+(L>.004?city(L)*(.85+.9*L):vec3(0.)),lamp);
+    vec3 night=mix(base*vec3(.12,.14,.19),(pow(base,vec3(.8))*.30+.012)*vec3(.62,.78,1.12),lamp)*dim+glowL*(1.-day);  // riding along, moonlight enough to see the land by
     vec3 col=duskOn(mix(night,lit,day),sd);{vec3 w=normalize(vW);col+=glint(w,normalize(cameraPosition-w),sd,wt)*dim;}
     gl_FragColor=vec4(col,op*fade*mix(smoothstep(-.02,.16,sd),1.,hasN));}`;
 // night-lights tiles are shared: a zoom-11 day tile uses the zoom-8 night tile it sits inside
@@ -805,7 +807,8 @@ function tileGeo(z,x,y){const N=z<=4?32:z<=6?16:8,n=1<<z,pos=[],uv=[],idx=[],v=n
     vec(lat,lon,v);pos.push(v.x,v.y,v.z);uv.push(i/N,1-j/N);}
   for(let j=0;j<N;j++)for(let i=0;i<N;i++){const a=j*(N+1)+i,b=a+1,c=a+N+1,d=c+1;idx.push(a,c,b,b,c,d);}
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeBoundingSphere();return g;}
-const tileMat=(tex,cell)=>new THREE.ShaderMaterial({depthTest:false,extensions:{derivatives:true},uniforms:{horizon:tileHorizon,map:{value:tex},nmap:{value:null},hasN:{value:0},ride:U.uRide,cell:{value:cell},nOff:{value:new THREE.Vector2()},nScale:{value:1},dim:earthDim,sun:sunU,dusk:duskU,op:tileOp,fade:{value:0}},vertexShader:tileVS,fragmentShader:tileFS,transparent:true,depthWrite:false});
+const lampU={value:0};
+const tileMat=(tex,cell)=>new THREE.ShaderMaterial({depthTest:false,extensions:{derivatives:true},uniforms:{horizon:tileHorizon,map:{value:tex},nmap:{value:null},hasN:{value:0},ride:U.uRide,lamp:lampU,expo:expoU,cell:{value:cell},nOff:{value:new THREE.Vector2()},nScale:{value:1},dim:earthDim,sun:sunU,dusk:duskU,op:tileOp,fade:{value:0}},vertexShader:tileVS,fragmentShader:tileFS,transparent:true,depthWrite:false});
 function loadNextTiles(){
   while(tileLoading<12&&tileQueue.length){const t=tileQueue.shift();if(!tileWanted.has(t.key)||t.state!=='queued')continue;
     t.state='loading';tileLoading++;t.stop=new AbortController();
@@ -885,33 +888,41 @@ function updateTiles(now){
 // Nothing is fetched until someone turns it on. It is drawn like the close-up tiles (no depth test, cut at the horizon),
 // above them and under the borders and planes, and it thins out close to the ground, where its 10 km pixels would only be a haze.
 const wx={on:false,t:0,mesh:null,loading:false,op:{value:0},horizon:{value:1}};
-const wxFS=`uniform sampler2D map;uniform vec2 px;uniform float half0;uniform float latMax;uniform float dim;uniform float op;uniform float horizon;uniform vec3 sun;
+const wxFS=`uniform sampler2D map;uniform vec2 px;uniform float near;uniform float half0;uniform float latMax;uniform float dim;uniform float op;uniform float horizon;uniform vec3 sun;
   varying vec2 vUv;varying vec3 vN;varying vec3 vV;varying vec3 vW;
   ${DUSK_GL}
-  // smooth (cubic) enlarging, so clouds keep soft edges instead of showing the picture's pixels
-  float cub(vec2 uv){vec2 p=uv/px-.5,f=fract(p);p-=f;vec2 g=1.-f,w0=g*g*g/6.,w1=2./3.-.5*f*f*(2.-f),w2=2./3.-.5*g*g*(2.-g),w3=f*f*f/6.;
+  // smooth (cubic) enlarging, so clouds keep soft edges instead of showing the picture's pixels; from far out they aren't enlarged
+  vec3 cub(vec2 uv){if(near<=0.)return texture2D(map,uv).rgb;vec2 p=uv/px-.5,f=fract(p);p-=f;vec2 g=1.-f,w0=g*g*g/6.,w1=2./3.-.5*f*f*(2.-f),w2=2./3.-.5*g*g*(2.-g),w3=f*f*f/6.;
     vec2 a=w0+w1,b=w2+w3,s=(p-.5+w1/a)*px,t=(p+1.5+w3/b)*px;
-    return (texture2D(map,s).r*a.x+texture2D(map,vec2(t.x,s.y)).r*b.x)*a.y+(texture2D(map,vec2(s.x,t.y)).r*a.x+texture2D(map,t).r*b.x)*b.y;}
+    return (texture2D(map,s).rgb*a.x+texture2D(map,vec2(t.x,s.y)).rgb*b.x)*a.y+(texture2D(map,vec2(s.x,t.y)).rgb*a.x+texture2D(map,t).rgb*b.x)*b.y;}
   void main(){vec3 w=normalize(vW);float rim=dot(w,normalize(cameraPosition));if(rim<horizon)discard;
     vec2 uv=vec2((vUv.x+half0)*.5,.5-(vUv.y-.5)*180./(2.*latMax));if(uv.y<=0.||uv.y>=1.)discard;
-    float c=cub(uv);if(c<.03)discard;
+    vec3 q=cub(uv);float c=q.r;if(c<.03)discard;
     float cloud=smoothstep(.02,.62,c),top=clamp(c/.78,0.,1.),storm=smoothstep(.80,.95,c);
     // relief: treat thickness as height and light its slopes by the sun (after dark, faintly from the north-east)
-    vec2 e=px*1.5;float gx=texture2D(map,uv+vec2(e.x,0.)).r-texture2D(map,uv-vec2(e.x,0.)).r,gy=texture2D(map,uv-vec2(0.,e.y)).r-texture2D(map,uv+vec2(0.,e.y)).r;
+    float gx=(q.g-.502)*1.6,gy=(q.b-.502)*1.6;
     vec3 east=normalize(cross(vec3(0.,1.,0.),w)),north=cross(w,east),n=normalize(w-.9*(gx*east+gy*north));
     float sd=dot(w,sun),day=smoothstep(-.10,.14,sd),lit=clamp(.62+.30*dot(n,sun)+1.1*(dot(n,sun)-sd),.3,1.);
     vec3 col=duskOn(mix(vec3(.31,.36,.46)*(.55+.6*top)*(1.+1.6*(dot(n,normalize(w+.8*east+.5*north))-dot(w,normalize(w+.8*east+.5*north)))),vec3(.92,.95,.99)*lit*(.8+.2*top),day),sd);
     col=mix(col,vec3(.62,.47,1.)*mix(.72,.9*lit+.1,day),storm*.8);
     float a=cloud*mix(.62,.82,day);a=mix(a,.85,storm*.8);
     gl_FragColor=vec4(col*dim,a*op*smoothstep(0.,.12,max(dot(normalize(vN),normalize(vV)),0.)));}`;
+// red: the picture; green and blue: how steeply it rises to the east and north, so drawing the clouds takes a third of the lookups
+function wxRelief(tex){const w=tex.image.width,h=tex.image.height,to=new THREE.WebGLRenderTarget(w,h,{minFilter:THREE.LinearMipmapLinearFilter,generateMipmaps:true,depthBuffer:false,anisotropy:renderer.capabilities.getMaxAnisotropy()});
+  const m=new THREE.ShaderMaterial({depthTest:false,depthWrite:false,uniforms:{map:{value:tex},e:{value:new THREE.Vector2(1.5/w,1.5/h)}},vertexShader:'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy*2.,0.,1.);}',
+    fragmentShader:`uniform sampler2D map;uniform vec2 e;varying vec2 v;float at(float x,float y){return texture2D(map,v+vec2(x,y)).r;}
+      void main(){gl_FragColor=vec4(at(0.,0.),.502+(at(e.x,0.)-at(-e.x,0.))/1.6,.502+(at(0.,-e.y)-at(0.,e.y))/1.6,1.);}`});
+  const q=new THREE.Mesh(new THREE.PlaneGeometry(1,1),m),s=new THREE.Scene();q.frustumCulled=false;s.add(q);renderer.setRenderTarget(to);renderer.render(s,camera);renderer.setRenderTarget(null);
+  q.geometry.dispose();m.dispose();tex.dispose();to.texture.image={width:w,height:h};return to.texture;}
+const wxNear={value:0};
 function wxBuild(tex,latMax){const g=new THREE.Group();
-  [0,1].forEach(i=>{const m=new THREE.Mesh(new THREE.SphereGeometry(1.001,96,160,i*Math.PI,Math.PI),new THREE.ShaderMaterial({transparent:true,depthTest:false,depthWrite:false,vertexShader:tileVS,fragmentShader:wxFS,
-    uniforms:{map:{value:tex},px:{value:new THREE.Vector2(1/tex.image.width,1/tex.image.height)},half0:{value:i},latMax:{value:latMax},dim:earthDim,op:wx.op,horizon:wx.horizon,sun:sunU,dusk:duskU}}));m.renderOrder=.5;g.add(m);});
+  [0,1].forEach(i=>{const m=new THREE.Mesh(new THREE.SphereGeometry(1.001,64,96,i*Math.PI,Math.PI),new THREE.ShaderMaterial({transparent:true,depthTest:false,depthWrite:false,vertexShader:tileVS,fragmentShader:wxFS,
+    uniforms:{near:wxNear,map:{value:tex},px:{value:new THREE.Vector2(1/tex.image.width,1/tex.image.height)},half0:{value:i},latMax:{value:latMax},dim:earthDim,op:wx.op,horizon:wx.horizon,sun:sunU,dusk:duskU}}));m.renderOrder=.5;g.add(m);});
   g.visible=false;scene.add(g);return g;}
 async function loadWeather(){if(wx.mesh||wx.loading)return;wx.loading=true;
   try{const r=await fetch('weather.json',{cache:'no-cache'});if(!r.ok)throw r.status;const w=await r.json();
     if(Date.now()/1000-w.t>12*3600)throw 'too old';
-    const tex=await loadPicture('weather.webp?v='+w.t,{grey:true});
+    const tex=wxRelief(await loadPicture('weather.webp?v='+w.t,{grey:true}));
     wx.t=w.t*1000;wx.mesh=wxBuild(tex,w.lat);earthMats.forEach((m,i)=>{m.uniforms.cloud.value=tex;m.uniforms.cloudHalf.value.set(i,w.lat);});renderKey();
   }catch(e){console.warn('Weather failed to load',e);if(wx.on){setWeather(false);toast('The latest clouds aren\'t available right now. Try again in a while.');}}
   wx.loading=false;}
@@ -921,7 +932,7 @@ function updateWeather(d,dt){if(!wx.mesh)return;  // the replay shows past hours
   const want=wx.on&&!RP.on?lerp(.3,1,clamp((d-1.02)/.13,0,1)):0,o=wx.op;
   o.value+=(want-o.value)*(reduce?1:1-Math.exp(-dt/180));if(Math.abs(want-o.value)<.004)o.value=want;
   for(const m of earthMats)m.uniforms.shade.value=o.value*(1-tileOp.value);
-  wx.mesh.visible=o.value>0;wx.horizon.value=1/d;}
+  wx.mesh.visible=o.value>0;wx.horizon.value=1/d;wxNear.value=d<2.1?1:0;}
 $('wxBtn').addEventListener('click',()=>{setWeather(!wx.on);if(wx.on&&RP.on)toast('Clouds show again when you leave the replay.');});
 
 // earth texture: NASA imagery, plus country borders and names drawn on top
@@ -934,7 +945,7 @@ function loadHalves(files,name,opts){return Promise.all(files.map((f,i)=>loadPic
 const drawnTwice=()=>new Promise(ok=>requestAnimationFrame(()=>requestAnimationFrame(ok)));
 async function buildEarth(){
   setLoading(STILL?'Loading the 3D globe…':'Loading satellite imagery…');
-  await loadHalves(EARTH_FIRST,'map');hideLoading();earthShown=true;if(coverWanted)uncover();
+  await loadHalves(EARTH_FIRST,'map');hideLoading();earthShown=true;if(coverWanted)uncover();warmMap();
   await loadHalves(['lights-west.webp','lights-east.webp'],'lights',{grey:true,aniso:false});
   if(!FH_LITE)await loadHalves([EARTH_WEST,EARTH_EAST],'map');
   await drawnTwice();uncover();loadMore();
@@ -1125,10 +1136,10 @@ const busy={on:false,mix:0,shown:new Uint8Array(N),sel:null,at:-1e9,glow:false,m
 const glowU={a:{value:null},b:{value:null},f:{value:1},op:{value:0},horizon:{value:1}};
 const glow=new THREE.Mesh(new THREE.SphereGeometry(1.002,128,96),new THREE.ShaderMaterial({uniforms:glowU,transparent:true,premultipliedAlpha:true,depthTest:false,depthWrite:false,blending:THREE.CustomBlending,blendSrc:THREE.OneFactor,blendDst:THREE.OneMinusSrcAlphaFactor,vertexShader:tileVS,
   fragmentShader:`uniform sampler2D a;uniform sampler2D b;uniform float f;uniform float op;uniform float horizon;varying vec2 vUv;varying vec3 vN;varying vec3 vV;varying vec3 vW;
-  float at(vec2 p){float y=texture2D(b,p).r;y*=y;if(f<1.){float x=texture2D(a,p).r;y=mix(x*x,y,f);}return y*${GLOW_TOP.toFixed(1)};}
+  // between two of the map's own pixels the value eases across, so a single lookup shows no squares
+  float at(vec2 uv){vec2 q=uv*vec2(${GLOW_W}.,${GLOW_H}.)-.5,i=floor(q),k=q-i,p=(i+k*k*(3.-2.*k)+.5)/vec2(${GLOW_W}.,${GLOW_H}.);float y=texture2D(b,p).r;y*=y;if(f<1.){float x=texture2D(a,p).r;y=mix(x*x,y,f);}return y*${GLOW_TOP.toFixed(1)};}
   void main(){vec3 w=normalize(vW);if(dot(w,normalize(cameraPosition))<horizon)discard;
-    vec2 uv=vec2(vUv.x,1.-vUv.y),e=vec2(.6/${GLOW_W}.,.6/${GLOW_H}.);
-    float n=.25*(at(uv+e)+at(uv-e)+at(uv+vec2(e.x,-e.y))+at(uv+vec2(-e.x,e.y)));  // planes per square degree
+    float n=at(vec2(vUv.x,1.-vUv.y));if(n<.7)discard;  // planes per square degree
     float k=1.-exp(-max(n-.7,0.)*.11);
     vec3 c=mix(vec3(.12,.42,1.),vec3(.46,.80,1.),k*k);
     float s=k*op*.5*smoothstep(0.,.25,dot(normalize(vN),normalize(vV)));
@@ -2457,12 +2468,14 @@ function rideSky(){const u=rideAir.material.uniforms;u.op.value=rideMix;rideAir.
 // two biggest ones here on a fast laptop, longer on slower machines).
 // So each thing only the follow view draws is drawn once ahead of time, out of sight inside the Earth and one at a time,
 // while the camera stands still. Whatever is left when a ride starts is done then, before the camera moves.
+const drawUnseen=o=>{const auto=renderer.autoClear;renderer.autoClear=false;const s=new THREE.Scene(),m=o.clone();m.position.set(0,0,0);m.scale.setScalar(1e-6);m.visible=true;m.frustumCulled=false;s.add(m);renderer.render(s,camera);renderer.autoClear=auto;};
+// the shaders the map itself will want soon (tiles, the glow, clouds, borders), one a frame while the still picture is up
+async function warmMap(){if(STILL_MODE)return;const g=new THREE.PlaneGeometry(1,1),one=new THREE.DataTexture(new Uint8Array(4),1,1),line=new THREE.LineSegmentsGeometry().setPositions([0,0,0,1,0,0]),w=wxBuild(one,75);scene.remove(w);
+  for(const o of [new THREE.Mesh(g,tileMat(null,new THREE.Vector3())),new THREE.Mesh(g,glow.material),new THREE.Mesh(g,w.children[0].material),new THREE.LineSegments2(line,borderMat)]){await new Promise(ok=>requestAnimationFrame(ok));drawUnseen(o);}}
 const warm={left:null,pos:new THREE.Vector3(),at:0};
 function warmRide(all){
-  if(!warm.left){rideModel.ready();const g=new THREE.PlaneGeometry(1,1);warm.left=[...rideModel.parts,rideAir,new THREE.Mesh(g,tileMat(null,new THREE.Vector3()))];if(!all)return;}
-  const auto=renderer.autoClear;renderer.autoClear=false;
-  do{const o=warm.left.pop();if(!o)break;const s=new THREE.Scene(),m=o.clone();m.position.set(0,0,0);m.scale.setScalar(1e-6);m.visible=true;m.frustumCulled=false;s.add(m);renderer.render(s,camera);}while(all);
-  renderer.autoClear=auto;}
+  if(!warm.left){rideModel.ready();warm.left=[...rideModel.parts,rideAir];if(!all)return;}
+  do{const o=warm.left.pop();if(!o)break;drawUnseen(o);}while(all);}
 function warmTick(t){if(warm.left&&!warm.left.length||STILL_MODE||!earthShown)return;
   if(ride.p||leave.p||fly||tour.on||camera.position.distanceToSquared(warm.pos)>1e-12){warm.pos.copy(camera.position);warm.at=t+700;return;}
   if(t>=warm.at){warm.at=t+200;warmRide();}}
@@ -2695,6 +2708,8 @@ function frame(t){
   stateMat.opacity=clamp((2.4-d)/.6,0,1)*.32*bIn*(1-rideMix);if(stateLines)stateLines.visible=stateMat.opacity>.01;
   borderMat.opacity=lerp(.7,.45,clamp((d-1.1)/1.6,0,1))*bIn*(1-rideMix);borderMat.linewidth=lerp(1.3,1,clamp((d-1.1)/1.6,0,1));cullLines(d);
   airU.H.value=lerp(.0035,.009,clamp((d-1)/1.1,0,1));
+  lampU.value=Math.max(rideMix,1-THREE.MathUtils.smoothstep(d-1,.02,.09));
+  expoU.value=lerp(.45,1,clamp((d-1.03)/.75,0,1));
   duskU.value=lerp(.45,1,clamp((d-1.03)/.5,0,1));
   U.uIcon.value=d<1.16?PLANE:ARROW;
   if(RP.on)replayTick(t);
