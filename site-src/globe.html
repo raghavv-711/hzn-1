@@ -839,7 +839,8 @@ const tileFS=`uniform float horizon;uniform sampler2D map;uniform vec2 mOff;unif
       float lo=min(min(own.r,own.g),own.b),lo2=min(min(fl.r,fl.g),fl.b),hi=max(max(own.r,own.g),own.b),hi2=max(max(fl.r,fl.g),fl.b);
       float ok=hasF*f.a*(1.-smoothstep(.96,.99,max(lo,lo2)))*smoothstep(.004,.02,min(hi,hi2));
       vec3 c=bl+(f.rgb-fl)*.85,p=pow(f.rgb,vec3(1.45));p=mix(vec3(dot(p,vec3(.3,.59,.11))),p,1.25);  // a few km up, the photo's own colours, deepened to match
-      base=mix(base,clamp(mix(c,p,close),.012,1.),ok);crisp=mix(1.,clamp(1.+(dot(f.rgb-fl,vec3(.3,.59,.11)))*2.6,.25,2.2),ok);}`:''}
+      float sea=smoothstep(.005,.04,base.b-base.r);  // open water keeps the map's colour, plus the photo's waves and boats: photos of the sea are patched together from different days
+      base=mix(base,clamp(mix(mix(c,p,close),base+(f.rgb-own)*.6,sea),.012,1.),ok);crisp=mix(1.,clamp(1.+(dot(f.rgb-fl,vec3(.3,.59,.11)))*2.6,.25,2.2),ok);}`:''}
     float wt=smoothstep(.015,.07,base.b-max(base.r,base.g));base=mix(base,pow(base,vec3(.82))*1.12,wt);
     float ndv=max(dot(vN,vV),0.);
     float sd=dot(vW,sun),day=smoothstep(-.10,.14,sd);
@@ -1816,7 +1817,7 @@ function flyTo(dirV,dist){uncover();zoom.on=false;const q=ride.p||leave.p||fly&&
 function select(p,doFly){if(p){loadMore();
     if(p!==state.sel)speak((p.cs||p.hex.toUpperCase())+(p.B?', '+AP[p.o][1]+' to '+AP[p.d][1]+(p.landed?', arrived':', about '+Math.round(fuelState(p).trip*100)+'% of its trip fuel left, estimated'):', no route on file, so no fuel estimate')+'.');}
   else if(card.contains(document.activeElement))canvas.focus({preventScroll:true});  // the card is going: keep the keyboard's place
-  if(ride.p&&ride.p!==p)endRide(true);state.sel=p||null;buildRoute();recolor();renderCard();if(p&&doFly)flyTo(p.pos,Math.min(camera.position.length(),2.6));
+  if(ride.p&&ride.p!==p)endRide(true);state.sel=p||null;buildRoute();recolor();renderCard();if(p&&doFly)flyTo(p.pos,clamp(camera.position.length(),1.03,2.6));  // never lower than the planes are drawn
   if(p)setHash('flight/'+(p.cs||p.hex));else if(/^#(flight|follow)\//.test(location.hash))setHash(area.on&&area.id?'area/'+area.id:routes.on?'routes':'');}
 // links to a flight, place or the replay: the address bar always points at what you're looking at
 function setHash(h){if(booting)return;const want=h?'#'+h:'';if(location.hash!==want)history.replaceState(null,'',want||location.pathname+location.search);}
