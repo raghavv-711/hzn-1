@@ -169,7 +169,38 @@ void main(){
   c=min(c,vec3(1.));o=vec4(c,max(c.r,max(c.g,c.b)));
 }`;
 
-export function skyGL(gl, assets, onReady) {
+// Big pictures, sent to the graphics card in strips. In one piece, a large one stops the page for up to a fifth of a second;
+// here each is unpacked off the main thread and goes over a few milliseconds a frame, whenever pump(ms) is called.
+// load(url, options) answers with { tex, width } once it is all there: grey keeps one channel, aniso sharpens it at a slant, wrap repeats it sideways.
+export function pictures(gl) {
+  const queue = [], T = gl.TEXTURE_2D, UNIT = 15, max = gl.getParameter(gl.MAX_TEXTURE_SIZE), how = { premultiplyAlpha: 'none', colorSpaceConversion: 'none' };
+  const unpack = async url => { let bm;
+    try { const r = await fetch(url); if (!r.ok) throw r.status; bm = await createImageBitmap(await r.blob(), how); }
+    catch { const im = new Image(); im.src = url; await im.decode(); bm = await createImageBitmap(im); }
+    return bm.width <= max ? bm : createImageBitmap(bm, { ...how, resizeWidth: max, resizeHeight: Math.round(bm.height * max / bm.width) }); };
+  return {
+    get busy() { return queue.length > 0; },
+    load: async (url, { grey = false, aniso = 0, wrap = false } = {}) => { const bm = await unpack(url); return new Promise(ok => queue.push({ bm, grey, aniso, wrap, y: 0, tex: null, ok })); },
+    pump(ms) {
+      const t0 = performance.now();
+      while (queue.length) {
+        const j = queue[0], { bm } = j, w = bm.width, h = bm.height; gl.activeTexture(gl.TEXTURE0 + UNIT);
+        if (!j.tex) {
+          gl.bindTexture(T, j.tex = gl.createTexture()); gl.texStorage2D(T, Math.floor(Math.log2(Math.max(w, h))) + 1, j.grey ? gl.R8 : gl.RGBA8, w, h);
+          gl.texParameteri(T, gl.TEXTURE_WRAP_S, j.wrap ? gl.REPEAT : gl.CLAMP_TO_EDGE); gl.texParameteri(T, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+          gl.texParameteri(T, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(T, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+          const ext = j.aniso && gl.getExtension('EXT_texture_filter_anisotropic'); if (ext) gl.texParameterf(T, ext.TEXTURE_MAX_ANISOTROPY_EXT, j.aniso);
+        } else gl.bindTexture(T, j.tex);
+        const n = Math.min(h - j.y, Math.max(32, Math.floor(7e5 / w)));
+        gl.pixelStorei(gl.UNPACK_SKIP_ROWS, j.y); gl.texSubImage2D(T, 0, 0, j.y, w, n, j.grey ? gl.RED : gl.RGBA, gl.UNSIGNED_BYTE, bm); gl.pixelStorei(gl.UNPACK_SKIP_ROWS, 0);
+        if ((j.y += n) >= h) { gl.generateMipmap(T); bm.close(); queue.shift(); j.ok({ tex: j.tex, width: w }); }
+        if (performance.now() - t0 >= ms) return;
+      }
+    },
+  };
+}
+
+export function skyGL(gl, assets, onReady, pics) {
   const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
     if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; };
   const program = (vs, fs, uniforms) => { const p = gl.createProgram(); gl.attachShader(p, sh(gl.VERTEX_SHADER, vs)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, fs));
@@ -201,11 +232,8 @@ export function skyGL(gl, assets, onReady) {
   const T = { milky: tex(2), moon: tex(3) }, has = { milky: 0, moon: 0 }, born = { stars: 0, milky: 0 };
   let lost = false;
   gl.canvas.addEventListener('webglcontextlost', () => { lost = true; });
-  const image = (name, unitNo, url) => { if (!url) return; const im = new Image(); im.decoding = 'async'; im.src = url;
-    im.decode().then(() => { if (lost) return; gl.activeTexture(gl.TEXTURE0 + unitNo); gl.bindTexture(gl.TEXTURE_2D, T[name]);
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, im); gl.generateMipmap(gl.TEXTURE_2D);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  const image = (name, unitNo, url) => { if (!url) return; 
+    pics.load(url, { wrap: true }).then(({ tex: t }) => { if (lost) return; gl.deleteTexture(T[name]); T[name] = t; gl.activeTexture(gl.TEXTURE0 + unitNo); gl.bindTexture(gl.TEXTURE_2D, t);
       has[name] = 1; born[name] = performance.now(); onReady(); }).catch(e => console.warn('Sky: ' + name + ' failed to load', e)); };
   image('milky', 2, assets.milky); image('moon', 3, assets.moon);
   loadStars(assets.stars).then(s => { if (lost) return; stars = points({ aDir: s.dir, aMag: s.mag, aTint: s.tint }, s.n); gl.bindVertexArray(null); born.stars = performance.now(); onReady(); })
@@ -291,28 +319,28 @@ export function skyThree(THREE, scene, axes, assets, dpr) {
   let born = 0;
   loadStars(assets.stars).then(s => { add(pointsOf(s.dir.map(v => v * FAR), s.mag, s.tint), -10); born = performance.now(); }).catch(e => console.warn('Sky: stars failed to load', e));
   const planets = add(pointsOf(new Float32Array(15), new Float32Array(5), new Float32Array(15)), -10, scene);
-  const loader = new THREE.TextureLoader();
-  if (assets.milky) loader.load(assets.milky, t => { t.minFilter = t.magFilter = THREE.LinearFilter; t.generateMipmaps = false;
+  // assets.picture(url, options) loads a picture onto the graphics card without holding the page up; its first row is the top one
+  if (assets.milky) assets.picture(assets.milky, { mips: false }).then(t => {
     add(new THREE.Mesh(new THREE.SphereGeometry(FAR + 5, 48, 24), new THREE.ShaderMaterial({ uniforms: { uTex: { value: t }, uGain: gain }, side: THREE.BackSide, transparent: true, depthWrite: false, ...ADD,
       vertexShader: `varying vec3 vD;void main(){vD=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
       fragmentShader: `uniform sampler2D uTex;uniform float uGain;varying vec3 vD;void main(){vec3 d=normalize(vD);
-        vec3 c=texture2D(uTex,vec2(fract(.5-atan(d.y,d.x)/6.2831853),.5+asin(clamp(d.z,-1.,1.))/3.14159265)).rgb;c=c*c*.8*uGain;gl_FragColor=vec4(c,max(c.r,max(c.g,c.b)));}` })), -11); });
+        vec3 c=texture2D(uTex,vec2(fract(.5-atan(d.y,d.x)/6.2831853),.5-asin(clamp(d.z,-1.,1.))/3.14159265)).rgb;c=c*c*.8*uGain;gl_FragColor=vec4(c,max(c.r,max(c.g,c.b)));}` })), -11); }).catch(() => {});
   // the Moon: a ball at its real distance, lit by the real sun, its near side turned to the Earth
   const sunDir = { value: new THREE.Vector3(1, 0, 0) }, moonU = { uTex: { value: null }, uSun: sunDir, uEarth: { value: 0 } };
   const moon = add(new THREE.Mesh(new THREE.SphereGeometry(.2727 * (assets.moonScale || 1), 48, 24), new THREE.ShaderMaterial({ uniforms: moonU,
     vertexShader: `varying vec3 vL,vN,vV;void main(){vL=normal;vN=normalize(mat3(modelMatrix)*normal);vec4 w=modelMatrix*vec4(position,1.);vV=normalize(cameraPosition-w.xyz);gl_Position=projectionMatrix*viewMatrix*w;}`,
     fragmentShader: `uniform sampler2D uTex;uniform vec3 uSun;uniform float uEarth;varying vec3 vL,vN,vV;void main(){vec3 l=normalize(vL),n=normalize(vN);
-      vec3 alb=texture2D(uTex,vec2(atan(l.y,l.x)/6.2831853+.5,.5+asin(clamp(l.z,-1.,1.))/3.14159265)).rgb;alb=pow(alb,vec3(1.5))*1.7;
+      vec3 alb=texture2D(uTex,vec2(atan(l.y,l.x)/6.2831853+.5,.5-asin(clamp(l.z,-1.,1.))/3.14159265)).rgb;alb=pow(alb,vec3(1.5))*1.7;
       float mu0=dot(n,uSun),mu=max(dot(n,normalize(vV)),0.),lit=mu0>0.?2.*mu0/(mu0+mu+1e-3)*(.55+.45*mu0):0.;lit*=smoothstep(0.,.06,mu0);
       gl_FragColor=vec4(alb*(vec3(1.,.98,.94)*lit+vec3(.55,.7,1.)*.035*uEarth),1.);}` })), -5, scene);
   moon.matrixAutoUpdate = false; moon.visible = false;
-  loader.load(assets.moon, t => { t.minFilter = THREE.LinearMipmapLinearFilter; moonU.uTex.value = t; moon.visible = true; });
+  assets.picture(assets.moon).then(t => { moonU.uTex.value = t; moon.visible = true; }).catch(() => {});
   // the sun: its disc and the glare a camera gives it, drawn over everything unless the Earth is in the way
   const cv = document.createElement('canvas'); cv.width = cv.height = 512;
   { const c = cv.getContext('2d'), im = c.createImageData(512, 512), R = 256 / 70;   // the disc's radius, in this picture's pixels
     for (let y = 0; y < 512; y++) for (let x = 0; x < 512; x++) { const d = Math.hypot(x - 255.5, y - 255.5) / R, edge = Math.max(0, 1 - Math.pow(d / 70, 4));
       const v = (d < .9 ? 3 : d < 1.15 ? 3 * (1.15 - d) / .25 : 0) + (1.6 / (1 + d * d * .6) + .5 / (1 + d * .22) * Math.exp(-d * .035)) * edge;
-      im.data.set([255, 255, 255, Math.min(1, v) * 255], (y * 512 + x) * 4); }
+      const i = (y * 512 + x) * 4; im.data[i] = im.data[i + 1] = im.data[i + 2] = 255; im.data[i + 3] = Math.min(1, v) * 255; }
     c.putImageData(im, 0, 0); }
   const sun = add(new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(cv), depthTest: false, depthWrite: false, transparent: true, sizeAttenuation: false })), 20, scene);
   let S = null, at = -1e15;

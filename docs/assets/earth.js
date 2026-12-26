@@ -4,7 +4,7 @@
 // Globe page", change it in both places.
 // The camera is the home page's: `geo` gives the Earth's centre and radius on the canvas and k, one over the camera's
 // distance in Earth radii (0 for the flat far-away view). horizon.js explains the layouts.
-import { skyGL } from './sky.js?v=6cab66dccf';
+import { skyGL, pictures } from './sky.js?v=0f4cd66d0c';
 const D2R = Math.PI / 180, PI = Math.PI, TAN = Math.tan(19 * D2R);   // the Globe page's lens: 38 degrees top to bottom
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), mix = (a, b, t) => a + (b - a) * t;
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
@@ -35,20 +35,23 @@ vec4 place(vec3 p){float w=1.-dot(p,uEz)*uK;return vec4((uC*w+uR*sqrt(1.-uK*uK)*
 const GROUND = `uniform float uDim,uDusk;uniform vec3 uSun,uSunC;
 float bell(float x,float w){return exp(-x*x/(w*w));}
 vec3 duskOn(vec3 col,float sd){if(abs(sd)>.33)return col;float low=smoothstep(.26,.03,sd)*smoothstep(-.09,.02,sd);
-  col*=mix(vec3(1.),vec3(1.22,.97,.74),low*uDusk);
-  vec3 g=vec3(1.,.56,.36)*bell(sd-.012,.034)*.17+vec3(.92,.34,.40)*bell(sd+.035,.038)*.13+vec3(.40,.27,.66)*bell(sd+.095,.055)*.10+vec3(.12,.20,.48)*bell(sd+.165,.06)*.05;
+  col*=mix(vec3(1.),vec3(1.12,.98,.86),low*uDusk);
+  vec3 g=vec3(1.,.60,.44)*bell(sd-.004,.022)*.065+vec3(.80,.40,.66)*bell(sd+.026,.032)*.075+vec3(.42,.34,.86)*bell(sd+.080,.055)*.095+vec3(.13,.26,.62)*bell(sd+.155,.07)*.06;
   return col+g*uDusk*(1.-.6*max(col.r,max(col.g,col.b)));}
+float sunHigh(float sd){return mix(.60,1.13,smoothstep(.0,.78,sd));}
+vec3 glint(vec3 n,vec3 v,float sd,float wt){if(wt<=0.||sd<=0.)return vec3(0.);vec3 h=normalize(v+uSunC);float nh=max(dot(n,h),0.),f=.45+.55*pow(1.-max(dot(v,h),0.),2.);
+  return mix(vec3(1.,.70,.42),vec3(1.,.95,.86),smoothstep(.05,.5,sd))*(pow(nh,900.)*.22+pow(nh,110.)*.17+pow(nh,18.)*.075)*f*wt*smoothstep(0.,.22,sd);}
+vec3 veil(vec3 col,float ndv,float sd){float day=smoothstep(-.16,.30,sd),e=1.-ndv,k=e*e*e;k=(k*.40+k*k*e*.30)*mix(.16,1.,day);
+  return col*(1.-k*.55)+mix(vec3(.16,.28,.62),vec3(.40,.68,1.),day)*k;}
 vec3 ground(vec3 base,vec3 glow,float sd,vec3 n,vec3 v){float ndv=max(dot(n,v),0.);
   float wt=smoothstep(.015,.07,base.b-max(base.r,base.g));base=mix(base,pow(base,vec3(.82))*1.12,wt);
   float day=smoothstep(-.10,.14,sd);
-  vec3 lit=base*uDim*(.72+.32*ndv),night=base*uDim*vec3(.12,.14,.19)+glow*(1.-day);
-  vec3 col=duskOn(mix(night,lit,day),sd);
-  float gl=max(dot(reflect(-uSunC,n),v),0.);
-  return col+vec3(1.,.93,.8)*(pow(gl,120.)*.35+pow(gl,14.)*.04)*wt*day*uDim;}
+  vec3 lit=base*uDim*(.72+.32*ndv)*sunHigh(sd),night=base*uDim*vec3(.12,.14,.19)+glow*(1.-day);
+  return veil(duskOn(mix(night,lit,day),sd)+glint(n,v,sd,wt)*uDim,ndv,sd);}
 `;
 const FULL_V = HEAD + `in vec2 a;void main(){gl_Position=vec4(a,0.,1.);}`;
 // the whole Earth and its air: one triangle over the canvas, each pixel finds its point on the sphere
-const EARTH_F = HEAD + `uniform vec2 uC;uniform float uR,uK,uAir,uGlow,uDay,uLit;uniform vec3 uEx,uEy,uEz;uniform sampler2D uDayW,uDayE,uNightW,uNightE;out vec4 o;
+const EARTH_F = HEAD + `uniform vec2 uC;uniform float uR,uK,uAir,uGlow,uThin,uDay,uLit;uniform vec3 uEx,uEy,uEz;uniform sampler2D uDayW,uDayE,uNightW,uNightE;out vec4 o;
 const float PI=3.14159265;` + GROUND + `
 // the air is a shell a little wider than the Earth, seen from inside its far wall: how squarely that wall faces the camera
 float wall(float r){float S=1.+uAir;if(uK<.01)return -sqrt(max(S*S-r*r,0.))/S;
@@ -58,7 +61,11 @@ vec4 air(vec2 p,float r){float t=r*uK/sqrt(1.-uK*uK),b=uK<.01?r:t/sqrt(1.+t*t)/u
   float sd=dot(vec3(p/r*sqrt(1.-uK*uK),uK),uSunC),day=smoothstep(-.35,.45,sd);
   vec3 c=mix(vec3(.16,.26,.55),vec3(.38,.66,1.),day)*(.45+.65*day);
   c+=(vec3(1.,.55,.25)*bell(sd+.01,.09)*.55+vec3(.80,.30,.50)*bell(sd+.13,.09)*.28)*i;
-  c=min(c*i*i*uGlow,vec3(1.));return vec4(c,max(c.r,max(c.g,c.b)));}
+  c=min(c*i*i*uGlow,vec3(1.));
+  // seen whole, the Earth has the Globe page's air: a thin bright line and a faint haze, by how high each line of sight passes
+  if(uThin>0.){float up=max(b-1.,0.),j=(exp(-up/.009)*.46+exp(-up/.0306)*.13)*smoothstep(.08,.045,up),dt=smoothstep(-.22,.35,sd);
+    vec3 q=mix(vec3(.10,.18,.42)*.45,vec3(.42,.69,1.),dt)+vec3(1.,.52,.24)*exp(-sd*sd/.006)*.50*exp(-up/.009)+vec3(.72,.30,.55)*exp(-(sd+.11)*(sd+.11)/.007)*.24;c=mix(c,q*j,uThin);}
+  return vec4(c,max(c.r,max(c.g,c.b)));}
 void main(){
   vec2 p=(gl_FragCoord.xy-uC)/uR;float r=length(p),cover=clamp((1.-r)*uR+.5,0.,1.);
   if(cover<=0.){o=air(p,r);return;}
@@ -75,7 +82,6 @@ void main(){
   else{vec2 q=vec2(u*2.-1.,lat);base=textureGrad(uDayE,q,dx,dy).rgb;L=textureGrad(uNightE,q,dx,dy).r;}
   base=mix(vec3(.04,.08,.13),base,uDay);
   vec3 col=ground(base,vec3(1.,.78,.48)*pow(L,.8)*2.6*uLit,dot(w,uSun),n,v);
-  col+=vec3(.30,.55,.85)*pow(1.-max(dot(n,v),0.),4.)*.35;
   o=mix(sky,vec4(col,1.),cover);
 }`;
 // a close-up tile: a curved patch of the sphere, worked out from its place in the Web Mercator grid
@@ -89,7 +95,6 @@ void main(){vec3 w=normalize(vW),n=vec3(dot(w,uEx),dot(w,uEy),dot(w,uEz));if(n.z
   vec2 dx=vec2(dFdx(u),dFdx(y)),dy=vec2(dFdy(u),dFdy(y));if(abs(dx.x)+abs(dy.x)>1.)dx.x=dy.x=0.;
   float L=u<1.?textureGrad(uNightW,vec2(u,y),dx,dy).r:textureGrad(uNightE,vec2(u-1.,y),dx,dy).r;
   vec3 col=ground(texture(uMap,vUv).rgb,vec3(1.,.78,.48)*pow(L,.8)*2.6*uLit,sd,n,v);
-  col+=vec3(.30,.55,.85)*pow(1.-max(dot(n,v),0.),4.)*.35;
   o=vec4(col*uFade,uFade);}`;
 // country and state lines: each short piece is a thin quad, its width in screen pixels
 const LINE_V = HEAD + CAM + `in vec3 aA,aB;uniform float uW;out float vS,vF;
@@ -167,17 +172,16 @@ export function makeEarth(canvas, imagery, skyAssets, onReady) {
     const s = new Path2D('M64 4C69 4 72 10 72 18V44L122 74V86L72 72V98L96 114V124L64 116L32 124V114L56 98V72L6 86V74L56 44V18C56 10 59 4 64 4Z'); g.stroke(s); g.fill(s); texture(8, c); }
   // each layer is added over the one behind: the sky, the Earth and its air, tiles, lines, tails and planes, then the sun's glare
   gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-  const stars = skyAssets ? skyGL(gl, skyAssets, onReady) : null;
+  const pics = pictures(gl), stars = skyAssets ? skyGL(gl, skyAssets, onReady, pics) : null;
 
   // ---------- the imagery: small pictures first so the Earth appears quickly, then the lights, then sharper ones ----------
   let lost = false, dayT = 0, litT = 0, linesT = 0, baseTexel = 0;
   const fade = (t, ms = 700) => t ? clamp((performance.now() - t) / ms, 1e-3, 1) : 0;
   const load = (url, cors) => { const im = new Image(); if (cors) im.crossOrigin = 'anonymous'; im.decoding = 'async'; im.src = url; return im.decode().then(() => im); };
-  const max = gl.getParameter(gl.MAX_TEXTURE_SIZE), size = im => im.width <= max ? im : createImageBitmap(im, { resizeWidth: max, resizeHeight: max });
   async function halves(urls, nos) {
-    const ims = await Promise.all(urls.map(u => load(u).then(size))); if (lost) return;
-    ims.forEach((im, i) => { bind(nos[i], T[nos[i]]); picture(im); });
-    if (nos[0] === 0) baseTexel = PI / ims[0].width;
+    const grey = nos[0] === 4, ts = await Promise.all(urls.map(u => pics.load(u, { grey, aniso: sharp }))); if (lost) return;
+    ts.forEach((t, i) => { gl.deleteTexture(T[nos[i]]); bind(nos[i], T[nos[i]] = t.tex); });
+    if (!grey) baseTexel = PI / ts[0].width;
     onReady();
   }
   (async () => {
@@ -274,6 +278,7 @@ export function makeEarth(canvas, imagery, skyAssets, onReady) {
     get fading() { if ([dayT, litT, linesT].some(t => t && fade(t) < 1) || (stars && stars.fading)) return true;
       const now = performance.now(); for (const t of tiles.all.values()) if (t.map && now - t.born < 400) return true; return false; },
     get stats() { return { tiles: tiles.want.size, ready: [...tiles.want].filter(k => tiles.all.get(k).map).length, zooms: [...new Set([...tiles.want].map(k => k[0]))].join(), lines: lines && lines.borders.n + lines.states.n }; },
+    pump(ms) { if (!lost) pics.pump(ms); },   // send waiting pictures to the graphics card, for about this long
     get ready() { return !!dayT; },   // the Earth's first pictures are in
     // wave: [x, y, z, cosine], the flights within that far of a point of the sphere (all of them by default)
     // ahead: during a move, the view it ends on ({geo, B}), so that its tiles are already loading. shown: the flights to draw, as [flights(...), radians flown since the snapshot, opacity]
@@ -297,7 +302,7 @@ export function makeEarth(canvas, imagery, skyAssets, onReady) {
       let U = use(G);
       for (const no of [0, 1, 4, 5]) bind(no, T[no]);
       gl.uniform1i(U.uDayW, 0); gl.uniform1i(U.uDayE, 1); gl.uniform1i(U.uNightW, 4); gl.uniform1i(U.uNightE, 5);
-      gl.uniform1f(U.uAir, clamp(40 / geo.R, .02, .08)); gl.uniform1f(U.uGlow, mix(.8, .06, clamp(K / .31, 0, 1)));   // the whole Earth's air is as faint as the Globe page's
+      gl.uniform1f(U.uAir, clamp(40 / geo.R, .02, .08)); gl.uniform1f(U.uGlow, mix(.8, .06, clamp(K / .31, 0, 1))); gl.uniform1f(U.uThin, clamp(K / .3, 0, 1));
       gl.uniform1f(U.uDay, fade(dayT)); gl.uniform1f(U.uLit, fade(litT));
       gl.bindVertexArray(fullV); gl.drawArrays(gl.TRIANGLES, 0, 3);
 
