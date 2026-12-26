@@ -13,7 +13,8 @@ temperature: nearly the warmest it was at this hour over the past week.
 
 weather.webp is a grey picture covering 180W-180E and LAT to -LAT, 4096 pixels wide. Its values are read by the shader in
 site-src/globe.html: 0 to 200 is how thick the cloud is, and 200 to 255 marks cloud tops so cold (below about -55 C) that
-they belong to tall storms. weather.json says when the picture was taken. If anything fails, nothing is written.
+they belong to tall storms. weather-small.webp is the same picture at half the width, for phones. weather.json says when
+the picture was taken. If anything fails, nothing is written.
 """
 import datetime as dt, io, json, re, sys, urllib.request
 from concurrent.futures import ThreadPoolExecutor
@@ -105,7 +106,9 @@ def main():
     if (v > 40).mean() < .1 or (v > 40).mean() > .85:
         sys.exit(f"the cloud picture looks wrong ({(v > 40).mean():.0%} cloudy)")
     OUT.mkdir(parents=True, exist_ok=True)
-    Image.fromarray(v.astype("u1")).convert("RGB").save(OUT / "weather.webp", quality=62, method=6)
+    pic = Image.fromarray(v.astype("u1")).convert("RGB")
+    pic.save(OUT / "weather.webp", quality=62, method=6)
+    pic.resize((W // 2, H // 2), Image.LANCZOS).save(OUT / "weather-small.webp", quality=62, method=6)  # phones
     (OUT / "weather.json").write_text(json.dumps({"t": int(t.timestamp()), "lat": LAT}))
     print(f"clouds at {t:%Y-%m-%d %H:%M} UTC, {(v > 40).mean():.0%} cloudy, {(OUT / 'weather.webp').stat().st_size / 1e3:.0f} kB")
 

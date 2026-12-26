@@ -15,4 +15,4 @@ inside-hzn-1.html
 tools/.backdrops/
 
 # made fresh by every deploy (tools/make_weather.py)
-docs/globe/weather.*
+docs/globe/weather*

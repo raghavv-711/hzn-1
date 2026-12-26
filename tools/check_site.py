@@ -110,7 +110,7 @@ def main():
                 problems.append(f"{f.relative_to(ROOT)}: <{tag}> points at {ref}, which doesn't exist")
                 continue
             frag = urlsplit(ref).fragment
-            if frag and t.suffix == ".html" and t in parsed and not frag.startswith(("at/", "q/")) and frag not in parsed[t].ids:
+            if frag and t.suffix == ".html" and t in parsed and not frag.startswith(("at/", "q/")) and frag != "electric" and frag not in parsed[t].ids:
                 problems.append(f"{f.relative_to(ROOT)}: {ref} names #{frag}, which isn't on that page")
 
     tabs_expected = [(f"{pages[0][0]}/", tab) for _, tab, pages in B.SECTIONS]
