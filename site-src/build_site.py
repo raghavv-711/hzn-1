@@ -451,7 +451,7 @@ def version(path):
 def names_version():
     """The same for the Globe's place names, which are many small files (tools/make_names.py) fetched by the page itself."""
     h = hashlib.sha1()
-    for f in sorted((DOCS / "globe" / "names").glob("*.json")):
+    for f in sorted((DOCS / "globe" / "names").rglob("*.json")):
         h.update(f.name.encode() + f.read_bytes())
     return h.hexdigest()[:10]
 

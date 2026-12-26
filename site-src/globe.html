@@ -287,6 +287,7 @@ body.touring :is(.finder,.key,.bar){opacity:0!important;visibility:hidden;transi
 .city.big{font-weight:600}
 /* the smaller places, and states, water, land and peaks: quieter than the big cities */
 .city.small{font-size:12px;color:#eef2f6;text-shadow:0 0 2px #000,0 0 3px #000,0 0 5px rgba(0,0,0,.8),0 1px 2px rgba(0,0,0,.9)}.city.small i{width:4px;height:4px;background:#d5dde6}
+.city.pick{font-size:14px;z-index:1}.city.pick span{line-height:20px;margin:-1px 0;padding:0 8px;border-radius:6px;background:rgba(11,13,16,.8)}.city.pick i{width:9px;height:9px;background:#fff;box-shadow:0 0 0 1px rgba(0,0,0,.6),0 0 0 4px rgba(255,255,255,.25)}
 .city.part{font-size:11.5px;color:#c6d0da}.city.part i{visibility:hidden}
 .geo{position:absolute;left:0;top:0;white-space:nowrap;opacity:0;transition:opacity .22s ease;will-change:transform,opacity;font-size:12px;line-height:16px;color:#e2d8bd;text-shadow:0 0 2px #000,0 0 4px rgba(0,0,0,.85),0 1px 3px rgba(0,0,0,.85)}
 .geo.in{opacity:1}
@@ -1505,7 +1506,7 @@ function project(v){pv.copy(v).project(camera);return [(pv.x+1)/2*innerWidth,(1-
 const inkOf=(()=>{const g=document.createElement('canvas').getContext('2d'),seen=new Map();if(document.fonts)document.fonts.ready.then(()=>seen.clear());
   return (text,font,space=0)=>{const k=font+text;let w=seen.get(k);if(w===undefined){g.font=font;w=g.measureText(text).width+space*text.length;seen.set(k,w);}return w;};})();
 const SANS=getComputedStyle(document.body).fontFamily;
-const cityW=c=>inkOf(c.name,(c.part?'500 11.5px ':c.small?'500 12px ':(c.big?600:500)+' 12.5px ')+SANS)+10,geoW=c=>c.kind==='state'?inkOf(c.name.toUpperCase(),'500 10.5px '+SANS,1.47):inkOf(c.name,(c.kind==='peak'?'400 12px ':'italic 400 12px ')+SANS)+(c.kind==='peak'?12:0),countryW=c=>c.e>1500?inkOf(c.name.toUpperCase(),'600 13px '+SANS,2.86):inkOf(c.name.toUpperCase(),'600 11px '+SANS,1.98);
+const cityW=c=>inkOf(c.name,(c.pick?'600 14px ':c.part?'500 11.5px ':c.small?'500 12px ':(c.big?600:500)+' 12.5px ')+SANS)+(c.pick?30:10),geoW=c=>c.kind==='state'?inkOf(c.name.toUpperCase(),'500 10.5px '+SANS,1.47):inkOf(c.name,(c.kind==='peak'?'400 12px ':'italic 400 12px ')+SANS)+(c.kind==='peak'?12:0),countryW=c=>c.e>1500?inkOf(c.name.toUpperCase(),'600 13px '+SANS,2.86):inkOf(c.name.toUpperCase(),'600 11px '+SANS,1.98);
 const PANELS=['.search','#summary','#askChip','#areaChip','#key','.bar','#card','#board','#snap','#tour','#replay','#ride','header nav','header .brand'].map(q=>document.querySelector(q)).filter(Boolean);let panelBoxes=[],panelsAt=-1e9;
 // give each wanted thing an element: the one it already has, or a free one. want: thing -> what to remember for it
 function giveNames(els,want,t,write){
@@ -1536,6 +1537,8 @@ function updateNames(t){updatePhotoBy();
     const s=project(c.v);if(pv.z>1||s[0]<-80||s[0]>W+80||s[1]<-20||s[1]>H+20)return;const el=hadC.get(c),w=countryW(c),m=el?1:6,room=c.e>1500?[0,-20,20,-38,38]:[0,-16,16];
     if(el)room.unshift(el._want);
     for(const dy of room){const b=[s[0]-w/2,s[1]-8+dy,s[0]+w/2,s[1]+8+dy];if(!free(b,m))continue;boxes.push(b);countries.set(c,{w,dy});return;}};
+  // a place picked in the search is marked until it leaves the view
+  const pick=NAMES.pick;if(pick&&!routes.on){town(pick,0);if(!fly){const s=project(pick.v);if(alt>Math.max(pick.look*8,1500)||s[0]<0||s[0]>W||s[1]<0||s[1]>H||pick.v.dot(camDir)<horizon)NAMES.pick=null;}}
   if(!routes.on){for(const c of CITIES)if(c.rank<=1)city(c);for(const c of COUNTRIES)if(c.e>1500)country(c);
     for(const c of CITIES)if(c.rank>1)city(c);}
   for(const c of COUNTRIES)if(routes.on||c.e<=1500)country(c);
@@ -1546,7 +1549,7 @@ function updateNames(t){updatePhotoBy();
       if(!on&&!free(b,has.has(a)?0:2))continue;boxes.push(b);aptBoxes.add(b);apts.set(a,{w,on});}}
   const geos=new Map();
   if(!routes.on&&earthShown){const hadG=new Set(),max=ride.p?PHONE()?18:34:PHONE()?Math.min(46,NAMES.max):NAMES.max,want=[],k=ride.p?.4:1;for(const el of geoEls)if(el._c)hadG.add(el._c);
-    for(const list of namesNear(alt,cl))for(const c of list){if(c.far*1.12<alt)break;if(cities.has(c))continue;
+    for(const list of namesNear(alt,cl))for(const c of list){if(c.far*1.12<alt)break;if(cities.has(c)||pick&&c.name===pick.name&&c.v.dot(pick.v)>.9999)continue;
       const km=c.v.distanceTo(cam)*R_E/k,on=had.has(c)||hadG.has(c);  // far places in a tilted view count as further away; one that shows holds on a little longer
       if(km>c.far*(on?1.12:1)||c.kind&&c.kind!=='peak'&&alt<c.far*.05||c.v.dot(camDir)<horizon+(c.kind?.03*Math.min(1,alt/2000):0))continue;
       const s=project(c.v);const edge=c.kind?14:0;if(pv.z>1||s[0]<edge||s[0]>W-edge||s[1]<edge||s[1]>H-edge)continue;c.pri=on?c.far*1.5:c.far;want.push(c);}
@@ -1555,7 +1558,7 @@ function updateNames(t){updatePhotoBy();
       for(const dy of room){const b=[s[0]-w/2,s[1]-8+dy,s[0]+w/2,s[1]+8+dy];if(b[1]<4||b[3]>H-4||!free(b,el?1:8))continue;boxes.push(b);geos.set(c,{w,dy});return;}};
     for(const c of want){if(cities.size+geos.size>=max)break;if(!c.kind)town(c,9);else if(geos.size<40)region(c);}}
   giveNames(geoEls,geos,t,(el,c)=>{if(el._text!==c.name){el._text=el.textContent=c.name;el.className='geo '+c.kind+(el._in?' in':'');}});
-  giveNames(cityEls,cities,t,(el,c)=>{if(el._text!==c.name){el._text=el.lastChild.textContent=c.name;el.classList.toggle('big',!!c.big);el.classList.toggle('small',!!c.small);el.classList.toggle('part',!!c.part);}el.classList.toggle('left',el._left);});
+  giveNames(cityEls,cities,t,(el,c)=>{if(el._text!==c.name){el._text=el.lastChild.textContent=c.name;el.classList.toggle('big',!!c.big);el.classList.toggle('small',!!c.small);el.classList.toggle('part',!!c.part);el.classList.toggle('pick',!!c.pick);}el.classList.toggle('left',el._left);});
   giveNames(countryEls,countries,t,(el,c)=>{if(el._text!==c.name){el._text=el.textContent=c.name;el.classList.toggle('big',c.e>1500);}});
   giveNames(aptEls,apts,t,(el,a)=>{const on=apts.get(a).on;if(el._text!==a.code){el._text=el.lastChild.textContent=a.code;}el.classList.toggle('on',on);});
 }
@@ -2019,13 +2022,44 @@ function findFlights(raw,max,exactOnly){ // callsign (UAL123), airline flight nu
   return out.slice(0,max);}
 const PLACE_RANK={Country:0,State:1,City:2,Airport:3};
 let FOLDED=null;
-function searchPlaces(q){q=fold(q).trim().replace(/\s+/g,' ');if(q.length<2||!DATA.areas)return [];const hits=[];
-  if(!FOLDED)FOLDED=DATA.areas.index.map(r=>[fold(r[2]),r[1]==='Airport'?fold(r[3]):'']);
+function searchPlaces(q){q=placeKey(q);if(q.length<2||!DATA.areas)return [];const hits=[];
+  if(!FOLDED)FOLDED=DATA.areas.index.map(r=>[placeKey(r[2]),r[1]==='Airport'?placeKey(r[3]):'']);
   DATA.areas.index.forEach(([id,kind,name,detail,pop,alt],i)=>{const [low,city]=FOLDED[i];let score;
     if(alt&&alt===q||low===q)score=0;else if(low.startsWith(q))score=1;else if(low.split(/[\s,·()-]+/).some(w=>w.startsWith(q)))score=2;
     else if(city&&q.length>=4&&city.startsWith(q))score=3;else return;
     hits.push([score,PLACE_RANK[kind],-pop,name.length,id,kind,name,detail]);});
   hits.sort((a,b)=>{for(let i=0;i<4;i++)if(a[i]!==b[i])return a[i]-b[i];return 0;});return hits.slice(0,7);}
+// The smaller places (docs/globe/names/find, from tools/make_names.py) are in files by the first letters of the name, so a
+// search fetches one or two. placeKey must make the same letters as search_key() there.
+const placeKey=x=>fold(x).replace(/ı/g,'i').replace(/ə/g,'e').replace(/ð/g,'d').replace(/þ/g,'th').replace(/['’‘ʻ`]/g,'').replace(/[^a-z0-9]+/g,' ').trim().replace(/^(st|ft|mt)(?= )/,m=>({st:'saint',ft:'fort',mt:'mount'})[m]);
+const FIND={files:new Map(),enter:false};
+function findFile(k){let f=FIND.files.get(k);if(f&&(f.data||f.busy||performance.now()<f.at))return f;
+  FIND.files.set(k,f={busy:true,data:null,at:0});
+  fetch('names/find/'+k+'.json?v='+NAMES_V).then(r=>{if(!r.ok)throw r.status;return r.json();}).then(d=>{
+    f.data=k==='keys'?new Set(d):d.r.map(r=>{const w=d.w[r[3]];return {key:placeKey(r[6]||r[0]),name:r[0],lat:r[1]/1000,lon:r[2]/1000,where:w[0],words:' '+placeKey(w[0]+' '+w[1]),look:r[4],kind:d.k[r[5]||0],aka:r[6]};});
+  }).catch(()=>{f.at=performance.now()+5000;}).finally(()=>{f.busy=false;if(!res.hidden&&document.activeElement===q)resuggest();});
+  return f;}
+// a name, or a name and where it is (“Paris, Texas”, “springfield il”): {hits, wait: whether a file is still on its way}
+function searchTowns(raw){const key=placeKey(raw),letters=key.replace(/ /g,''),out={hits:[],wait:false};if(letters.length<2||/\d/.test(key))return out;
+  const keys=findFile('keys');if(!keys.data){out.wait=keys.busy;return out;}
+  const seen=new Set();
+  for(let n=2;n<=Math.min(5,letters.length);n++){const k=letters.slice(0,n);if(!keys.data.has(k))continue;
+    const f=findFile(k);if(!f.data){out.wait=out.wait||f.busy;continue;}
+    for(const r of f.data){let score;if(r.key===key)score=0;else if(r.key.startsWith(key))score=1;
+      else if(key.startsWith(r.key+' ')&&key.slice(r.key.length+1).split(' ').every(w=>r.words.includes(' '+w)))score=-1;else continue;
+      out.hits.push([score,-(r.kind==='Town'?r.look:/^(State|Province|Region|Department|County|Prefecture|Territory|District|Governorate)$/.test(r.kind)?50:90),r.aka?1:0,r]);}}  // big towns, then seas and mountains, small towns and states
+  out.hits.sort((a,b)=>a[0]-b[0]||a[1]-b[1]||a[2]-b[2]);
+  out.hits=out.hits.filter(h=>{const id=h[3].lat+','+h[3].lon;return !seen.has(id)&&seen.add(id);});return out;}
+// places the Globe can show the planes over, with the smaller ones among them: those first when the name is theirs alone
+function mixPlaces(list,towns,letters2){  // letters2: only two letters so far, when a village called To shouldn't come before Tokyo
+  const exact=list.some(h=>h[0]===0),have=new Set(list.map(h=>h[5]+placeKey(h[6])));
+  const more=towns.filter(h=>h[3].kind==='Town'||!have.has('State'+h[3].key)).slice(0,exact?2:4);  // Texas is there already, but Paris, Texas isn't
+  return [...list.map(h=>({s:h[0]+h[1]/10,h})),...more.map(h=>({s:h[0]<0?-1:exact?9:(letters2?1:h[0])+.25,r:h[3]}))].sort((a,b)=>a.s-b.s).slice(0,9);}
+// a smaller place has too few planes to show only those over it: the camera goes there, its name marked, and all planes stay
+function goPlace(r){closeRoutes();if(state.q)clearAsk();if(state.sel)select(null);if(area.on)clearArea();
+  const v=vec(r.lat,r.lon),big=r.kind!=='Town',d=1+r.look*(big?fitScale():1)/R_E;
+  NAMES.pick={name:r.name,v,big:true,pick:true,apt:null,look:r.look};flyTo(v,Math.min(d,controls.maxDistance));lastCity=0;
+  setHash('at/'+r.lat+','+r.lon+','+d.toFixed(4));speak(r.name+(r.where?', '+r.where:''));}
 // ---------- ask the globe: plain-English questions answered from the flights on screen (no AI service) ----------
 // A question is read as filters (aircraft, airline, where it's going or coming from, a place it's over) plus an
 // optional "record" (longest, highest, lowest on fuel…). Matching planes stay on the globe; the rest step aside.
@@ -2189,23 +2223,27 @@ function suggest(){
   if(A){const list=askMatches(A);sec('Ask the globe');
     const what=A.areaId&&(!area.on||area.id!==A.areaId)?'Shows the planes there':list.length?(A.record?'Top: '+(list[0].cs||list[0].hex.toUpperCase())+(list[0].B?' · '+AP[list[0].o][0]+' → '+AP[list[0].d][0]:''):list.length+' plane'+(list.length===1?'':'s')+' right now'):'No planes match right now';
     opt('<span class="pl"><b>'+esc(A.label)+'</b><small>'+esc(what)+'</small></span><i aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></i>','askq',()=>runAsk(raw));}
-  const places=searchPlaces(raw),flights=findFlights(raw,6,!!(A&&A.isType)); // “A380” is a plane type, not Aegean flight A3 80…
-  const listPlaces=()=>{if(places.length){sec('Places');places.forEach(h=>opt('<span class="pl"><b>'+esc(h[6])+'</b>'+(h[7]?'<small>'+esc(h[7])+'</small>':'')+'</span><span class="kind">'+esc(h[5])+'</span>','',()=>setArea(h[4])));}};
+  const towns=searchTowns(raw),places=mixPlaces(searchPlaces(raw),towns.hits,raw.length<3),flights=findFlights(raw,6,!!(A&&A.isType)); // “A380” is a plane type, not Aegean flight A3 80…
+  const listPlaces=()=>{if(places.length){sec('Places');places.forEach(({h,r})=>r?opt('<span class="pl"><b>'+esc(r.name)+'</b><small>'+esc([r.aka&&!r.name.includes(r.aka)&&'also '+r.aka,r.where].filter(Boolean).join(' · '))+'</small></span><span class="kind">'+esc(r.kind)+'</span>','',()=>goPlace(r)):opt('<span class="pl"><b>'+esc(h[6])+'</b>'+(h[7]?'<small>'+esc(h[7])+'</small>':'')+'</span><span class="kind">'+esc(h[5])+'</span>','',()=>setArea(h[4])));}};
   const listFlights=()=>{if(flights.length){sec('Flights');flights.forEach(p=>{const reg=p.info&&p.info[0];
     opt('<em class="fl">'+esc(p.cs||p.hex.toUpperCase())+(reg?' <small>'+esc(reg)+'</small>':'')+'</em><span>'+esc(p.B?AP[p.o][0]+' → '+AP[p.d][0]:(p.type||CLS[p.cls]))+(p.est?' <small>estimated</small>':'')+'</span>','',()=>{if(RP.on)closeReplay();select(p,true);});});}};
   if(/\d/.test(raw)){listFlights();listPlaces();}else{listPlaces();listFlights();}  // a digit means a flight number, so flights go first
   if(maybe.length){sec('Views and tools');listCommands(maybe);}
   const first=res.querySelector('button');
-  if(first)first.classList.add('on');  // Enter takes the top match unless the arrow keys move the highlight
+  if(first)first.classList.add('on');else if(towns.wait)say('Looking through the smaller places…');  // Enter takes the top match unless the arrow keys move the highlight
   else say('Nothing in this snapshot matches <b>“'+esc(raw)+'”</b>. Try a flight number like UA123, a city, an airport code or a view like “weather”.');
   res.hidden=false;
 }
-q.addEventListener('focus',()=>{loadMore();suggest();});
-q.addEventListener('input',suggest);
+// a file of smaller places has come in: the list again, with the row the arrow keys were on; an Enter that came too early counts now
+function resuggest(){const rows=[...res.querySelectorAll('button')],i=rows.findIndex(b=>b.classList.contains('on')),was=i>0?rows[i].textContent:null;suggest();
+  if(was){const b=[...res.querySelectorAll('button')].find(b=>b.textContent===was);if(b){res.querySelectorAll('button.on').forEach(x=>x.classList.remove('on'));b.classList.add('on');}}
+  if(FIND.enter){const b=res.querySelector('button.on');if(b){FIND.enter=false;b.click();}}}
+q.addEventListener('focus',()=>{loadMore();findFile('keys');suggest();});
+q.addEventListener('input',()=>{FIND.enter=false;suggest();});
 // Enter picks the highlighted row. With an empty box nothing is highlighted, so Enter does nothing; when nothing matches, the list says so.
 q.addEventListener('keydown',e=>{
   if(e.isComposing)return;  // (Enter stops here: the same press must not end a tour it has just started)
-  if(e.key==='Enter'){e.preventDefault();e.stopPropagation();if(res.hidden)suggest();const b=res.querySelector('button.on');if(b){q.dataset.key='1';b.click();}return;}
+  if(e.key==='Enter'){e.preventDefault();e.stopPropagation();if(res.hidden)suggest();const b=res.querySelector('button.on');if(b){q.dataset.key='1';b.click();}else FIND.enter=searchTowns(q.value).wait;return;}
   if(e.key!=='ArrowDown'&&e.key!=='ArrowUp')return;
   e.preventDefault();if(res.hidden){suggest();return;}
   const rows=[...res.querySelectorAll('button')];if(!rows.length)return;
