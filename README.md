@@ -44,6 +44,7 @@ Then open http://localhost:8770. Add `?debug` to the landing page URL to expose 
 - The landing page is edited directly: `docs/index.html` (markup and styles) and `docs/assets/story.js` (the 3D scene and scroll keyframes, see `KEYS`).
 - The other pages are generated from `site-src/` with `python3 site-src/build_site.py`. Silicon, Dashboard, Accuracy, About and Drivers share `docs/assets/pages.css` (headline, figures, paper sheet, footer).
 - The site's structure (Globe · How it works · Chip · About, and the pages under each) is the `SECTIONS` list in `site-src/build_site.py`. The build writes the header on every page (including the landing page's, between its `<!-- site header -->` markers), the sub-tabs, the footers, `docs/sitemap.xml` and `docs/404.html` from it. Page addresses never change, so old links keep working. Styles for the header are in `docs/assets/site.css`; `docs/assets/sitenav.js` only opens and closes the phone menu.
+- The Globe's place names below the big cities (`docs/globe/names/`) come from GeoNames and Natural Earth through `python3 tools/make_names.py`; run it only to refresh them, then rebuild.
 - After building, `python3 tools/check_site.py` checks every page for broken links and a consistent header (it also runs on every pull request).
 - To refresh the globe with a new recording, run the snapshot bundler to get a new `fh-data.json`, then `python3 site-src/build_site.py path/to/fh-data.json`.
 
