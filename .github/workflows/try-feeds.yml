@@ -1,0 +1,57 @@
+# Temporary, for this branch only: records one snapshot with the branch's code and keeps it as a download, so it can be
+# checked before it goes live. It deploys nothing. Removed before merging.
+name: Try the feeds
+on:
+  push:
+    branches: [claude/project-thread-wctwrk]
+    paths: ["fuel_horizon.py", "tools/refresh_snapshot.py", ".github/workflows/try-feeds.yml"]
+permissions:
+  contents: read
+jobs:
+  try:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12", cache: pip, cache-dependency-path: tools/requirements.txt }
+      - run: pip install -q -r tools/requirements.txt
+      - id: week
+        run: echo "week=$(date -u +%G-%V)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache/restore@v4
+        with:
+          key: reference-${{ steps.week.outputs.week }}
+          restore-keys: reference-
+          path: |
+            .fuel-horizon-cache/routes.csv.gz
+            .fuel-horizon-cache/airports.csv.gz
+            .fuel-horizon-cache/basic-ac-db.json.gz
+            .fuel-horizon-cache/countries-50m.json
+            .fuel-horizon-cache/places-50m.geojson
+            .fuel-horizon-cache/airlines.dat
+            .fuel-horizon-cache/admin1-50m.geojson
+      - name: The site's current data
+        run: for f in globe/data.js globe/more.json; do curl -fsS -o docs/$f https://hzn1.com/$f; done
+      - name: What each feed says, untouched
+        run: |
+          mkdir raw && cd raw
+          curl -sS -m 90 -D os.h -o os.json "https://opensky-network.org/api/states/all?extended=1" || true
+          for t in BALL SHIP GLID EC35 R44; do curl -sS -m 30 -D $t.h -o $t.json "https://api.adsb.lol/v2/type/$t" || true; sleep 2; done
+          head -c 300 os.h; ls -la
+      - name: Record a snapshot
+        env: { PYTHONWARNINGS: ignore }
+        run: python tools/refresh_snapshot.py --pulls 1
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: snapshot
+          retention-days: 3
+          path: |
+            raw
+            docs/globe/data.js
+            docs/globe/more.json
+            docs/globe/airports.json
+            docs/globe/replay.json
+            docs/assets/horizon.json
+            docs/assets/globe-points.json
+            docs/stats/stats.json

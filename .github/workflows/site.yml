@@ -84,6 +84,7 @@ jobs:
         env:
           OPENSKY_CLIENT_ID: ${{ secrets.OPENSKY_CLIENT_ID }}
           OPENSKY_CLIENT_SECRET: ${{ secrets.OPENSKY_CLIENT_SECRET }}
+          ADSB_LOL_KEY: ${{ secrets.ADSB_LOL_KEY }}   # optional: a free key doubles adsb.lol's 500 requests a day
           PYTHONWARNINGS: ignore
         # pushes take one quick pull; hourly runs take three, four minutes apart, so trails have shape
         run: python tools/refresh_snapshot.py --pulls ${{ github.event_name == 'push' && 1 || 3 }}
