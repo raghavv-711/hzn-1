@@ -911,7 +911,7 @@ const TILE_ROOT=3,TILE_ZMAX=FH_LITE?12:18,EOX_ZMAX=14,TILE_MAX=FH_LITE?90:180,TI
 const tileOp={value:0},tileHorizon={value:1};
 let baseTexel=Math.PI/1536;  // the globe's own imagery: a texel's width (radians) in the sharpest image loaded so far
 const tileVS=`varying vec2 vUv;varying vec3 vN;varying vec3 vV;varying vec3 vW;void main(){vUv=uv;vW=normalize((modelMatrix*vec4(position,1.)).xyz);vN=normalize(normalMatrix*vW);vec4 mv=modelViewMatrix*vec4(position,1.);vV=normalize(-mv.xyz);gl_Position=projectionMatrix*mv;}`;
-const tileFS=`uniform float horizon;uniform sampler2D map;uniform vec2 mOff;uniform float mScale;uniform sampler2D fine;uniform sampler2D low;uniform float hasF;uniform sampler2D nmap;uniform float hasN;uniform vec2 nOff;uniform float nScale;uniform sampler2D roads;uniform float hasR;uniform vec2 rOff;uniform float rScale;uniform float dim;uniform vec3 sun;uniform float op;uniform float fade;uniform float ride;uniform float lamp;uniform float expo;uniform vec3 cell;
+const tileFS=`uniform float horizon;uniform sampler2D map;uniform vec2 mOff;uniform float mScale;uniform sampler2D fine;uniform sampler2D low;uniform float hasF;uniform float close;uniform sampler2D nmap;uniform float hasN;uniform vec2 nOff;uniform float nScale;uniform sampler2D roads;uniform float hasR;uniform vec2 rOff;uniform float rScale;uniform float dim;uniform vec3 sun;uniform float op;uniform float fade;uniform float ride;uniform float lamp;uniform float expo;uniform vec3 cell;
   varying vec2 vUv;varying vec3 vN;varying vec3 vV;varying vec3 vW;${DUSK_GL}
   // close to the ground (or following a plane), the 500 m night picture is broken up into single lamps, denser where it is brighter. A lamp is a dot
   // a pixel or two wide on screen however flat the ground lies, on a grid that coarsens with distance (two steps blended)
@@ -927,7 +927,8 @@ const tileFS=`uniform float horizon;uniform sampler2D map;uniform vec2 mOff;unif
     ${FINE_ON?`if(hasF>0.){vec2 q=vec2(vUv.x,1.-vUv.y);vec4 f=texture2D(fine,q);vec3 own=textureLod(fine,q,4.).rgb,fl=textureLod(low,mq,2.).rgb,bl=textureLod(map,mq,2.).rgb;
       float lo=min(min(own.r,own.g),own.b),lo2=min(min(fl.r,fl.g),fl.b),hi=max(max(own.r,own.g),own.b),hi2=max(max(fl.r,fl.g),fl.b);
       float ok=hasF*f.a*(1.-smoothstep(.96,.99,max(lo,lo2)))*smoothstep(.004,.02,min(hi,hi2));
-      base=mix(base,clamp(bl+(f.rgb-fl)*.85,.012,1.),ok);crisp=mix(1.,clamp(1.+(dot(f.rgb-fl,vec3(.3,.59,.11)))*2.6,.25,2.2),ok);}`:''}
+      vec3 c=bl+(f.rgb-fl)*.85,p=pow(f.rgb,vec3(1.45));p=mix(vec3(dot(p,vec3(.3,.59,.11))),p,1.25);  // a few km up, the photo's own colours, deepened to match
+      base=mix(base,clamp(mix(c,p,close),.012,1.),ok);crisp=mix(1.,clamp(1.+(dot(f.rgb-fl,vec3(.3,.59,.11)))*2.6,.25,2.2),ok);}`:''}
     float wt=smoothstep(.015,.07,base.b-max(base.r,base.g));base=mix(base,pow(base,vec3(.82))*1.12,wt);
     float ndv=max(dot(vN,vV),0.);
     float sd=dot(vW,sun),day=smoothstep(-.10,.14,sd);
@@ -995,8 +996,8 @@ function tileGeo(z,x,y,mid){const N=z<=4?32:z<=6?16:8,n=1<<z,pos=[],uv=[],idx=[]
     vec(lat,lon,v).sub(mid);pos.push(v.x,v.y,v.z);uv.push(i/N,1-j/N);}
   for(let j=0;j<N;j++)for(let i=0;i<N;i++){const a=j*(N+1)+i,b=a+1,c=a+N+1,d=c+1;idx.push(a,c,b,b,c,d);}
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeBoundingSphere();return g;}
-const lampU={value:0};
-const tileMat=(tex,cell)=>new THREE.ShaderMaterial({depthTest:false,extensions:{derivatives:true},uniforms:{horizon:tileHorizon,map:{value:tex},mOff:{value:new THREE.Vector2()},mScale:{value:1},fine:{value:null},low:{value:null},hasF:{value:0},nmap:{value:null},hasN:{value:0},roads:{value:null},hasR:{value:0},rOff:{value:new THREE.Vector2()},rScale:{value:1},ride:U.uRide,lamp:lampU,expo:expoU,cell:{value:cell},nOff:{value:new THREE.Vector2()},nScale:{value:1},dim:earthDim,sun:sunU,dusk:duskU,op:tileOp,fade:{value:0}},vertexShader:tileVS,fragmentShader:tileFS,transparent:true,depthWrite:false});
+const lampU={value:0},closeU={value:0};
+const tileMat=(tex,cell)=>new THREE.ShaderMaterial({depthTest:false,extensions:{derivatives:true},uniforms:{horizon:tileHorizon,map:{value:tex},mOff:{value:new THREE.Vector2()},mScale:{value:1},fine:{value:null},low:{value:null},hasF:{value:0},close:closeU,nmap:{value:null},hasN:{value:0},roads:{value:null},hasR:{value:0},rOff:{value:new THREE.Vector2()},rScale:{value:1},ride:U.uRide,lamp:lampU,expo:expoU,cell:{value:cell},nOff:{value:new THREE.Vector2()},nScale:{value:1},dim:earthDim,sun:sunU,dusk:duskU,op:tileOp,fade:{value:0}},vertexShader:tileVS,fragmentShader:tileFS,transparent:true,depthWrite:false});
 function loadNextTiles(){
   while(tileLoading<12&&tileQueue.length){const t=tileQueue.shift();if(!tileWanted.has(t.key)||t.state!=='queued')continue;
     t.state='loading';tileLoading++;t.stop=new AbortController();
@@ -2934,6 +2935,7 @@ function frame(t){
   airU.H.value=lerp(.0035,.009,clamp((d-1)/1.1,0,1));
   lampU.value=Math.max(rideMix,1-THREE.MathUtils.smoothstep(d-1,.02,.12));
   expoU.value=lerp(.3,1,clamp((d-1.03)/.75,0,1))*(1-.8*lampU.value);  // under the close-up tiles, whose lights are thin streets, it shows only while one is missing
+  closeU.value=1-THREE.MathUtils.smoothstep((d-1)*6371,3,10);
   duskU.value=lerp(.45,1,clamp((d-1.03)/.5,0,1));
   U.uIcon.value=d<1.16?PLANE:ARROW;
   if(RP.on)replayTick(t);
