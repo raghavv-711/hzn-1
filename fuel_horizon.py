@@ -358,31 +358,40 @@ class Live:
         Returns (requests answered, aircraft added)."""
         key = (os.environ.get("ADSB_LOL_KEY") or "").strip()
         urls = [TYPE_URL.format(type=t) for t in types] + [REGION_URL.format(lat=a, lon=b) for a, b in points]
-        have, found, answered, failed = {r[0] for r in self.global_rows}, {}, 0, 0
-        for i, url in enumerate(urls):
-            if i:
+        have, found, added, answered, trouble = {r[0] for r in self.global_rows}, {}, [], 0, 0
+        for url in urls:
+            for again in range(3):
                 time.sleep(gap)
-            try:
-                with fetch(url, timeout=15, headers={"x-api-key": key} if key else None) as r:
-                    for row in self.lol_rows(json.load(r)):
+                try:
+                    with fetch(url, timeout=15, headers={"x-api-key": key} if key else None) as r:
+                        d = json.load(r)
+                    before = len(found)
+                    for row in self.lol_rows(d):
                         if row[0] not in have:
                             found[row[0]] = row
-                answered += 1; failed = 0
-            except urllib.error.HTTPError as e:
-                if e.code == 429:
-                    print("[adsb.lol] the day's free requests from this address are used up", flush=True)
+                    answered += 1; added.append(f"{url.split('/v2/')[1]} +{len(found) - before}")
                     break
-                failed += 1
-            except Exception as e:
-                print("[adsb.lol] error:", e, flush=True)
-                failed += 1
-            if failed >= 3:
+                except urllib.error.HTTPError as e:
+                    trouble += 1
+                    if e.code != 429:
+                        break
+                    if e.headers.get("x-ratelimit-remaining") == "0":
+                        print("[adsb.lol] this address's free requests for the day are used up", flush=True)
+                        trouble = 99
+                        break
+                    wait = e.headers.get("Retry-After") or ""
+                    time.sleep(min(float(wait), 20) if wait.isdigit() else 5)  # it is busy, or was asked too quickly
+                except Exception as e:
+                    print("[adsb.lol] error:", e, flush=True)
+                    trouble += 1
+                    break
+            if trouble >= 8:
                 break
         rows = list(found.values())
         self.remember(rows)
         with self.lock:
             self.global_rows = self.global_rows + rows
-        print(f"[adsb.lol] {answered} of {len(urls)} requests answered, {len(rows)} aircraft added", flush=True)
+        print(f"[adsb.lol] {answered} of {len(urls)} requests answered, {len(rows)} aircraft added: {', '.join(added)}", flush=True)
         return answered, len(rows)
 
     def poll_region(self, lat, lon):

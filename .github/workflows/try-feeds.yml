@@ -36,7 +36,7 @@ jobs:
         run: |
           mkdir raw && cd raw
           curl -sS -m 90 -D os.h -o os.json "https://opensky-network.org/api/states/all?extended=1" || true
-          for t in BALL SHIP GLID EC35 R44; do curl -sS -m 30 -D $t.h -o $t.json "https://api.adsb.lol/v2/type/$t" || true; sleep 2; done
+          for t in BALL; do curl -sS -m 30 -D $t.h -o $t.json "https://api.adsb.lol/v2/type/$t" || true; sleep 2; done
           grep -hi "x-ratelimit" *.h || true
       - name: What the labels say
         run: |
@@ -57,7 +57,15 @@ jobs:
           python /tmp/count.py
       - name: Record a snapshot
         env: { PYTHONWARNINGS: ignore }
-        run: python tools/refresh_snapshot.py --pulls 1
+        run: |
+          curl -sS -D - -o /dev/null https://api.adsb.lol/v2/type/A139 | grep -iE "^HTTP|limit|retry"
+          python - <<'P'
+          import sys; sys.path.insert(0, "tools"); sys.argv = ["x", "--pulls", "1"]
+          import refresh_snapshot as R
+          R.LOL_TYPES = "BALL SHIP R44 R66 B407 B06 EC30 AS50 EC35 EC45 B429 A139 H60 S76 A109 GLID Q9".split()
+          R.LOL_POINTS = R.LOL_POINTS + R.LOL_MORE
+          R.main()
+          P
       - name: The aircraft of the new kinds and from the second feed, for a look at them
         run: |
           python - <<'P'
