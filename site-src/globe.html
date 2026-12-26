@@ -800,7 +800,7 @@ for(const f of FINE)f.at=f.at.map(r=>{const p=r.split(' ').map(q=>q.split(',').m
 const LOWEST=.0025;  // how far down the camera goes elsewhere (16 km), in Earth radii
 const FINE_Z=14,FINE_ON=!FH_LITE&&!STILL_MODE&&renderer.capabilities.isWebGL2,fineGone=new Set(),fineAt=new Map();
 function fineFor(lat,lon){if(!FINE_ON)return null;
-  for(const f of FINE)for(const {p,box:b} of f.at){if(lon<b[0]||lon>b[2]||lat<b[1]||lat>b[3])continue;let on=false;
+  for(const f of FINE)if(!f.off)for(const {p,box:b} of f.at){if(lon<b[0]||lon>b[2]||lat<b[1]||lat>b[3])continue;let on=false;
     for(let i=0,j=p.length-1;i<p.length;j=i++)if(p[i][1]>lat!==p[j][1]>lat&&lon<(p[j][0]-p[i][0])*(lat-p[i][1])/(p[j][1]-p[i][1])+p[i][0])on=!on;
     if(on)return f;}
   return null;}
@@ -881,7 +881,9 @@ const ontoCard=tex=>new Promise(ok=>tileIn.push(()=>{tex.anisotropy=renderer.cap
 async function tilePics(t){
   if(t.z<FINE_Z||!FINE_ON){const map=await loadTile(TILE_URL(t.z,t.x,t.y),t.stop.signal).then(ontoCard);return {map,own:[map]};}
   const f=fineTile(t.z,t.x,t.y),k=t.z-FINE_Z,x=t.x>>k,y=t.y>>k,
-    photo=(p,key)=>p.catch(e=>{if(e!==404&&e!==403&&e!==400)throw e;fineGone.add(key);return null;});  // no photo here: EOX alone. Anything else is tried again
+        // no photo here, or it didn't come: EOX alone. A server that fails three times before it ever answers is left alone, for good
+    photo=(p,key)=>p.then(tex=>{f.up=1;return tex;},e=>{if(t.stop.signal.aborted)throw e;fineGone.add(key);
+      if(e!==404){setTimeout(()=>fineGone.delete(key),20000);if(!f.up&&(f.down=(f.down||0)+1)>=3){f.off=1;fineAt.clear();}}return null;});
   const all=await Promise.allSettled([groundPic('eox',TILE_URL,FINE_Z,x,y,t),f&&photo(groundPic(f.id,f.url,FINE_Z,x,y,t),FINE_Z+'/'+x+'/'+y),f&&k?photo(loadTile(f.url(t.z,t.x,t.y),t.stop.signal).then(ontoCard),t.key):null]);
   const own=all[2].value?[all[2].value]:[],bad=all.find(r=>r.status==='rejected');if(bad){own.forEach(p=>p.dispose());throw bad.reason;}
   const map=all[0].value,low=all[1].value,fine=k?all[2].value:low;return {map,low,fine:low&&fine,by:low&&fine?f.by:null,own};}
