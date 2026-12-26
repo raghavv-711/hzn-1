@@ -656,6 +656,13 @@ function planeName(p,model){if(TYPES[p.type])return TYPES[p.type];if(!model)retu
   let m=model.trim();for(const [re,name] of MAKERS)if(re.test(m)){m=(name+' '+m.replace(re,'').trim()).replace(/\s+/g,' ').trim();break;}
   return m===m.toUpperCase()?m.replace(/\b([A-Z])([A-Z]+)\b/g,(w,a,b)=>w.length<=3?w:a+b.toLowerCase()):m;}
 const PERF={0:[150000,7600,490],1:[100000,5600,485],2:[21000,2450,450],3:[9500,1600,430],4:[5000,650,280],5:[7000,850,450],6:[150,30,120],7:[600,250,120],8:[0,0,50],9:[0,0,15],10:[0,0,100]};
+// typical burn in kg an hour for types the fuel model leaves out, from published figures (the US Forest Service's helicopter
+// chart, Robinson's cost sheets, flycraft.com's table for turboprops and jets). The class figure above stands in for the rest.
+const BURNS={};
+`25 R22,40 R44,70 R66,80 B06,85 H500,95 EC20 MD52,125 MD60,135 B407,150 AS50,160 EC30,165 A119,175 AS55,195 EC35,200 A109 B429,235 BK17,245 EC45,265 AS65,270 UH1 S76,290 EC55,305 B212,335 B412,390 A139,485 H60 AS32,540 S92,555 EC25,640 EH10,1230 H47,
+105 P46T PA46,115 M600 M700,160 KODI,175 TBM7 TBM8 TBM9,180 C208,215 EPIC DHC6,235 SW4,245 C441,275 MU2,305 BE9L,325 PAY2 PAY3,345 BE20,370 P180,375 B350,
+180 EA50,200 SF50,290 C510,370 HDJT E50P C525,375 C25A,405 C25M,415 BE40,480 PC24 C25B PRM1,555 E55P,640 C25C C560,655 LJ45,700 LJ35 LJ60,725 C56X,855 C680,865 H25B,870 F2TH E545,895 CL30,910 CL35,940 F900,955 C68A,960 C700,970 FA50,1005 G280,1050 CL60,1135 C750,1155 E35L,1185 FA7X,1245 FA8X,1360 GLF5,1485 GL5T,1530 GLF4,1605 GL7T,1615 GLEX`
+  .split(/,\s*/).forEach(l=>{const [kg,...types]=l.split(' ');for(const t of types)BURNS[t]=+kg;});
 const noFuel=p=>p.cls>=8;  // gliders, balloons and drones: nothing sensible to say about their fuel
 const SIZE=[1.45,1.25,1,.85,.75,.7,.6,.95,.95,.95,.95];  // by class, so a jumbo looks bigger than a regional jet
 const AP=DATA.ap;
@@ -691,8 +698,8 @@ function frameAt(P){const east=new THREE.Vector3().crossVectors(UP,P);if(east.le
 // ---------- the recorded aircraft ----------
 const planes=DATA.p.map((r,idx)=>{
   const [hex,cs,type,lat,lon,alt,gs,trk,vr,cls,inf,o,d,country,tpos,squawk,fuel,est]=r;
-  const pf=PERF[cls];
-  const p={idx,hex,cs,type,alt,gs,trk,vr,cls,inf:!!inf,country,sq:squawk,t0:tpos,est:!!est,fm:Array.isArray(fuel)&&fuel[8]?fuel:null,cap:Array.isArray(fuel)&&fuel[8]?fuel[6]:pf[0],burn:pf[1],ck:pf[2]*1.852,
+  const pf=PERF[cls],kg=BURNS[type]||pf[1];  // a type's tank goes by its burn, so it can stay up as long as others of its class
+  const p={idx,hex,cs,type,alt,gs,trk,vr,cls,inf:!!inf,country,sq:squawk,t0:tpos,est:!!est,fm:Array.isArray(fuel)&&fuel[8]?fuel:null,cap:Array.isArray(fuel)&&fuel[8]?fuel[6]:pf[0]*(kg/pf[1]||1),burn:kg,ck:pf[2]*1.852,
     P0:vec(lat,lon),pos:vec(lat,lon),T:new THREE.Vector3(),landed:false,o,d,info:null};
   const f=frameAt(p.P0);p.T0=f.north.multiplyScalar(Math.cos(trk*D2R)).add(f.east.multiplyScalar(Math.sin(trk*D2R)));
   if(o&&d&&AP[o]&&AP[d]){
@@ -1215,9 +1222,10 @@ function addBorders(){countryIds=Object.keys(DATA.areas.shapes).filter(k=>k.star
   }).catch(e=>console.warn('Borders failed to load',e));}
 
 // ---------- aircraft: bold plane shapes far away, detailed silhouettes up close ----------
-// One strip of eight squares: the plane, then a helicopter, a glider, a balloon and a drone (SHAPE says which a plane uses).
+// One strip of eight squares: the plane, then a helicopter, a glider, a balloon, a drone and a
+// propeller plane with straight wings (SHAPE says which a plane uses).
 // w is how thick thin parts are drawn: more for the strip used zoomed out, where a rotor blade would otherwise vanish.
-const SHAPE=[0,0,0,0,0,0,0,1,2,3,4];
+const SHAPE=[0,0,0,0,5,0,5,1,2,3,4];
 const ring=(g,x,y,r)=>{g.moveTo(x+r,y);g.arc(x,y,r,0,Math.PI*2);g.closePath();};
 const bar=(g,x0,y0,x1,y1,w)=>{const l=Math.hypot(x1-x0,y1-y0),a=(y1-y0)/l*w/2,b=(x1-x0)/l*w/2;g.moveTo(x0+a,y0-b);g.lineTo(x1+a,y1-b);g.lineTo(x1-a,y1+b);g.lineTo(x0-a,y0+b);g.closePath();};
 const KINDS=[
@@ -1225,7 +1233,8 @@ const KINDS=[
     g.lineTo(58,84);g.bezierCurveTo(56,78,47,72,46,58);g.bezierCurveTo(44,42,48,22,64,22);g.closePath();},
   (g,w)=>{w=Math.min(w,16);g.moveTo(64,14);g.bezierCurveTo(71,14,72,28,72,40);g.lineTo(123,48);g.lineTo(123,50+w);g.lineTo(71,52+w);g.lineTo(67,102);g.lineTo(84,106);g.lineTo(84,114);g.lineTo(44,114);g.lineTo(44,106);g.lineTo(61,102);g.lineTo(57,52+w);g.lineTo(5,50+w);g.lineTo(5,48);g.lineTo(56,40);g.bezierCurveTo(56,28,57,14,64,14);g.closePath();},
   g=>{g.moveTo(64,8);g.bezierCurveTo(92,8,106,30,102,52);g.bezierCurveTo(99,70,84,82,76,94);g.lineTo(52,94);g.bezierCurveTo(44,82,29,70,26,52);g.bezierCurveTo(22,30,36,8,64,8);g.closePath();g.rect(53,102,22,17);},
-  (g,w)=>{bar(g,30,30,98,98,w);bar(g,98,30,30,98,w);ring(g,28,28,19);ring(g,100,28,19);ring(g,28,100,19);ring(g,100,100,19);g.rect(49,46,30,36);}];
+  (g,w)=>{bar(g,30,30,98,98,w);bar(g,98,30,30,98,w);ring(g,28,28,19);ring(g,100,28,19);ring(g,28,100,19);ring(g,100,100,19);g.rect(49,46,30,36);},
+  (g,w)=>{w=Math.min(w+5,20);g.rect(44,5,40,6);g.moveTo(64,8);g.bezierCurveTo(74,8,74,22,74,38);g.lineTo(122,42);g.lineTo(122,42+w);g.lineTo(73,46+w);g.lineTo(69,100);g.lineTo(90,103);g.lineTo(90,115);g.lineTo(38,115);g.lineTo(38,103);g.lineTo(59,100);g.lineTo(55,46+w);g.lineTo(6,42+w);g.lineTo(6,42);g.lineTo(54,38);g.bezierCurveTo(54,22,54,8,64,8);}];
 function icon(w,draw){const c=document.createElement('canvas');c.width=1024;c.height=128;const g=c.getContext('2d');g.lineJoin='round';g.lineWidth=10;
   [draw,...KINDS].forEach((d,i)=>{g.setTransform(1,0,0,1,i*128,0);g.beginPath();d(g,w);g.closePath();g.strokeStyle='rgba(0,0,0,.6)';g.stroke();g.fillStyle='#fff';g.fill();});return new THREE.CanvasTexture(c);}
 // zoomed out, a bold top-down plane that still reads as one at a few pixels (the key's swatch is the same shape)
@@ -1780,7 +1789,7 @@ function cardHTML(){
   const fs=p.B?fuelState(p):null,e=p.B&&state.mode==='elec'?elecState(p,state.dens):null;
   if(noFuel(p))h+='<div class="metric"><div class="note">'+['Gliders carry little or no fuel, and ultralights only a few liters','Balloons and airships burn very little fuel, as they float','There are no fuel figures for drones'][p.cls-8]+', so there\'s no estimate here.</div></div>';
   else if(!p.B)h+='<div class="metric"><div class="note">There\'s no route on file for this flight number, so there\'s nothing to estimate from. '+
-      (state.mode==='fuel'?(p.fm?'It was burning about <strong class="num">'+fmt(p.burnEff)+' kg an hour</strong>.':'Planes this size typically burn <strong class="num">'+fmt(p.burn)+' kg an hour</strong>.'):'With '+fmt(state.dens)+' Wh/kg batteries it could fly about <strong class="num">'+fmt(elecState(p,state.dens).endH*60)+' min</strong>.')+'</div></div>';
+      (state.mode==='fuel'?(p.fm?'It was burning about <strong class="num">'+fmt(p.burnEff)+' kg an hour</strong>.':(BURNS[p.type]?'This type typically burns':(p.cls===7?'Helicopters':'Planes')+' this size typically burn')+' about <strong class="num">'+fmt(p.burn)+' kg an hour</strong>.'):'With '+fmt(state.dens)+' Wh/kg batteries it could fly about <strong class="num">'+fmt(elecState(p,state.dens).endH*60)+' min</strong>.')+'</div></div>';
   else{const prog=(clamp(fs.flown/p.Dk,0,1)*100).toFixed(1);
     h+=e?gaugeHTML(e.batt,e.batt>0?rgb(ramp(e.batt,[0,0,0])):'var(--bad)',0,'battery left',e.feasible?'It would make it':e.xdead>0?'It would run out after '+fmt(e.xdead)+' km':'It would run out while climbing')
       :gaugeHTML(fs.trip,rgb(ramp(fs.trip,[0,0,0])),0,'of its trip fuel left',p.landed?'Landed':fuelWord(p)[1],'estimate','Takeoff','Landing');
@@ -1805,8 +1814,8 @@ function cardHTML(){
   h+='<div class="sect"><h3>At this moment</h3><dl class="dl">'+(p.B?row('Distance flown',fmt(fs.flown)+' of '+fmt(p.Dk)+' km'):'')+row('Height',fmt(p.alt)+' ft')+row('Speed',fmt(p.gs)+' kt · '+fmt(p.gs*1.852)+' km/h')+
     row('Climbing / descending',vr)+row('Heading',fmt(p.trk)+'°')+row('Outside',light?LIGHT_WORD[light]+(l=>l?', '+l:'')(nextLight(p)):'')+row('Squawk code',p.sq?esc(p.sq):'')+
     row('Position',fmt(Math.abs(ll[0]),2)+'°'+(ll[0]>=0?'N':'S')+' '+fmt(Math.abs(ll[1]),2)+'°'+(ll[1]>=0?'E':'W'))+row('Reported at',ct(p.t0))+'</dl></div>';
-  h+='<div class="sect"><h3>The plane</h3><dl class="dl">'+row('Model',esc(planeName(p,ac.model)||'Unknown'))+(ac.model&&planeName(p,ac.model)!==planeName({},ac.model)?row('Registered as',esc(planeName({},ac.model))):'')+row('Registration',esc(ac.reg||''))+row('Operator',esc(ac.operator||''))+
-    row('Built',esc(ac.year||''))+row('Registered in',esc(p.country||''))+row('Plane ID',p.hex.toUpperCase())+(al&&al[1]?row('Airline country',esc(al[1])):'')+'</dl></div>';
+  h+='<div class="sect"><h3>The '+aThing(p)+'</h3><dl class="dl">'+row('Model',esc(planeName(p,ac.model)||'Unknown'))+(ac.model&&planeName(p,ac.model)!==planeName({},ac.model)?row('Registered as',esc(planeName({},ac.model))):'')+row('Registration',esc(ac.reg||''))+row('Operator',esc(ac.operator||''))+
+    row('Built',esc(ac.year||''))+row('Registered in',esc(p.country||''))+row(p.cls>6?'Aircraft ID':'Plane ID',p.hex.toUpperCase())+(al&&al[1]?row('Airline country',esc(al[1])):'')+'</dl></div>';
   h+='<div class="links"><a href="https://adsb.lol/?icao='+p.hex+'" target="_blank" rel="noopener">Where is it now? (adsb.lol) ↗</a>'+
     (/^[A-Z]{3}\d/.test(p.cs)?'<a href="https://www.flightaware.com/live/flight/'+encodeURIComponent(p.cs)+'" target="_blank" rel="noopener">FlightAware ↗</a>':'')+'</div>'+
     '<button class="link-btn" id="copyLink" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M10 14a5 5 0 0 0 7.07 0l3-3a5 5 0 0 0-7.07-7.07l-1 1"/><path d="M14 10a5 5 0 0 0-7.07 0l-3 3a5 5 0 0 0 7.07 7.07l1-1"/></svg><span>Copy link to this flight</span></button>'+
@@ -1869,7 +1878,7 @@ function renderList(el){
     return '<button class="brow" data-hex="'+p.hex+'"><span class="b1"><b>'+esc(p.cs||p.hex.toUpperCase())+'</b><small>'+where+'</small></span>'+
       '<span class="b2"><b class="fw '+w[0]+'">'+w[1]+'</b><small>'+(p.est?'estimated position':fmt(p.alt)+' ft')+'</small></span><span class="b3">'+esc(p.B?(p.type||CLS[p.cls]):'')+'</span></button>';};
   const st=el.querySelector('.blist')?el.querySelector('.blist').scrollTop:0;
-  const html='<div class="card-head"><div><div class="cs">On screen</div><div class="sub">'+fmt(rows.length)+' plane'+(rows.length===1?'':'s')+(rows.length>60?' · the 60 nearest the middle':' · nearest the middle first')+'</div></div>'+
+  const html='<div class="card-head"><div><div class="cs">On screen</div><div class="sub">'+thingCount(rows.map(x=>x.p))+(rows.length>60?' · the 60 nearest the middle':' · nearest the middle first')+'</div></div>'+
     '<button class="icon-btn" id="boardClose" aria-label="Close the list"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>'+
     '<div class="blist">'+(rows.length?rows.slice(0,60).map(row).join(''):'<p class="note">No planes on screen. Zoom out or turn the globe.</p>')+'</div>'+
     '<div class="foot">Pick a flight for its route and fuel. Turn or zoom the globe and the list follows.</div>';
@@ -2283,7 +2292,7 @@ function runAsk(text){
   const list=askMatches(A);
   if(!list.length){recolor();summary();toast('No planes match “'+text+'” in this snapshot.');return;}
   state.q={label:A.label,set:new Set(list),text};
-  $('askText').textContent=A.label;$('askCount').textContent=list.length===1?'1 plane':list.length+' planes';$('askChip').hidden=false;
+  $('askText').textContent=A.label;$('askCount').textContent=thingCount(list);$('askChip').hidden=false;
   if(A.record){select(list[0],true);}
   else{if(state.sel&&!state.q.set.has(state.sel))select(null);
     if(!A.areaId){const c=new THREE.Vector3();list.forEach(p=>c.add(p.pos));c.normalize();let spread=0;
@@ -2337,7 +2346,7 @@ function suggest(){
   if(sure.length){sec('Views and tools');listCommands(sure);}
   const A=raw.length>=3?parseAsk(raw):null;
   if(A){const list=askMatches(A);sec('Ask the globe');
-    const what=A.areaId&&(!area.on||area.id!==A.areaId)?'Shows the planes there':list.length?(A.record?'Top: '+(list[0].cs||list[0].hex.toUpperCase())+(list[0].B?' · '+AP[list[0].o][0]+' → '+AP[list[0].d][0]:''):list.length+' plane'+(list.length===1?'':'s')+' right now'):'No planes match right now';
+    const what=A.areaId&&(!area.on||area.id!==A.areaId)?'Shows the planes there':list.length?(A.record?'Top: '+(list[0].cs||list[0].hex.toUpperCase())+(list[0].B?' · '+AP[list[0].o][0]+' → '+AP[list[0].d][0]:''):thingCount(list)+' right now'):'No planes match right now';
     opt('<span class="pl"><b>'+esc(A.label)+'</b><small>'+esc(what)+'</small></span><i aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></i>','askq',()=>runAsk(raw));}
   const towns=searchTowns(raw),places=mixPlaces(searchPlaces(raw),towns.hits,raw.length<3),flights=findFlights(raw,6,!!(A&&A.isType)); // “A380” is a plane type, not Aegean flight A3 80…
   const listPlaces=()=>{if(places.length){sec('Places');places.forEach(({h,r})=>r?opt('<span class="pl"><b>'+esc(r.name)+'</b><small>'+esc([r.aka&&!r.name.includes(r.aka)&&'also '+r.aka,r.where].filter(Boolean).join(' · '))+'</small></span><span class="kind">'+esc(r.kind)+'</span>','',()=>goPlace(r)):opt('<span class="pl"><b>'+esc(h[6])+'</b>'+(h[7]?'<small>'+esc(h[7])+'</small>':'')+'</span><span class="kind">'+esc(h[5])+'</span>','',()=>setArea(h[4])));}};
@@ -2549,6 +2558,9 @@ function pickRoute(x,y,touch){
     px=s;}}
   return best;
 }
+// what to call one, or a list of them: planes, helicopters or drones when they are all that, aircraft for anything mixed
+const aThing=p=>p.cls<7?'plane':p.cls===7?'helicopter':p.cls===10?'drone':'aircraft';
+const thingCount=l=>{const w=l.length?l.map(aThing).reduce((a,b)=>a===b?a:'aircraft'):'plane';return fmt(l.length)+' '+w+(l.length===1||w==='aircraft'?'':'s');};
 const planeCount=n=>n+' plane'+(n===1?'':'s');
 function routesTick(t){
   arcU.res.value.set(innerWidth,innerHeight);arcU.px.value=clamp(innerHeight/800,.75,1.25);
@@ -2643,20 +2655,107 @@ $('meBtn').addEventListener('click',locateMe);
   document.addEventListener('pointerdown',e=>{if(!pop.hidden&&!$('attrib').contains(e.target))setCred(false);},true);
   addEventListener('keydown',e=>{if(e.key==='Escape'&&!pop.hidden){const back=pop.contains(document.activeElement);setCred(false);if(back)btn.focus();}});}
 // ---------- follow a flight: the camera rides behind one plane while its fuel counts down ----------
-// The followed plane is drawn as a small 3D airliner (far larger than life, like the arrows). The camera sits behind and
+// The followed aircraft is drawn as a small 3D model of its own kind (far larger than life, like the arrows). The camera sits behind and
 // above it, looking the way it's heading. Drag to look around the plane, scroll or pinch to move closer or away, tap
 // another plane to switch. Starting glides in from wherever the camera was; stopping rises back to the map.
 const RIDE_DIST=.0035,RIDE_PITCH=.27;  // 22 km behind, looking about 15 degrees down
 const rideAt=new THREE.Vector3(),rideV=new THREE.Vector3(),rideUp=new THREE.Vector3(0,1,0),rideQ=new THREE.Quaternion(),rideM=new THREE.Matrix4();
-// ---------- the followed plane: a 3D airliner, built here so there is nothing to download ----------
-// One plane length is 1; the nose points to -z, the right wing to +x. Body, wings and engines are smooth surfaces run
+// ---------- the followed aircraft in 3D, built here so there is nothing to download ----------
+// One aircraft length is 1; the nose points to -z, the right wing to +x. Body, wings and engines are smooth surfaces run
 // through a row of outlines, and one shader paints them (windows, panel lines, bare metal) and lights them: the same sun
 // as the ground, light from the sky above and the ground below, and a reflection of both in the paint.
-// `kind`: twin (engines under the wings), quad (four of them), tail (engines at the back, T-tail) or prop.
+// Airliners come in four shapes: twin (engines under the wings), quad (four of them), tail (engines at the back, T-tail)
+// and prop (a high wing with two propellers). Everything smaller, and everything that isn't a plane, is in LIGHT below.
 const TAILS={AAL:0x1f4e9c,UAL:0x0a3a8c,DAL:0xb01c33,SWA:0x2c3f9e,JBU:0x0b3d91,ASA:0x0c4a72,NKS:0xf3d21b,FFT:0x1c6b3a,ACA:0xc8202c,WJA:0x0a7a8c,BAW:0x1b3a7a,VIR:0xb3123a,EZY:0xff6a13,RYR:0x12327a,DLH:0x0b1f4b,AFR:0x1a2f6b,KLM:0x159bd7,IBE:0xc8202c,VLG:0xf2c500,SAS:0x1a2a6c,FIN:0x0f2a6b,THY:0xc4122f,SWR:0xd3202c,AUA:0xc8202c,TAP:0x1c7a4a,LOT:0x15366f,WZZ:0xc2127f,UAE:0xb3212b,QTR:0x5c0f36,ETD:0xb08d57,SVA:0x1a5c3a,CPA:0x0b5d5a,SIA:0x14285a,JAL:0xc8102e,ANA:0x173a8f,KAL:0x4f9fc8,AAR:0x9a8f86,CCA:0xc4122f,CES:0x1f3d8c,CSN:0x0f7ac0,EVA:0x14663c,CAL:0x7a5aa6,QFA:0xd0211c,ANZ:0x14181c,THA:0x5a2a82,MAS:0x1c3f94,GIA:0x147a8c,AIC:0xb3202c,IGO:0x1c2f8c,FDX:0x4b2a85,UPS:0x4a2c1a,DHK:0xf2c200,GTI:0x1c3f7a,TAM:0x2a2a7a,GLO:0xff6a13,AZU:0x173a7a,AMX:0x12275a,AVA:0xd0202c,CMP:0x12418c,ETH:0x1f7a3c};
-const planeKind=p=>/^(A38|B74|A34)/.test(p.type)?'quad':p.cls===4||p.cls>=6?'prop':p.cls===5||/^(CRJ|E13|E14|E45|MD8|MD9|B71|DC9|F70|F100)/.test(p.type)?'tail':'twin';
+// Which shape a type gets. The type decides; the class only settles types not named here. After a colon come its details:
+// g fixed wheels, s wing struts, t a T-tail, f a tail fan inside the fin, w wheels where others have skids, a digit the rotor blades.
+const planeKind=(()=>{const has=(list,t)=>list.includes(' '+t+' '),is=(re,t)=>re.test(t);
+  const TWO=' R22 R44 R66 B06 B505 B212 UH1 B47G GYRO ',THREE=' AS50 EC30 EC20 G2CA CABR H125 H130 H269 GAZL ',FIVE=' A139 A169 A189 H500 MD52 MD60 H145 EH10 ',FAN=' EC20 EC30 EC35 EC55 AS65 G2CA CABR H130 H135 H160 GAZL ',
+    SMALL=' R22 R44 R66 B06 B407 B505 AS50 AS55 EC20 EC30 H125 H130 G2CA CABR H269 H500 MD52 MD60 A119 K100 GYRO B47G GAZL ',WHEELS=' A109 A139 A149 A169 A189 S76 S92 H60 S70 H64 H47 AS32 AS65 EC25 EC55 EC75 H160 EH10 NH90 ',
+    CLEAN=' C210 T210 P210 C72R C77R C82R BE33 BE35 BE36 B36T PA24 PA46 P46T M20P M20T TB20 MM24 P28R P32R P32T AC11 M600 M700 TBM7 TBM8 TBM9 EPIC LNP4 P51 TEX2 PC21 VL3 GLAS ';  // these fold their wheels away
+  return p=>{const t=p.type||'',c=p.cls;
+    if(c===7||has(SMALL,t))return (has(SMALL,t)?'heli:':'bigheli:')+(has(TWO,t)?2:has(THREE,t)?3:has(FIVE,t)?5:4)+(has(FAN,t)?'f':'')+(has(WHEELS,t)?'w':'');
+    if(c===9)return t==='SHIP'?'ship':p.alt>20000?'highball':'ball';
+    if(c===10)return is(/^(Q\d|HRON)/,t)?'uav':'copter';
+    if(c===8&&t!=='ULAC')return 'glider';
+    if(is(/^(A38|B74|A34|IL96|K35|E3TF|E6$|C17$|C5M|A124|DC8)/,t))return 'quad';
+    if(is(/^(CRJ|E13|E14|E45|MD8|MD9|B71|DC9|F70|F100)/,t))return 'tail';
+    if(is(/^(AT[47]\d|DH8|DHC[67]|D328|AN\d\d|L410|C130|C30J|C408|C212|CN35|SH3|F27|F50|MU2|AC[5689]\d|BN2|P06T|P68|P212)/,t))return 'prop';
+    if(t==='PC12')return 'single:t';
+    if(is(/^(BE[1569]\d|BE9.|BE[23]0$|B350|B190|B58T|U21|PA(23|27|3[014]|44)|PAY|C(303|310|320|335|340|402|404|414|421|425|441)|DA[46]2|AEST|SW[34]|E1[12]0|JS[34]|GA7$|SB20|SF34|P180|BE76|BE95)/,t))return 'twinprop'+(is(/^(BE20|BE30|B350|B190|PAY[34]|PA44|BE76|DA[46]2)/,t)?':t':'');
+    const wheels=has(CLEAN,t)?'':'g';
+    if(is(/^(C1[24-9]\d|C20[5-8]|C210|C72R|C77R|C82[RST]|[TPU]2(06|07|08|10)|CH7|BL[78]$|BL17|PA1\d|PA2[02]|J[345]$|HUSK|PIAT|GA8|KODI|PC6|DHC[23]|DH[23]T|M[4-7]$|ULAC|C42|ECHO|FDCT|FDF2|GLST|CC11|EFOX|BEAR|CH2T)/,t))return 'high:'+wheels+(wheels&&!is(/^C177/,t)?'s':'');
+    if(c===5||is(/^(HA4T|C500|GA[567]C|G150|G280|FA\d|LJ\d|EA50|WW24|C55B|H25|L39)/,t))return 'bizjet';
+    if(c===6||is(/^(PA46|P46T|M[67]00|TBM|EPIC|COL|LNP4|P51|TEX2|PC21|DA[45]0|NG5|SIRA|BT36|B36T|NAVI|AC11|C240|GB1|RISN)/,t))return 'low:'+wheels;
+    return c===4?'twinprop:t':'twin';};})();
+// how long each type is, in meters, so a Cessna looks small and a jumbo big (by class for types not named here). Drawn to
+// scale a Cessna would vanish beside a 777, so the differences are kept but softened.
+const LENGTHS={};
+`75 C5M,74 B77W A35K B773,73 A388 B748,71 B744 B742 A346,69 A124,67 A359,68 B78X,64 B77L B772 A333 A339 A343,63 B789,61 B764 MD11,59 A332 A338,57 B788,55 B763 DC10 SHIP,54 A306 B753 C17,49 B762,47 A310 B752,45 A321 A21N MD83 MD88,42 B739 B39M K35R E295,40 B738 B38M,39 BCS3 E195 CRJX,38 A320 A20N B712 P8,36 CRJ9 E190 E290 E390,35 BCS1,34 A319 B737 A19N GL7T,33 DH8D B733,32 E75L E75S CRJ7,31 A318,30 E170 E145 C130 C30J GLF6 GLEX GL5T GA7C,29 GLF5 GA6C,28 E45X GA5C,
+27 CRJ1 CRJ2 GLF4 AT75 AT76,26 E135 E35L DH8C,25 FA8X,23 FA7X AT45 AT46,22 DH8A C700 C750 HA4T,21 CL30 CL35 CL60 E550,20 G280 F2TH F900 E545 SF34 E120,19 C68A C680 GALX FA50,18 LJ45 LJ60 LJ75 B190,17 C408 PC24 LJ55 S92 EC25,16 E55P C56X C25B C25C H25B DHC6 H60 AS32 H47,15 C25A C560 LJ35 BE40 A189 H64,14 PC12 B350 C550 A139,13 BE20 BE30 C525 C25M E50P HDJT S76 B212 B412,
+12 C510 C208 A169 B429,11 BE9L TBM7 TBM8 TBM9 EPIC C421 C414 AS50 EC30 EC45 A109 A119 B407 Q9,10 C340 C310 PA31 B505 B06 EC20 EC35,9 PA46 P46T M600 C182 C206 C210 T206 T210 P210 BE58 BE55 PA34 DA42 DA62 SF50 R44 R66,8 C172 C82S C82R C177 C185 SR20 SR22 S22T PA32 P32R PA44 DA40 BE35 BE36 BE33 H500,7 C150 C152 P28A P28B P28R M20P M20T PA18 PA22 PA24 RV10 R22 CH7B,6 RV6 RV7 RV8 RV9 RV12 RV14 PIAT G2CA`
+  .split(/,\s*/).forEach(l=>{const [m,...types]=l.split(' ');for(const t of types)LENGTHS[t]=+m;});
+const CLASS_M=[70,62,38,32,14,18,8,11,8,26,3];
+const modelSize=p=>Math.pow((LENGTHS[p.type]||CLASS_M[p.cls])/38,.4);
 const rideModel=(()=>{const g=new THREE.Group();g.visible=false;scene.add(g);
   const M=26,smooth=(a,b,x)=>{x=clamp((x-a)/(b-a),0,1);return x*x*(3-2*x);};
+  // Everything that isn't an airliner. hull: outlines from nose to tail [z, middle's height, half width, half height]. wing, stab,
+  // fin: as foil() takes them. glass [front edge at the bottom, back edge, bottom, top], lean of its front and back edges, posts:
+  // where its frames are. props [x, y, z, radius, what it faces (z ahead, y up, x sideways), blades]. rods: struts, legs and skids.
+  const NOSE=[[-.468,-.012,.044,.038],[-.455,-.014,.054,.048],[-.40,-.014,.060,.054]],SPIN=[[-.505,-.010,.0004,.0004],[-.495,-.010,.011,.011],[-.462,-.010,.019,.019]];
+  const legs=(x,y,z,yz)=>({rods:[[[0,-.05,-.37],[0,-.135,-.37],.006],[[x*.35,y,z],[x,-.135,z],.007],[[-x*.35,y,z],[-x,-.135,z],.007]],wheels:[[0,-.142,-.37],[x,-.142,z],[-x,-.142,z]]});
+  const LIGHT={
+    // a high wing on struts, a boxy cabin under it: Cessnas, Pipers of the Cub kind, bush planes
+    high(o){const g=o.includes('g')?legs(.15,-.06,-.09):{rods:[],wheels:[]};if(o.includes('s'))for(const k of [1,-1])g.rods.push([[k*.06,-.055,-.15],[k*.33,.088,-.14],.007]);
+      return {...g,spin:SPIN,hull:[...NOSE,[-.30,-.008,.065,.064],[-.20,.008,.067,.085],[0,.008,.065,.084],[.10,.008,.052,.070],[.25,.014,.029,.042],[.42,.022,.010,.021],[.465,.024,.0006,.010]],
+        wing:[[0,.088,-.235,.197,.12,.03],[.32,.097,-.235,.197,.12,.03],[.64,.107,-.205,.135,.11,.03]],stab:[[0,.022,.315,.15,.09,0],[.205,.022,.35,.095,.09,0]],fin:[[0,.03,.23,.25,.09,-1.571],[0,.075,.315,.155,.09,-1.571],[0,.205,.40,.08,.09,-1.571]],
+        glass:[-.31,.115,.020,.078],lean:[1.7,-1.1],posts:[-.195,-.05,.05],props:[[0,-.01,-.478,.118,'z',0]]};},
+    // a low wing and a rounder cabin on top: Pipers, Cirruses, Beechcraft; t: the longer PC-12, with its tail on top
+    low(o){return {...(o.includes('g')?legs(.17,-.05,-.08):{}),spin:SPIN,hull:[...NOSE,[-.30,-.010,.064,.058],[-.17,.008,.069,.078],[0,.008,.066,.078],[.12,.006,.050,.058],[.28,.012,.026,.034],[.43,.020,.009,.018],[.47,.022,.0006,.009]],
+        wing:[[0,-.052,-.20,.215,.14,.09],[.12,-.043,-.185,.195,.13,.09],[.70,.012,-.155,.12,.11,.09]],stab:[[0,.018,.33,.14,.09,.03],[.22,.022,.365,.085,.09,.03]],fin:[[0,.02,.25,.22,.09,-1.571],[0,.06,.32,.15,.09,-1.571],[0,.185,.415,.075,.09,-1.571]],
+        glass:[-.285,.115,.022,.074],lean:[1.9,-1.6],posts:[-.17,-.03,.055],props:[[0,-.01,-.478,.12,'z',0]]};},
+    single(){return {spin:SPIN,hull:[[-.468,-.012,.030,.028],[-.44,-.014,.040,.038],[-.34,-.010,.050,.048],[-.26,.002,.055,.062],[-.05,.002,.055,.062],[.12,.004,.054,.060],[.26,.016,.035,.042],[.42,.034,.013,.022],[.48,.040,.0006,.010]],
+        wing:[[0,-.045,-.15,.155,.14,.08],[.12,-.037,-.135,.14,.13,.08],[.545,-.002,-.10,.075,.11,.08],[.565,.010,-.075,.045,.09,.9]],stab:[[0,.208,.39,.10,.09,0],[.18,.208,.42,.065,.09,0]],fin:[[0,.03,.24,.23,.09,-1.571],[0,.07,.335,.145,.09,-1.571],[0,.21,.395,.10,.09,-1.571]],
+        glass:[-.315,-.255,.012,.050],lean:[1.5,1.2],posts:[],win:[-.21,.11,.052,.022],props:[[0,-.01,-.478,.092,'z',0]]};},
+    // two propellers on a low wing: King Airs, Barons, Senecas; t: the stabilisers sit on top of the fin
+    twinprop(o){const t=o.includes('t');return {hull:[[-.5,-.022,.0006,.0006],[-.49,-.021,.014,.012],[-.45,-.018,.030,.027],[-.36,-.008,.047,.046],[-.28,.002,.056,.060],[-.05,.003,.057,.061],[.10,.006,.052,.054],[.26,.016,.032,.036],[.42,.030,.012,.020],[.48,.036,.0006,.010]],
+        wing:[[0,-.040,-.155,.19,.15,.10],[.17,-.022,-.145,.165,.14,.10],[.62,.024,-.085,.075,.11,.10]],stab:t?[[0,.196,.385,.105,.09,0],[.21,.196,.43,.065,.09,0]]:[[0,.034,.34,.125,.09,.05],[.225,.045,.39,.075,.09,.05]],fin:[[0,.03,.23,.24,.09,-1.571],[0,.06,.32,.16,.09,-1.571],[0,.20,.40,.09,.09,-1.571]],
+        glass:[-.375,-.275,.012,.052],lean:[1.9,1.3],posts:[-.33],win:[-.23,.09,.056,.022],pods:[[.19,-.014,-.155,.95]],props:[[.19,-.014,-.212,.088,'z',0],[-.19,-.014,-.212,.088,'z',0]]};},
+    bizjet(){return {jets:[[.088,.030,.165,.86]],hull:[[-.5,-.022,.0006,.0006],[-.492,-.021,.012,.010],[-.465,-.018,.025,.022],[-.41,-.010,.041,.038],[-.34,.002,.053,.055],[-.24,.003,.056,.058],[.10,.003,.056,.058],[.24,.012,.043,.045],[.38,.024,.022,.026],[.47,.034,.007,.011],[.5,.036,.0006,.004]],
+        wing:[[0,-.040,-.075,.235,.13,.05],[.10,-.034,-.01,.165,.12,.06],[.44,-.010,.155,.062,.10,.07],[.462,-.002,.178,.048,.09,.7],[.472,.040,.212,.020,.09,1.35]],stab:[[0,.196,.40,.095,.10,0],[.175,.198,.455,.045,.09,.02]],fin:[[0,.035,.25,.21,.10,-1.571],[0,.196,.395,.10,.09,-1.571]],
+        glass:[-.405,-.325,.010,.046],lean:[1.7,1.2],posts:[-.36],win:[-.25,.10,.052,.018]};},
+    glider(){return {plain:1,hull:[[-.5,-.004,.0006,.0006],[-.49,-.003,.012,.012],[-.44,.000,.026,.029],[-.34,.006,.036,.046],[-.22,.008,.037,.050],[-.10,.010,.030,.040],[.02,.012,.018,.024],[.20,.014,.012,.015],[.42,.016,.009,.012],[.49,.018,.0006,.006]],
+        wing:[[0,.030,-.135,.115,.15,.05],[.55,.058,-.128,.095,.14,.05],[.95,.080,-.108,.058,.13,.06],[1.06,.090,-.092,.036,.12,.10],[1.075,.108,-.080,.022,.10,1.2]],stab:[[0,.176,.40,.075,.10,0],[.19,.176,.42,.045,.10,0]],fin:[[0,.018,.355,.135,.10,-1.571],[0,.176,.40,.08,.10,-1.571]],
+        glass:[-.455,-.135,.016,.07],lean:[.6,-1.2],posts:[-.30],rods:[],wheels:[[0,-.046,-.12]]};},
+    // o: how many rotor blades, f for a fan inside the fin, w for wheels
+    heli(o,big){const n=+o[0]||4,f=o.includes('f'),w=o.includes('w'),y=big?.176:.182,z=big?-.15:-.165,R=big?.52:.54,K=big?.115:.105,rods=[[[0,.07,z],[0,y,z],.0095]],wheels=[];
+      if(w)wheels.push([0,-.118,-.36],[.075,-.112,.02],[-.075,-.112,.02]);
+      else for(const k of [1,-1]){rods.push([[k*K,-.160,-.36],[k*K,-.160,.03],.0065],[[k*K,-.160,-.36],[k*K*.98,-.138,-.41],.0065]);for(const a of [-.28,-.07])rods.push([[k*.045,-.075,a],[k*K,-.160,a],.0055]);}
+      if(w)for(const [a,,c] of wheels)rods.push([[a*.7,-.07,c],[a,-.112,c],.006]);
+      return {own:1,rods,wheels,hull:big?[[-.5,-.040,.0006,.0006],[-.488,-.040,.026,.022],[-.45,-.034,.052,.044],[-.38,-.020,.072,.068],[-.28,-.008,.079,.084],[-.06,-.006,.079,.086],[.04,.006,.066,.070],[.12,.026,.038,.042],[.18,.036,.024,.027],[.42,.046,.013,.016],[.47,.048,.0006,.008]]
+          :[[-.5,-.036,.0006,.0006],[-.487,-.036,.028,.027],[-.44,-.028,.058,.056],[-.36,-.014,.077,.080],[-.24,-.006,.082,.092],[-.12,-.002,.074,.086],[-.02,.012,.047,.056],[.05,.028,.024,.029],[.12,.034,.018,.020],[.43,.046,.010,.012],[.47,.048,.0006,.006]],
+        cowl:big?[[-.33,.078,.0006,.0006],[-.31,.080,.030,.022],[-.20,.090,.046,.036],[-.02,.088,.044,.034],[.08,.068,.026,.024],[.13,.05,.0006,.010]]:[[-.27,.082,.0006,.0006],[-.25,.082,.022,.018],[-.16,.088,.032,.030],[-.04,.078,.029,.028],[.06,.05,.0006,.012]],
+        stab:[[0,.044,.27,.055,.12,0],[big?.13:.095,.044,.275,.045,.12,0]],fin:f?[[0,-.055,.44,.045,.16,-1.571],[0,.00,.395,.115,.16,-1.571],[0,.095,.40,.115,.14,-1.571],[0,.175,.455,.055,.12,-1.571]]:[[0,-.045,.425,.045,.12,-1.571],[0,.04,.40,.07,.12,-1.571],[0,.155,.46,.045,.12,-1.571]],
+        glass:big?[-.52,-.03,-.012,.058]:[-.52,-.085,-.040,.066],lean:[0,big?-.4:-.5],posts:big?[-.36,-.245,-.13]:[-.335,-.21],props:[[0,y,z,R,'y',n],f?[0,.045,.452,.044,'x',0]:[-.026,.055,.455,big?.1:.088,'x',2]]};},
+    bigheli(o){return LIGHT.heli(o,true);},
+    // long straight wings, a tail like a V and a propeller behind, as the big survey drones have
+    uav(){return {plain:1,hull:[[-.5,.004,.0006,.0006],[-.485,.006,.024,.026],[-.42,.012,.041,.046],[-.32,.008,.040,.044],[-.18,0,.030,.032],[.20,0,.031,.034],[.40,.002,.026,.028],[.465,.004,.012,.012],[.47,.004,.0006,.0006]],
+        wing:[[0,.012,-.075,.12,.13,.02],[.45,.022,-.055,.085,.12,.02],[.90,.032,-.030,.045,.11,.02]],stab:[[0,.01,.31,.11,.09,.62],[.21,.16,.36,.065,.09,.62]],fin:[[0,-.13,.36,.055,.09,-1.571],[0,-.01,.31,.11,.09,-1.571]],props:[[0,.004,.478,.12,'z',0]]};},
+    copter(){const rods=[],props=[];for(const a of [1,-1])for(const b of [1,-1]){rods.push([[a*.04,.02,b*.05],[a*.30,.03,b*.30],.014],[[a*.30,.01,b*.30],[a*.30,.062,b*.30],.026],[[a*.07,-.03,b*.08],[a*.12,-.15,b*.12],.008]);props.push([a*.30,.068,b*.30,.21,'y',2]);}
+      for(const a of [1,-1])rods.push([[a*.12,-.15,-.18],[a*.12,-.15,.18],.008]);
+      return {plain:1,rods,props,hull:[[-.20,.01,.0006,.0006],[-.185,.01,.05,.026],[-.12,.012,.078,.045],[.10,.012,.078,.045],[.185,.012,.05,.03],[.20,.012,.0006,.0006]],lights:[.3,.3]};},
+    ship(){return {own:2,hull:[[-.5,.03,.0006,.0006],[-.492,.03,.028,.028],[-.46,.03,.066,.066],[-.38,.03,.106,.106],[-.24,.03,.128,.128],[-.06,.03,.130,.130],[.14,.03,.112,.112],[.32,.03,.072,.072],[.45,.03,.030,.030],[.5,.03,.0006,.0006]],
+        cowl:[[-.23,-.108,.0006,.0006],[-.215,-.110,.022,.020],[-.17,-.112,.026,.024],[-.05,-.112,.026,.024],[.0,-.106,.0006,.010]],stab:[[0,.03,.29,.17,.07,0],[.155,.03,.35,.115,.07,0]],fin:[[0,-.135,.35,.115,.07,-1.571],[0,.03,.29,.17,.07,-1.571],[0,.195,.35,.115,.07,-1.571]],
+        props:[[.045,-.112,-.03,.04,'z',0],[-.045,-.112,-.03,.04,'z',0]],rods:[[[-.045,-.112,-.05],[.045,-.112,-.05],.006]]};},
+    // bag: outlines from the bottom up [height, radius]
+    ball(){const rods=[];for(const a of [1,-1])for(const b of [1,-1])rods.push([[a*.034,-.418,b*.034],[a*.052,-.315,b*.052],.0022]);
+      return {rods,box:[.040,-.485,-.418],bag:[[-.318,.060],[-.27,.105],[-.18,.185],[-.05,.285],[.08,.345],[.20,.355],[.31,.318],[.41,.225],[.47,.115],[.495,.0006]]};},
+    // the ones that drift about for weeks near 60,000 ft: a clear bag, and a small box on a long line
+    highball(){return {clear:1,rods:[[[0,-.44,0],[0,.10,0],.0022]],box:[.020,-.485,-.44],bag:[[.10,.0006],[.14,.05],[.20,.115],[.28,.170],[.36,.180],[.43,.140],[.475,.070],[.492,.0006]]};}
+  };
+  // a curve through the given outlines (Catmull-Rom), n steps between each two
+  const curve=(P,n)=>{const o=[];for(let i=0;i<P.length-1;i++)for(let k=0;k<n;k++){const a=P[Math.max(i-1,0)],b=P[i],c=P[i+1],d=P[Math.min(i+2,P.length-1)],t=k/n;
+    o.push(b.map((v,j)=>{const lo=Math.min(v,c[j]),hi=Math.max(v,c[j]);return clamp(v+.5*t*(c[j]-a[j]+t*(2*a[j]-5*v+4*c[j]-d[j]+t*(3*(v-c[j])+d[j]-a[j]))),lo,hi);}));}o.push(P[P.length-1]);return o;};
   // the skin: every part's points, with what it is (part) and where on it (uv: along the chord, along the span)
   function skinGeo(kind){const pos=[],uv=[],part=[],idx=[],nor=[];
     const loft=(rings,uvs,id,flip)=>{const n=rings[0].length,o=pos.length/3,I=[];
@@ -2666,23 +2765,48 @@ const rideModel=(()=>{const g=new THREE.Group();g.visible=false;scene.add(g);
       const N=new Float32Array((pos.length/3-o)*3),A=new THREE.Vector3(),B=new THREE.Vector3(),C=new THREE.Vector3();
       for(let t=0;t<I.length;t+=3){A.fromArray(pos,I[t]*3);B.fromArray(pos,I[t+1]*3).sub(A);C.fromArray(pos,I[t+2]*3).sub(A);B.cross(C);
         for(let k=0;k<3;k++){const q=(I[t+k]-o)*3;N[q]+=B.x;N[q+1]+=B.y;N[q+2]+=B.z;}}
-      if(id!==1&&id!==2)for(let i=0;i<rings.length;i++)for(let k=0;k<3;k++){const a=(i*n)*3+k,b=(i*n+n-1)*3+k;N[a]=N[b]=N[a]+N[b];}
+      if(id!==1&&id!==2&&id!==9)for(let i=0;i<rings.length;i++)for(let k=0;k<3;k++){const a=(i*n)*3+k,b=(i*n+n-1)*3+k;N[a]=N[b]=N[a]+N[b];}
       for(const v of N)nor.push(v);idx.push(...I);};
+    // a wing, stabiliser or fin: outlines [x, y, z of the front edge, chord, thickness, lean of the outline]
+    const foil=(S,id,side)=>{const rings=[],uvs=[];S.forEach((s,k)=>{const [x,y,z,c,th,lean]=s,ring=[],t=[],nx=-Math.sin(lean),ny=Math.cos(lean);
+        for(let j=0;j<=M*2;j++){const up=j<=M,q=up?1-j/M:(j-M)/M,X=(1-Math.cos(Math.PI*q))/2,T=5*th*(.2969*Math.sqrt(X)-.126*X-.3516*X*X+.2843*X*X*X-.1036*X*X*X*X)*c,
+            cam=id===1||id===9?.018*c*4*X*(1-X):0,h=(up?T:-T)+cam;
+          ring.push([(x+nx*h)*side,y+ny*h,z+X*c]);t.push([X,k/(S.length-1)]);}
+        rings.push(ring);uvs.push(t);});loft(rings,uvs,id,side<0);};
+    const cap=S=>{const e=S[S.length-1];return S.concat([[e[0]+Math.cos(e[5])*.0025,e[1]+Math.sin(e[5])*.0025,e[2]+e[3]*.2,e[3]*.7,e[4]*.25,e[5]]]);};
+    // more outlines between the given ones, so the surface curves instead of folding
+    const fine=S=>{const o=[];for(let i=0;i<S.length-1;i++)for(let k=0;k<4;k++)o.push(S[i].map((v,c)=>lerp(v,S[i+1][c],k/4)));o.push(S[S.length-1]);return cap(o);};
+    const pack=more=>{const b=new THREE.BufferGeometry();b.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));b.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3));
+      b.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));b.setAttribute('part',new THREE.Float32BufferAttribute(part,1));b.setIndex(idx);b.normalizeNormals();b.userData=more;return b;};
+    // a jet engine, and the round shapes it is made of, about [middle x, y, z, size]
+    const jet=tube=>{tube([[-.052,.0004],[-.05,.026]],5);tube([[-.05,.026],[-.076,.0262]],5);tube([[-.076,.0262],[-.082,.0285],[-.078,.0318]],4);
+      tube([[-.078,.0318],[-.06,.0345],[-.03,.0355],[0,.034],[.03,.029],[.05,.0245]],3);tube([[.05,.0245],[.046,.021],[.03,.02]],5);tube([[.03,.0175],[.06,.0155],[.075,.013]],4);tube([[.075,.011],[.1,.0004]],4);};
+    const tuber=([x,y,z,s],k)=>(P,id)=>{const rings=[],uvs=[];for(const [zz,r] of P){const ring=[],t=[];for(let j=0;j<=28;j++){const a=j/28*2*Math.PI;ring.push([x*k+Math.sin(a)*r*s,y-Math.cos(a)*r*s,z+zz*s]);t.push([j/28,zz*10]);}rings.push(ring);uvs.push(t);}loft(rings,uvs,id,false);};
+    const [name,opts='']=kind.split(':'),L=LIGHT[name]&&LIGHT[name](opts);
+    if(L){const hull=(P,id,at=[0,0,0])=>{const rings=[],uvs=[];for(const [z,y,w,h] of P){const ring=[],t=[];for(let j=0;j<=32;j++){const a=j/32*2*Math.PI;ring.push([at[0]+Math.sin(a)*w,at[1]+y-Math.cos(a)*h,at[2]+z]);t.push([j/32,z+.5]);}rings.push(ring);uvs.push(t);}loft(rings,uvs,id,false);};
+      const rod=([a,b,r],id)=>{const A=new THREE.Vector3(...a),B=new THREE.Vector3(...b),w=B.clone().sub(A).normalize(),q=new THREE.Vector3(Math.abs(w.x)>.8?0:1,Math.abs(w.x)>.8?1:0,0),v=w.clone().cross(q).normalize(),e=v.clone().cross(w),rings=[],uvs=[];
+        for(const [c,k] of [[A,.02],[A,1],[B,1],[B,.02]]){const ring=[],t=[];for(let j=0;j<=10;j++){const g=j/10*2*Math.PI;ring.push(c.clone().addScaledVector(e,Math.sin(g)*r*k).addScaledVector(v,-Math.cos(g)*r*k).toArray());t.push([j/10,0]);}rings.push(ring);uvs.push(t);}loft(rings,uvs,id,false);};
+      if(L.hull)hull(curve(L.hull,5),6);if(L.spin)hull(L.spin,4);if(L.cowl)hull(curve(L.cowl,4),L.own===2?3:6);
+      for(const k of [1,-1]){if(L.wing)foil(fine(L.wing),9,k);if(L.stab)foil(fine(L.stab),9,k);}
+      if(L.fin)foil(fine(L.fin),2,1);
+      for(const r of L.rods||[])rod(r,3);
+      for(const c of L.wheels||[])hull(curve([[-.024,0,.0005,.0005],[-.017,0,.009,.017],[0,0,.011,.023],[.017,0,.009,.017],[.024,0,.0005,.0005]],3),5,c);
+      for(const e of L.pods||[])for(const k of [1,-1])tuber(e,k)([[-.075,.0004],[-.066,.012],[-.05,.020],[-.01,.028],[.05,.028],[.12,.020],[.19,.0004]],3);
+      for(const e of L.jets||[])for(const k of [1,-1]){jet(tuber(e,k));const S=[];for(let i=0;i<=3;i++)S.push([lerp(.035,.068,i/3),e[1],e[2]-.02,.08,.12,0]);foil(S,3,k);}
+      if(L.bag){const rings=[],uvs=[];for(const [y,r] of curve(L.bag,6)){const ring=[],t=[];for(let j=0;j<=64;j++){const a=j/64*2*Math.PI,q=r*(1+.012*Math.abs(Math.sin(a*8)));ring.push([-Math.cos(a)*q,y,Math.sin(a)*q]);t.push([j/64,y]);}rings.push(ring);uvs.push(t);}loft(rings,uvs,7,false);}
+      if(L.box){const [w,lo,hi]=L.box,rings=[],uvs=[];for(const [y,k] of [[lo,.01],[lo,.9],[hi,1],[hi,.86],[hi-.012,.8],[hi-.012,.01]]){const ring=[],t=[];
+          for(let j=0;j<=32;j++){const a=j/32*2*Math.PI,q=Math.max(Math.abs(Math.cos(a)),Math.abs(Math.sin(a)));ring.push([-Math.cos(a)/q*w*k,y,Math.sin(a)/q*w*k]);t.push([j/32*4,y]);}rings.push(ring);uvs.push(t);}loft(rings,uvs,8,false);}
+      const T=L.own===1?L.stab[1]:L.wing?L.wing[L.wing.length-1]:L.hull&&L.own===2?[.13,.03,-.06,.02]:L.lights?[.32,.03,-.3,.02]:null,E=L.hull&&L.hull[L.hull.length-1];
+      // the beacons sit on top of and under the middle of the body
+      const at=(P,k)=>{const i=P.findIndex(q=>q[0]>=-.05);if(i<1)return -9;const a=P[i-1],b=P[i],f=(-.05-a[0])/(b[0]-a[0]);return lerp(a[1]*k+a[3],b[1]*k+b[3],f)+.003;};
+      return pack({tip:T,engines:L.jets||[],props:L.props||[],fin:L.fin&&L.fin[L.fin.length-1],end:E&&[E[1],E[0]],mid:L.hull&&[Math.max(at(L.hull,1),at(L.cowl||[],1)),-Math.max(at(L.hull,-1),at(L.cowl||[],-1))],
+        look:{own:L.own||(L.clear?4:L.plain?3:0),glass:L.glass||[9,9,9,9],lean:L.lean||[0,0],posts:[0,1,2,3].map(i=>L.posts&&L.posts[i]!==undefined?L.posts[i]:9),win:L.win||[9,9,1,9]}});}
     const prop=kind==='prop',tailEng=kind==='tail',R=prop?.052:tailEng?.046:.05;
     {const rings=[],uvs=[],Z=[];for(let i=0;i<=16;i++)Z.push(-.5+.15*Math.pow(i/16,1.9));for(let i=1;i<=10;i++)Z.push(-.35+.5*i/10);for(let i=1;i<=18;i++)Z.push(.15+.35*i/18);
       for(const z of Z){const u=clamp((z+.5)/.15,0,1),v=clamp((z-.15)/.35,0,1),r=Math.max(R*Math.pow(1-Math.pow(1-u,2.1),.56)*(1-.93*Math.pow(v,1.65)),.0004);
         const y=-R*.34*Math.pow(1-u,2.2)+R*.72*Math.pow(v,1.8),ring=[],t=[];
         for(let j=0;j<=40;j++){const a=j/40*2*Math.PI;ring.push([Math.sin(a)*r,y-Math.cos(a)*r*1.03,z]);t.push([j/40,(z+.5)]);}rings.push(ring);uvs.push(t);}
       loft(rings,uvs,0,false);}
-    // a wing, stabiliser or fin: outlines [x, y, z of the front edge, chord, thickness, lean of the outline]
-    const foil=(S,id,side)=>{const rings=[],uvs=[];S.forEach((s,k)=>{const [x,y,z,c,th,lean]=s,ring=[],t=[],nx=-Math.sin(lean),ny=Math.cos(lean);
-        for(let j=0;j<=M*2;j++){const up=j<=M,q=up?1-j/M:(j-M)/M,X=(1-Math.cos(Math.PI*q))/2,T=5*th*(.2969*Math.sqrt(X)-.126*X-.3516*X*X+.2843*X*X*X-.1036*X*X*X*X)*c,
-            cam=id===1?.018*c*4*X*(1-X):0,h=(up?T:-T)+cam;
-          ring.push([(x+nx*h)*side,y+ny*h,z+X*c]);t.push([X,k/(S.length-1)]);}
-        rings.push(ring);uvs.push(t);});loft(rings,uvs,id,side<0);};
-    const cap=S=>{const e=S[S.length-1];return S.concat([[e[0]+Math.cos(e[5])*.0025,e[1]+Math.sin(e[5])*.0025,e[2]+e[3]*.2,e[3]*.7,e[4]*.25,e[5]]]);};
-    // more outlines between the given ones, so the surface curves instead of folding
-    const fine=S=>{const o=[];for(let i=0;i<S.length-1;i++)for(let k=0;k<4;k++)o.push(S[i].map((v,c)=>lerp(v,S[i+1][c],k/4)));o.push(S[S.length-1]);return cap(o);};
     const W=prop?[[0,.05,-.09,.115,.16,.0],[.18,.05,-.09,.112,.15,.02],[.5,.062,-.065,.06,.13,.02]]
       :tailEng?[[0,-.03,-.03,.2,.13,.07],[.13,-.018,.045,.125,.115,.08],[.42,.012,.185,.045,.1,.12],[.436,.022,.198,.036,.09,.8],[.443,.052,.222,.016,.09,1.35]]
       :[[0,-.03,-.17,.265,.14,.08],[.055,-.027,-.135,.23,.135,.08],[.17,-.014,-.055,.137,.115,.09],[.32,.004,.032,.09,.105,.11],[.452,.022,.112,.05,.1,.16],[.467,.027,.123,.043,.09,.55],[.476,.041,.14,.034,.09,1.15],[.481,.073,.166,.017,.09,1.42]];
@@ -2692,21 +2816,18 @@ const rideModel=(()=>{const g=new THREE.Group();g.visible=false;scene.add(g);
     {const S=[];for(let i=0;i<F.length-1;i++)for(let k=0;k<4;k++)S.push(F[i].map((v,c)=>lerp(v,F[i+1][c],k/4)));S.push(F[F.length-1]);const e=F[F.length-1];S.push([0,e[1]+.003,e[2]+e[3]*.2,e[3]*.7,e[4]*.2,e[5]]);foil(S,2,1);}
     const engines=kind==='quad'?[[.155,-.062,-.085,.92],[.305,-.04,.012,.88]]:tailEng?[[.078,.022,.2,.82]]:prop?[[.165,.042,-.12,.62]]:[[.158,-.066,-.085,1.12]];
     for(const [x,y,z,s] of engines)for(const k of [1,-1]){
-      const tube=(P,id)=>{const rings=[],uvs=[];for(const [zz,r] of P){const ring=[],t=[];for(let j=0;j<=28;j++){const a=j/28*2*Math.PI;ring.push([x*k+Math.sin(a)*r*s,y-Math.cos(a)*r*s,z+zz*s]);t.push([j/28,zz*10]);}rings.push(ring);uvs.push(t);}loft(rings,uvs,id,false);};
-      if(prop)tube([[-.06,.0004],[-.05,.012],[-.035,.019],[0,.026],[.06,.026],[.13,.018],[.19,.0004]],3);
-      else{tube([[-.052,.0004],[-.05,.026]],5);tube([[-.05,.026],[-.076,.0262]],5);tube([[-.076,.0262],[-.082,.0285],[-.078,.0318]],4);
-        tube([[-.078,.0318],[-.06,.0345],[-.03,.0355],[0,.034],[.03,.029],[.05,.0245]],3);tube([[.05,.0245],[.046,.021],[.03,.02]],5);tube([[.03,.0175],[.06,.0155],[.075,.013]],4);tube([[.075,.011],[.1,.0004]],4);}
+      const tube=tuber([x,y,z,s],k);
+      if(prop)tube([[-.06,.0004],[-.05,.012],[-.035,.019],[0,.026],[.06,.026],[.13,.018],[.19,.0004]],3);else jet(tube);
       if(!prop&&!tailEng){const S=[];for(let i=0;i<=3;i++)S.push([x,lerp(y+.03*s,y+.062*s,i/3),z-.03+i*.012,.12,.09,-Math.PI/2]);foil(S,3,k);}
       if(tailEng){const S=[];for(let i=0;i<=3;i++)S.push([lerp(.03,.06,i/3),y,z-.02,.075,.12,0]);foil(S,3,k);}}
-    const b=new THREE.BufferGeometry();b.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));b.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3));
-    b.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));b.setAttribute('part',new THREE.Float32BufferAttribute(part,1));b.setIndex(idx);b.normalizeNormals();
-    b.userData={tip:W[W.length-1],engines,fin:F[F.length-1]};return b;}
+    return pack({tip:W[W.length-1],engines,fin:F[F.length-1],props:prop?engines.flatMap(([x,y,z,q])=>[1,-1].map(k=>[x*k,y,z-.042*q,.075,'z',0])):[],end:[.036,.5],mid:[.055,-.056],look:{own:-1}});}
   // lit in the plane's own frame (sun and camera are handed over in it), where numbers are small and exact
-  const u={sun:{value:new THREE.Vector3()},cam:{value:new THREE.Vector3()},alt:{value:0},tail:{value:new THREE.Color()},beacon:{value:0},near:{value:1}};
+  const u={sun:{value:new THREE.Vector3()},cam:{value:new THREE.Vector3()},alt:{value:0},tail:{value:new THREE.Color()},beacon:{value:0},
+    own:{value:-1},glass:{value:new THREE.Vector4()},lean:{value:new THREE.Vector2()},posts:{value:new THREE.Vector4()},win:{value:new THREE.Vector4()}};  // how LIGHT's shapes are painted
   const skin=new THREE.Mesh(new THREE.BufferGeometry(),new THREE.ShaderMaterial({transparent:true,side:THREE.DoubleSide,extensions:{derivatives:true},uniforms:u,
     vertexShader:`attribute float part;varying vec3 vO;varying vec3 vN;varying vec2 vT;varying float vP;
       void main(){vO=position;vN=normal;vT=uv;vP=part;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-    fragmentShader:`uniform vec3 sun;uniform vec3 cam;uniform float alt;uniform vec3 tail;uniform float beacon;varying vec3 vO;varying vec3 vN;varying vec2 vT;varying float vP;
+    fragmentShader:`uniform vec3 sun;uniform vec3 cam;uniform float alt;uniform vec3 tail;uniform float beacon;uniform float own;uniform vec4 glass;uniform vec2 lean;uniform vec4 posts;uniform vec4 win;varying vec3 vO;varying vec3 vN;varying vec2 vT;varying float vP;
       // alt: the sine of the sun's height, for how light the sky is
       vec3 around(vec3 r,float day,float low){vec3 zen=mix(vec3(.060,.082,.150),vec3(.13,.27,.56),day),hor=mix(vec3(.11,.15,.24),vec3(.70,.80,.92),day),gnd=mix(vec3(.030,.034,.046),vec3(.20,.19,.17),day);
         hor=mix(hor,vec3(1.,.52,.27),low*(.25+.75*pow(max(dot(normalize(r+1e-4),sun),0.),2.)));
@@ -2716,7 +2837,7 @@ const rideModel=(()=>{const g=new THREE.Group();g.visible=false;scene.add(g);
       float hash(float n){return fract(sin(n*91.7)*4375.5);}
       void main(){vec3 n=normalize(vN),v=normalize(cam-vO);if(dot(n,v)<0.&&vP>3.5)n=-n;
         float day=smoothstep(-.12,.16,alt),low=exp(-alt*alt/.018),nv=max(dot(n,v),0.);
-        vec3 c=vec3(.86,.875,.89),glow=vec3(0.);float gloss=.9,metal=0.,ao=1.;
+        vec3 c=vec3(.86,.875,.89),glow=vec3(0.);float gloss=.9,metal=0.,ao=1.,see=1.;
         if(vP<.5){ // body: white over a grey belly, the tail's colour running up from behind, windows, doors, windscreen
           c=mix(vec3(.52,.55,.59),c,smoothstep(-.030,-.024,vO.y));
           c=mix(c,tail,smoothstep(-.002,.002,vO.z-.262-vO.y*1.1+pow(max(vO.y,0.),1.)*.4));
@@ -2735,10 +2856,31 @@ const rideModel=(()=>{const g=new THREE.Group();g.visible=false;scene.add(g);
           float cut=min(min(abs(s-.075),abs(s-.185)),min(abs(s-.35),abs(s-.435)));gap=max(gap,line(cut,.0007)*step(.6,vT.x));gap=max(gap,.45*line(fract(s*18.)-.5,.008)*step(vT.x,.6));
           c*=1.-.5*gap;c=mix(c,tail,step(.468,s)*.95);ao=.6+.4*smoothstep(.04,.13,s);}
         else if(vP<2.5){c=mix(tail,tail*1.25+.04,smoothstep(.05,.2,vO.y));c*=1.-.45*line(vT.x-.7,.004);metal=1.-smoothstep(.03,.05,vT.x);
-          glow+=tail*.20*(1.-day)*smoothstep(.02,.14,vO.y);} // lit from the stabilisers at night, as airlines do
+          if(own>2.5)c=mix(vec3(.86,.875,.89),tail,smoothstep(.69,.71,vT.x));
+          glow+=tail*.20*(1.-day)*smoothstep(.02,.14,vO.y)*step(own,-.5);} // lit from the stabilisers at night, as airlines do
         else if(vP<3.5){c=mix(vec3(.84,.86,.88),tail,.0);c*=1.-.35*line(vT.y+.05,.02);}
         else if(vP<4.5){c=vec3(.72,.73,.75);metal=1.;}
-        else{c=vec3(.035,.04,.05);gloss=.3;}
+        else if(vP<5.5){c=vec3(.035,.04,.05);gloss=.3;}
+        else if(vP<6.5){ // a small aircraft's body. own: 0 white with a stripe, 1 a helicopter in its own colour, 2 an airship, 3 plain, 4 a clear balloon
+          float dy=vO.y-glass.z,a=fwidth(vO.z)+fwidth(vO.y)+1e-5;
+          if(own<.5){float up=vO.y-.05*smoothstep(-.1,.45,vO.z);c=mix(c,tail,smoothstep(-.034,-.034+a,up)*smoothstep(-.012,-.012-a,up));c=mix(c,tail*.55,smoothstep(-.012,-.012+a,up)*smoothstep(-.006,-.006-a,up));}
+          else if(own<1.5){c=mix(tail*1.15+.02,vec3(.86,.875,.89),smoothstep(-.046-a,-.046,vO.y)*smoothstep(-.034+a,-.034,vO.y));c=mix(c,tail*.6,smoothstep(-.060,-.060-a,vO.y));}
+          else if(own<2.5){c=vec3(.74,.77,.81);c=mix(c,tail,smoothstep(.030+a,.030,abs(vO.y-.035-.12*vO.z)));c*=1.-.10*line(fract(vT.x*12.)-.5,.01);}
+          float g=smoothstep(0.,a,dy)*smoothstep(0.,a,glass.w-vO.y)*smoothstep(0.,a,vO.z-glass.x-lean.x*dy)*smoothstep(0.,a,glass.y+lean.y*dy-vO.z);
+          vec4 q=abs(vO.z-posts-dy*.12);g*=smoothstep(.0035,.0035+a,min(min(q.x,q.y),min(q.z,q.w)));
+          float w=boxy(vec2(vO.y-win.w,(fract((vO.z-win.x)/win.z)-.5)*win.z),vec2(.0115,.0105),.009);g=max(g,smoothstep(a,-a,w)*step(win.x,vO.z)*step(vO.z,win.y));
+          c=mix(c,vec3(.035,.05,.065),g);gloss=mix(.9,1.25,g);glow+=vec3(1.,.78,.5)*g*.13*(1.-day);
+          ao=.70+.30*smoothstep(-.08,.03,vO.y);}
+        else if(vP<7.5){ // a balloon: panels of cloth in two colours, its own and gold, stepping round as they rise
+          vec3 hue=tail/max(max(tail.r,tail.g),tail.b);float k=mod(floor(vT.x*16.)+floor(vT.y*9.+.5),4.);
+          c=k<.5?hue*.85+.04:k<1.5?vec3(.95,.70,.20):k<2.5?hue*.62+.02:vec3(.93,.90,.84);
+          c*=1.-.25*line(fract(vT.x*16.+.5)-.5,.02);gloss=.12;glow=c*.16*day;
+          if(own>3.5){c=vec3(.86,.90,.94)*(1.-.18*line(fract(vT.x*16.+.5)-.5,.03));glow=vec3(0.);gloss=.7;see=.62+.38*pow(1.-nv,2.);}}
+        else if(vP<8.5){c=own>3.5?vec3(.80,.82,.84):mix(vec3(.40,.25,.13),vec3(.56,.37,.20),step(.5,fract(vT.x*7.+.5*floor(vT.y*170.))));gloss=.15;}
+        else{ // a small aircraft's wings and tail: white, the moving parts drawn as fine gaps, the tips in its colour
+          float s=abs(vO.x);c*=1.-.4*line(vT.x-.74,.004)*step(.06,s);
+          if(own<.5)c=mix(c,tail,step(.84,vT.y));else if(own<2.5)c=tail;else c=mix(c,vec3(.80,.16,.12),step(.93,vT.y));
+          ao=.66+.34*smoothstep(.04,.12,s);}
         c*=c*.35+.65;
         vec3 r=reflect(-v,n),h=normalize(sun+v);
         vec3 amb=mix(around(vec3(0.,-1.,0.),day,low),around(vec3(n.x*.3,1.,n.z*.3),day,low),n.y*.5+.5)*1.02+around(vec3(n.x,.02,n.z),day,low)*.55;
@@ -2751,7 +2893,7 @@ const rideModel=(()=>{const g=new THREE.Group();g.visible=false;scene.add(g);
           +vec3(.55,.65,.85)*pow(max(dot(n,normalize(normalize(vec3(-.45,.8,.55))+v)),0.),60.)*.22*(1.-day)*gloss;
         vec3 col=mix(dif,dif*.3,metal)+spec+glow;
         col+=vec3(1.,.12,.07)*beacon*.55*max(dot(n,normalize(vec3(0.,sign(vO.y)*.09,-.02)-vO*vec3(1.,1.,.8))),0.)*exp(-dot(vO,vO)*90.)*(1.-.7*day);
-        col=col*(1.+col*.12)/(1.+col*.32);gl_FragColor=vec4(pow(col,vec3(.88)),1.);}`}));
+        col=col*(1.+col*.12)/(1.+col*.32);gl_FragColor=vec4(pow(col,vec3(.88)),see);}`}));
   skin.renderOrder=4;skin.frustumCulled=false;g.add(skin);
   // lights: red on the left wingtip, green on the right, white at the tail, white strobes, a red beacon above and below
   const lampU={px:{value:1},near:{value:1},flash:{value:new THREE.Vector3()},day:{value:0}};
@@ -2760,9 +2902,13 @@ const rideModel=(()=>{const g=new THREE.Group();g.visible=false;scene.add(g);
       void main(){float on=kind.x<.5?1.:kind.x<1.5?flash.x:flash.y;vC=color*on*mix(1.,.55,day);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);gl_PointSize=on<.02?0.:max(2.,kind.y*px*near*mix(1.,.6,day));}`,
     fragmentShader:'varying vec3 vC;void main(){float r=length(gl_PointCoord-.5)*2.;if(r>1.)discard;float a=exp(-r*r*60.)*1.6+exp(-r*r*7.)*.34*(1.-r);gl_FragColor=vec4(mix(vC,vec3(1.),exp(-r*r*110.)*.8)*a,a);}'}));
   lamps.renderOrder=5;lamps.frustumCulled=false;g.add(lamps);
-  // propellers: a faint blur
-  const disc=new THREE.Mesh(new THREE.BufferGeometry(),new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,uniforms:{al:{value:.5}},vertexShader:'varying vec2 vT;void main(){vT=uv-.5;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-    fragmentShader:'uniform float al;varying vec2 vT;void main(){float r=length(vT)*2.;gl_FragColor=vec4(vec3(al),(.10+.10*smoothstep(.86,.95,r))*smoothstep(1.,.97,r));}'}));
+  // propellers: a faint blur. Rotors: the same, with their blades (`blades` of them) sweeping round slowly enough to see
+  const disc=new THREE.Mesh(new THREE.BufferGeometry(),new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,extensions:{derivatives:true},uniforms:{al:{value:.5},spin:{value:0}},
+    vertexShader:'attribute float blades;varying vec2 vT;varying float vB;void main(){vT=uv-.5;vB=blades;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+    fragmentShader:`uniform float al;uniform float spin;varying vec2 vT;varying float vB;void main(){float r=length(vT)*2.,a=(.10+.10*smoothstep(.86,.95,r))*smoothstep(1.,.97,r);
+      if(vB>.5){float gap=6.2832/vB,back=mod(atan(vT.y,vT.x)-spin,gap),q=min(back,gap-back)*r,e=(fwidth(vT.x)+fwidth(vT.y))*1.5;
+        a=max(a*.8+.22*exp(-back*2.6)*smoothstep(1.,.97,r),.85*smoothstep(.022+e,.022,q)*smoothstep(1.,.985,r));}
+      gl_FragColor=vec4(vec3(al),a);}`}));
   disc.renderOrder=4.5;disc.frustumCulled=false;g.add(disc);
   // vapour: forms a little behind each engine, swells, curls and thins out. Each trail is a ribbon that always faces the camera
   const vapU={cam:u.cam,sun:u.sun,alt:u.alt,time:{value:0},op:{value:0}};
@@ -2781,29 +2927,32 @@ const rideModel=(()=>{const g=new THREE.Group();g.visible=false;scene.add(g);
         a*=mix(.30,.62,day)*op;gl_FragColor=vec4(c,a);}`}));
   vapour.renderOrder=3.5;vapour.frustumCulled=false;g.add(vapour);
   const made={};
-  function build(kind){if(made[kind])return made[kind];const s=skinGeo(kind),{tip,engines,fin}=s.userData;
+  function build(kind){if(made[kind])return made[kind];const s=skinGeo(kind),{tip,engines,props,end,mid,look}=s.userData,small=look.own>=0;
     const L=new THREE.BufferGeometry(),lp=[],lc=[],lk=[],lamp=(x,y,z,c,k,px)=>{lp.push(x,y,z);lc.push(...c);lk.push(k,px);};
-    const tz=tip[2]+tip[3]*.4,W=kind==='prop'?tip:[tip[0]-.012,tip[1]-.035,tip[2]-.03,.03];
-    lamp(-W[0],W[1],W[2],[1,.10,.06],0,20);lamp(W[0],W[1],W[2],[.08,1,.32],0,20);lamp(0,.036,.5,[1,.95,.86],0,14);
-    lamp(-tip[0],tip[1],tz,[.95,.98,1],1,64);lamp(tip[0],tip[1],tz,[.95,.98,1],1,64);lamp(0,.037,.502,[.95,.98,1],1,44);
-    lamp(0,.055,-.05,[1,.10,.06],2,40);lamp(0,-.056,.0,[1,.10,.06],2,40);
+    if(tip){const tz=tip[2]+tip[3]*.4,W=small||kind==='prop'?tip:[tip[0]-.012,tip[1]-.035,tip[2]-.03,.03],q=small?.7:1;
+      lamp(-W[0],W[1],W[2],[1,.10,.06],0,20*q);lamp(W[0],W[1],W[2],[.08,1,.32],0,20*q);lamp(0,...end,[1,.95,.86],0,14*q);
+      lamp(-tip[0],tip[1],tz,[.95,.98,1],1,64*q);lamp(tip[0],tip[1],tz,[.95,.98,1],1,64*q);lamp(0,end[0]+.001,end[1]+.002,[.95,.98,1],1,44*q);
+      lamp(0,mid[0],-.05,[1,.10,.06],2,40*q);lamp(0,mid[1],.0,[1,.10,.06],2,40*q);}
     L.setAttribute('position',new THREE.Float32BufferAttribute(lp,3));L.setAttribute('color',new THREE.Float32BufferAttribute(lc,3));L.setAttribute('kind',new THREE.Float32BufferAttribute(lk,2));
     const V=new THREE.BufferGeometry(),vp=[],vt=[],vi=[];
-    if(kind!=='prop')for(const [x,y,z] of engines)for(const k of [1,-1]){const o=vp.length/3,n=60;for(let i=0;i<=n;i++)for(const e of [-1,1]){vp.push(x*k,y,z+.1);vt.push(7*Math.pow(i/n,1.6),e);}
+    if(!props.length)for(const [x,y,z] of engines)for(const k of [1,-1]){const o=vp.length/3,n=60;for(let i=0;i<=n;i++)for(const e of [-1,1]){vp.push(x*k,y,z+.1);vt.push(7*Math.pow(i/n,1.6),e);}
       for(let i=0;i<n;i++){const a=o+i*2;vi.push(a,a+1,a+2,a+1,a+3,a+2);}}
     V.setAttribute('position',new THREE.Float32BufferAttribute(vp,3));V.setAttribute('uv2',new THREE.Float32BufferAttribute(vt,2));V.setIndex(vi);
-    const D=new THREE.BufferGeometry(),dp=[],dt=[];
-    if(kind==='prop')for(const [x,y,z,q] of engines)for(const k of [1,-1])for(const [a,b] of [[-1,-1],[1,-1],[1,1],[-1,-1],[1,1],[-1,1]]){dp.push(x*k+a*.075,y+b*.075,z-.042*q);dt.push((a+1)/2,(b+1)/2);}
-    D.setAttribute('position',new THREE.Float32BufferAttribute(dp,3));D.setAttribute('uv',new THREE.Float32BufferAttribute(dt,2));
-    return made[kind]={s,L,V,D};}
+    const D=new THREE.BufferGeometry(),dp=[],dt=[],db=[];
+    for(const [x,y,z,r,faces,blades] of props)for(const [a,b] of [[-1,-1],[1,-1],[1,1],[-1,-1],[1,1],[-1,1]]){dp.push(...faces==='z'?[x+a*r,y+b*r,z]:faces==='y'?[x+a*r,y,z+b*r]:[x,y+a*r,z+b*r]);dt.push((a+1)/2,(b+1)/2);db.push(blades);}
+    D.setAttribute('position',new THREE.Float32BufferAttribute(dp,3));D.setAttribute('uv',new THREE.Float32BufferAttribute(dt,2));D.setAttribute('blades',new THREE.Float32BufferAttribute(db,1));
+    return made[kind]={s,L,V,D,look,lit:!!tip,spins:!!props.length,jets:!props.length&&!!engines.length};}
   const inv=new THREE.Quaternion();
-  return {g,parts:[skin,lamps,vapour,disc],ready(){const m=build('twin');skin.geometry=m.s;lamps.geometry=m.L;vapour.geometry=m.V;disc.geometry=build('prop').D;},
-    dress(p){const k=planeKind(p),m=build(k);skin.geometry=m.s;lamps.geometry=m.L;vapour.geometry=m.V;disc.geometry=m.D;disc.visible=k==='prop';this.vap=k!=='prop'&&p.alt>26000;
-      const code=/^[A-Z]{3}\d/.test(p.cs)?p.cs.slice(0,3):'';u.tail.value.setHex(TAILS[code]||[0x274b7a,0x7a2530,0x2c6a5a,0x3a4552,0x8a5a22][parseInt(p.hex.slice(-2),16)%5]);},
+  return {g,size:1,tilt:0,parts:[skin,lamps,vapour,disc],ready(){const m=build('twin');skin.geometry=m.s;lamps.geometry=m.L;vapour.geometry=m.V;disc.geometry=build('prop').D;},
+    dress(p){const k=planeKind(p),m=build(k);skin.geometry=m.s;lamps.geometry=m.L;vapour.geometry=m.V;disc.geometry=m.D;disc.visible=m.spins;lamps.visible=this.lit=m.lit;this.vap=m.jets&&p.alt>26000;this.size=modelSize(p);
+      u.own.value=m.look.own;if(m.look.own>=0)for(const n of ['glass','lean','posts','win'])u[n].value.fromArray(m.look[n]);
+      this.tilt=p.cls===7&&p.gs>30?-.075:0;  // a helicopter leans into its flight
+
+      const code=/^[A-Z]{3}\d/.test(p.cs)?p.cs.slice(0,3):'';u.tail.value.setHex(m.look.own<0&&TAILS[code]||(m.look.own<0?[0x274b7a,0x7a2530,0x2c6a5a,0x3a4552,0x8a5a22]:[0x2c69c0,0xc4362e,0x23936a,0xe2a21f,0xd8602a])[parseInt(p.hex.slice(-2),16)%5]);},
     // place it, then hand the shaders the sun and the camera as the plane sees them
     light(t,eye){inv.copy(g.quaternion).invert();u.sun.value.copy(sunU.value).applyQuaternion(inv);u.cam.value.copy(eye).sub(g.position).applyQuaternion(inv).divideScalar(g.scale.x);
       u.alt.value=sunU.value.dot(rideUp);const day=smooth(-.12,.16,u.alt.value),c=t%1400,b=t%1100;
-      lampU.flash.value.set(reduce?.5:c<60||c>160&&c<220?1:0,reduce?.5:Math.max(0,1-Math.abs(b-120)/110),0);u.beacon.value=lampU.flash.value.y;lampU.day.value=day;disc.material.uniforms.al.value=lerp(.18,.8,day);
+      lampU.flash.value.set(reduce?.5:c<60||c>160&&c<220?1:0,reduce?.5:Math.max(0,1-Math.abs(b-120)/110),0);u.beacon.value=this.lit?lampU.flash.value.y:0;lampU.day.value=day;disc.material.uniforms.al.value=lerp(.18,.8,day);disc.material.uniforms.spin.value=reduce?.6:t/1000*7%(2*Math.PI);
       const dist=u.cam.value.length();lampU.px.value=dprNow()*clamp(innerHeight/800,.7,1.3);lampU.near.value=clamp(5.2/dist,.12,1.5);
       vapU.time.value=reduce?0:(t/1000*.10)%1000;vapU.op.value=clamp((14-dist)/6,0,1);vapour.visible=this.vap&&vapU.op.value>0;}};})();
 // down among the planes there is air to look through: a blue sky by day and haze that softens the horizon, warm towards a low sun
@@ -2852,23 +3001,24 @@ const wrapPi=a=>a-2*Math.PI*Math.round(a/(2*Math.PI));
 // where the plane is and which way it points; then the camera D away from it, `pitch` above it and turned by `yaw`.
 // Straight above (pitch 90 degrees) this is the map seen from over the plane; low down it is the view from behind.
 // One formula covers both, so flying in or out is a single curve with nothing to join.
-const rideBack=new THREE.Vector3(),rideRight=new THREE.Vector3(),rideEye=new THREE.Vector3(),rideAim=new THREE.Vector3(),rideTop=new THREE.Vector3(),rideRes=new THREE.Quaternion(),rideID=new THREE.Quaternion(),rideTurnQ=new THREE.Quaternion();
+const rideX=new THREE.Vector3(1,0,0),rideBack=new THREE.Vector3(),rideRight=new THREE.Vector3(),rideEye=new THREE.Vector3(),rideAim=new THREE.Vector3(),rideTop=new THREE.Vector3(),rideRes=new THREE.Quaternion(),rideID=new THREE.Quaternion(),rideTurnQ=new THREE.Quaternion();
 function placeRide(p){predict(p,simNow());rideUp.copy(p.pos).normalize();rideAt.copy(rideUp).multiplyScalar(altR(p.alt));
   rideRight.crossVectors(p.T,rideUp).normalize();rideBack.crossVectors(rideRight,rideUp).normalize();
-  rideModel.g.quaternion.setFromRotationMatrix(rideM.makeBasis(rideRight,rideUp,rideBack));rideModel.g.position.copy(rideAt);}
+  rideModel.g.quaternion.setFromRotationMatrix(rideM.makeBasis(rideRight,rideUp,rideBack));if(rideModel.tilt)rideModel.g.quaternion.multiply(rideRes.setFromAxisAngle(rideX,rideModel.tilt));rideModel.g.position.copy(rideAt);}
 function rideView(D,pitch,yaw){const b=rideV.copy(rideBack).applyAxisAngle(rideUp,yaw),c=Math.cos(pitch),s=Math.sin(pitch);
   rideEye.copy(rideAt).addScaledVector(b,c*D).addScaledVector(rideUp,s*D);rideAim.copy(rideAt).addScaledVector(rideUp,D*.06*c);
   rideTop.copy(rideUp).multiplyScalar(c).addScaledVector(b,-s);rideQ.setFromRotationMatrix(rideM.lookAt(rideEye,rideAim,rideTop));}
 const northYaw=p=>{const f=frameAt(rideUp);return Math.atan2(p.T.dot(f.east),p.T.dot(f.north));};
 // far away the model is about the size of the arrow it stands in for; it grows as the camera comes in
-const showModel=(t,D)=>{rideModel.g.scale.setScalar(.00074*Math.pow(D/RIDE_DIST,D>RIDE_DIST?.6:.7));rideModel.light(t,camera.position);};
+const showModel=(t,D)=>{rideModel.g.scale.setScalar(.00074*rideModel.size*Math.pow(D/RIDE_DIST,D>RIDE_DIST?.6:.7));rideModel.light(t,camera.position);};
 function rideLines(){applyTrails();buildRoute();}
-const canRide=p=>p.cls<8;  // there's no 3D model of a glider, balloon or drone
+const canRide=p=>p.type!=='PARA';  // the only kind with no 3D model
 function startRide(p,instant){if(!p||p.landed||p===ride.p||!canRide(p))return;zoom.on=false;if(RP.on)closeReplay();closeRoutes();if(!$('info').hidden)setAbout(false);
   uncover();fly=null;leave.p=null;warmRide(true);const hop=!!ride.p,now=simNow();rideModel.dress(p);placeRide(p);
   const from=camera.position.clone(),w=ang(from.clone().normalize(),p.pos),D0=Math.max(from.length()-rideAt.length(),RIDE_DIST),yaw0=northYaw(p);
   Object.assign(ride,{p,start:now,flown0:p.B?p.Dk-p.rem:0,k:0,dur:instant||reduce?1:hop?1500:2400+800*w/Math.PI,from,fromQ:camera.quaternion.clone(),hop,settled:false,hudAt:0,D0,yaw0,wait:.3*w/Math.PI,mix0:rideMix,last:performance.now()});
-  ride.used0=rideUsed(p);if(!hop)Object.assign(ride,{yaw:0,pitch:RIDE_PITCH,dist:RIDE_DIST,yawC:0,pitchC:RIDE_PITCH,distC:RIDE_DIST,backD:clamp(D0,.3,1.6)});
+  const near=RIDE_DIST*Math.min(1,Math.sqrt(rideModel.size));  // a little closer to a small one
+  ride.used0=rideUsed(p);if(!hop)Object.assign(ride,{yaw:0,pitch:RIDE_PITCH,dist:near,yawC:0,pitchC:RIDE_PITCH,distC:near,backD:clamp(D0,.3,1.6)});
   if(!hop){ // what is left between the curve's first view and the real one: a turn round the Earth, and a small remainder
     ride.arc=new THREE.Quaternion().setFromUnitVectors(rideUp,from.clone().normalize());rideView(D0,Math.PI/2,yaw0);
     ride.offP=from.clone().sub(rideEye.applyQuaternion(ride.arc));ride.offQ=ride.fromQ.clone().multiply(rideQ.premultiply(ride.arc).invert());}
@@ -2879,7 +3029,7 @@ function startRide(p,instant){if(!p||p.landed||p===ride.p||!canRide(p))return;zo
   select(p);applyTrails();setHash('follow/'+encodeURIComponent(p.cs||p.hex));
   const al=/^[A-Z]{3}\d/.test(p.cs)?DATA.airlines[p.cs.slice(0,3)]:null;
   $('rideCs').textContent=p.cs||p.hex.toUpperCase();
-  $('rideSub').textContent=[p.B?AP[p.o][1]+' to '+AP[p.d][1]:'No route on file',al&&al[0],p.type].filter(Boolean).join(' · ');
+  $('rideSub').textContent=[p.B?AP[p.o][1]+' to '+AP[p.d][1]:'No route on file',al&&al[0],p.cls>6?planeName(p)||CLS[p.cls]:p.type].filter(Boolean).join(' · ');
   $('rideAlt').textContent=fmt(p.alt)+' ft';$('rideGs').textContent=fmt(p.gs*1.852)+' km/h';
   $('rideEtaBox').hidden=$('rideTrack').hidden=!p.B;$('ride').hidden=false;rideHud();
   if(!hop)$('rideStop').focus({preventScroll:true});}
@@ -2902,7 +3052,7 @@ canvas.addEventListener('pointerdown',()=>{leave.rate=2.5;});
 function stopRide(){const p=ride.p;if(!p)return;const had=$('ride').contains(document.activeElement);endRide(true);select(p);
   if(had&&$('rideBtn'))$('rideBtn').focus({preventScroll:true});}
 $('rideStop').addEventListener('click',stopRide);
-function rideZoom(f){ride.dist=clamp(ride.dist*f,.0014,.05);}
+function rideZoom(f){ride.dist=clamp(ride.dist*f,.0014*Math.min(1,rideModel.size),.05);}
 function rideTurn(a,b){ride.yaw+=a;ride.pitch=clamp(ride.pitch+b,.06,1.45);}
 const ridePtrs=new Map();
 canvas.addEventListener('pointerdown',e=>{if(ride.p)ridePtrs.set(e.pointerId,[e.clientX,e.clientY]);});
@@ -2935,12 +3085,13 @@ function rideHud(){const p=ride.p;if(!p)return;const set=(id,v)=>{const el=$(id)
   const burned=Math.max(0,rideUsed(p)-ride.used0),km=p.B?p.Dk-p.rem-ride.flown0:p.gs*1.852*(simNow()-ride.start)/3.6e6;
   if(p.B&&state.mode==='elec'){const e=elecState(p,state.dens);set('rideLabel','Battery left, if electric');set('rideBig',fmt(Math.max(0,e.batt*100),2));set('rideUnit','%');}
   else if(p.B){set('rideLabel','Estimated fuel on board');set('rideBig',fmt(fuelState(p).rem));set('rideUnit','kg');}
+  else if(noFuel(p)){set('rideLabel','Covered since you joined');set('rideBig',fmt(km,1));set('rideUnit','km');}
   else{set('rideLabel','Typical fuel burn');set('rideBig',fmt(p.burnEff));set('rideUnit','kg an hour');}
   if(p.B){const f=progress(p)*100+'%';$('rideDone').style.width=f;$('rideMe').style.left=f;set('rideEta',dur(p.rem/(Math.max(p.gs,150)*1.852)));}
-  const cap=p.est?24:p.B?MAX_EXTRAP_H:MAX_DRIFT_H,held=simNow()-p.t0>cap*3.6e6;
+  const cap=p.est?24:p.B?MAX_EXTRAP_H:p.cls>6?MAX_WANDER_H:MAX_DRIFT_H,held=simNow()-p.t0>cap*3.6e6;
   // the model has all of the trip's fuel used by the last 100 km or so, when a jet glides down with its engines near idle
   const idle=p.B&&p.fm&&p.fm[0]&&usedAt(p,p.Dk-p.rem)>=p.fm[0]-p.fm[2]-1;
-  const html=held?'Holding here until newer flight data arrives.':idle?'On its way down with the engines near idle, so it burns very little from here.':'Since you joined: about <b>'+fmt(burned,1).replace(/^(\d+)$/,'$1.0')+' kg</b> burned over <b>'+fmt(km,1).replace(/^(\d+)$/,'$1.0')+' km</b>'+(p.est?' · estimated position':'');
+  const html=held?'Holding here until newer flight data arrives.':idle?'On its way down with the engines near idle, so it burns very little from here.':noFuel(p)?['Gliders ride rising air, so there is no fuel to estimate.','Balloons go where the wind takes them, so there is no fuel to estimate.','There are no fuel figures for drones.'][p.cls-8]:'Since you joined: about <b>'+fmt(burned,1).replace(/^(\d+)$/,'$1.0')+' kg</b> burned over <b>'+fmt(km,1).replace(/^(\d+)$/,'$1.0')+' km</b>'+(p.est?' · estimated position':'');
   if(ride.note!==html){ride.note=html;$('rideNote').innerHTML=html;}}
 
 // ---------- the tour: region by region, each with one line about the planes there ----------
