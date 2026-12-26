@@ -242,7 +242,6 @@ body.routes-on .city:not(.end){display:none}
 .tool .tl{position:absolute;left:50%;bottom:calc(100% + 14px);transform:translateX(-50%);display:flex;align-items:center;gap:8px;padding:6px 10px;border-radius:6px;border:1px solid var(--line-2);background:var(--panel);font-size:12.5px;line-height:1.3;white-space:nowrap;pointer-events:none;opacity:0;visibility:hidden;transition:opacity .12s}
 .tool.named{display:flex;align-items:center;gap:8px;width:auto;padding:0 12px 0 10px;font-size:13px}
 .tool-more{position:relative}
-#moreTools:has(+.tool-menu [aria-pressed="true"])::after{content:'';position:absolute;left:25px;top:8px;width:6px;height:6px;border-radius:50%;background:var(--accent)}  /* something in the menu is on */
 #moreTools[aria-expanded="true"]{background:rgba(255,255,255,.16)}
 .tool-menu{position:absolute;right:0;bottom:calc(100% + 14px);width:max-content;min-width:250px;padding:6px;display:flex;flex-direction:column;gap:2px;background:var(--panel)}
 .mi{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:12px;padding:9px 12px 9px 10px;border-radius:6px;font-size:14px;line-height:1.3;color:var(--text)}
@@ -356,6 +355,8 @@ body.riding #card,body.riding #board,body.riding .bar,body.riding .key,body.ridi
   body.card-open .bar{display:none}
   .gauge svg{width:172px}
   .bar{left:16px;right:16px;transform:none;width:auto;max-width:none;align-items:stretch}
+  /* the key is one run of entries, to take fewer lines */
+  .key{display:flex;flex-wrap:wrap;gap:4px 14px}.key .key-list{display:contents}.key .wide{display:none}
   /* one row: names go under their icons, the menu is as wide as the toolbar, and pinching zooms */
   .tools .seg{flex:1}.bar .seg button{flex:1;text-align:center}
   .tools .grp{margin-left:2px;padding-left:4px}
@@ -366,7 +367,6 @@ body.riding #card,body.riding #board,body.riding .bar,body.riding .key,body.ridi
   .tool-more{position:static}
   .tool-menu{left:0;right:0;width:auto;bottom:calc(100% + 8px)}
   .mi{padding:13px 12px;font-size:15px}.mi kbd{display:none}
-  #moreTools:has(+.tool-menu [aria-pressed="true"])::after{left:38px;top:8px}
   .slider{justify-content:center}
   .now{font-size:15px}
   .seg button{padding:10px 8px}
@@ -454,7 +454,7 @@ html.still-mode body>:not(#globe){display:none!important}
     <li><b>Tap an airport</b> (a small ring with its code, or a city when you're zoomed out) to see its arrivals and departures streaming in and out, and the fuel they burned.</li>
     <li><b>The glow between day and night</b> is where the sun is rising or setting. It moves with the real sun. Ask “flying through sunset” to see which planes are in it, or pick a plane to see when it meets the next one.</li>
     <li><b>Top routes</b> draws the 20 routes burning the most fuel right now. The thicker and brighter the arc, the more fuel an hour. Pick one to see it on its own.</li>
-    <li><b>Clouds and storms</b>, under More, lays the latest satellite picture of the clouds over the globe, about an hour old. Violet marks the coldest, tallest cloud tops, where thunderstorms usually are. Watch how flights bend around them.</li>
+    <li><b>The clouds</b> are the latest satellite picture, about an hour old. Violet marks the coldest, tallest cloud tops, where thunderstorms usually are. Watch how flights bend around them. Turn the clouds off under More.</li>
     <li><b>Replay</b> plays back the last day of air traffic.</li>
     <li><b>Tour the world</b>, under More, flies slowly from region to region. It also starts by itself when the page is left alone for a minute. Click or scroll to take over.</li>
     <li><b>If electric</b> asks whether each flight could be flown on batteries as heavy as its full fuel load: white makes it, red runs out. Type “electric” in the search box to open it, then drag the slider to try better batteries (today's best are about 300 Wh/kg).</li>
@@ -933,9 +933,9 @@ function updateTiles(now){
 
 // ---------- weather: the latest clouds and storms, from weather satellites (tools/make_weather.py) ----------
 // One grey picture of the whole globe: values up to 200 are how thick the cloud is, above that how tall a storm is.
-// Nothing is fetched until someone turns it on. It is drawn like the close-up tiles (no depth test, cut at the horizon),
+// It is on unless someone turns it off (remembered) or the device is slow, and is fetched only once the globe is up. It is drawn like the close-up tiles (no depth test, cut at the horizon),
 // above them and under the borders and planes, and it thins out close to the ground, where its 10 km pixels would only be a haze.
-const wx={on:false,t:0,mesh:null,loading:false,op:{value:0},horizon:{value:1}};
+const wx={on:false,auto:false,t:0,mesh:null,loading:false,op:{value:0},horizon:{value:1}};
 const wxFS=`uniform sampler2D map;uniform vec2 px;uniform float half0;uniform float latMax;uniform float dim;uniform float op;uniform float horizon;uniform vec3 sun;
   varying vec2 vUv;varying vec3 vN;varying vec3 vV;varying vec3 vW;
   ${DUSK_GL}
@@ -951,9 +951,9 @@ const wxFS=`uniform sampler2D map;uniform vec2 px;uniform float half0;uniform fl
     vec2 e=px*1.5;float gx=texture2D(map,uv+vec2(e.x,0.)).g-texture2D(map,uv-vec2(e.x,0.)).g,gy=texture2D(map,uv+vec2(0.,e.y)).g-texture2D(map,uv-vec2(0.,e.y)).g;
     vec3 east=normalize(cross(vec3(0.,1.,0.),w)),north=cross(w,east),n=normalize(w-.9*(gx*east+gy*north));
     float sd=dot(w,sun),day=smoothstep(-.10,.14,sd),lit=clamp(.62+.30*dot(n,sun)+1.1*(dot(n,sun)-sd),.3,1.);
-    vec3 col=duskOn(mix(vec3(.31,.36,.46)*(.55+.6*top)*(1.+1.6*(dot(n,normalize(w+.8*east+.5*north))-dot(w,normalize(w+.8*east+.5*north)))),vec3(.92,.95,.99)*lit*(.8+.2*top),day),sd);
-    col=mix(col,vec3(.62,.47,1.)*mix(.72,.9*lit+.1,day),storm*.8);
-    float a=cloud*mix(.62,.82,day);a=mix(a,.85,storm*.8);
+    vec3 col=duskOn(mix(vec3(.31,.36,.46)*(.55+.6*top)*(1.+1.6*(dot(n,normalize(w+.8*east+.5*north))-dot(w,normalize(w+.8*east+.5*north)))),vec3(.80,.84,.90)*lit*(.8+.2*top),day),sd);  // a little under white, so pale planes stand out
+    col=mix(col,vec3(.50,.35,.88)*mix(.72,.9*lit+.1,day),storm*.85);
+    float a=cloud*mix(.62,.74,day);a=mix(a,.85,storm*.8);
     gl_FragColor=vec4(col*dim,a*op*smoothstep(0.,.12,max(dot(normalize(vN),normalize(vV)),0.)));}`;
 function wxBuild(tex,latMax){const g=new THREE.Group();
   [0,1].forEach(i=>{const m=new THREE.Mesh(new THREE.SphereGeometry(1.001,96,160,i*Math.PI,Math.PI),new THREE.ShaderMaterial({transparent:true,depthTest:false,depthWrite:false,vertexShader:tileVS,fragmentShader:wxFS,
@@ -962,18 +962,20 @@ function wxBuild(tex,latMax){const g=new THREE.Group();
 async function loadWeather(){if(wx.mesh||wx.loading)return;wx.loading=true;
   try{const r=await fetch('weather.json',{cache:'no-cache'});if(!r.ok)throw r.status;const w=await r.json();
     if(Date.now()/1000-w.t>12*3600)throw 'too old';
-    const tex=await new Promise((ok,no)=>new THREE.TextureLoader().load('weather.webp?v='+w.t,ok,undefined,no));
+    const pic=f=>new Promise((ok,no)=>new THREE.TextureLoader().load(f+'?v='+w.t,ok,undefined,no));
+    const tex=await(FH_LITE||PHONE()?pic('weather-small.webp').catch(()=>pic('weather.webp')):pic('weather.webp'));  // half the width on phones
     tex.minFilter=THREE.LinearMipmapLinearFilter;tex.anisotropy=renderer.capabilities.getMaxAnisotropy();
     wx.t=w.t*1000;wx.mesh=wxBuild(tex,w.lat);renderKey();
-  }catch(e){console.warn('Weather failed to load',e);if(wx.on){setWeather(false);toast('The latest clouds aren\'t available right now. Try again in a while.');}}
+  }catch(e){console.warn('Weather failed to load',e);if(wx.on){if(!wx.auto)toast('The latest clouds aren\'t available right now. Try again in a while.');setWeather(false,true);}}
   wx.loading=false;}
-function setWeather(on){wx.on=on;$('wxBtn').setAttribute('aria-pressed',on?'true':'false');try{localStorage.setItem('fh-weather',on?'1':'0');}catch(e){}
+// auto: the page's own doing, so not remembered as the visitor's choice
+function setWeather(on,auto){wx.on=on;wx.auto=!!auto;$('wxBtn').setAttribute('aria-pressed',on?'true':'false');if(!auto)try{localStorage.setItem('fh-clouds',on?'1':'0');}catch(e){}
   if(on)loadWeather();renderKey();}
 function updateWeather(d,dt){if(!wx.mesh)return;  // the replay shows past hours, and these clouds are from now
   const want=wx.on&&!RP.on?lerp(.3,1,clamp((d-1.02)/.13,0,1)):0,o=wx.op;
   o.value+=(want-o.value)*(reduce?1:1-Math.exp(-dt/180));if(Math.abs(want-o.value)<.004)o.value=want;
   wx.mesh.visible=o.value>0;wx.horizon.value=1/d;}
-$('wxBtn').addEventListener('click',()=>{setWeather(!wx.on);if(wx.on&&RP.on)toast('Clouds show again when you leave the replay.');});
+$('wxBtn').addEventListener('click',()=>{wx.touched=true;setWeather(!wx.on);if(wx.on&&RP.on)toast('Clouds show again when you leave the replay.');});
 
 // earth texture: NASA imagery, plus country borders and names drawn on top
 let countryIds=[];
@@ -1694,8 +1696,8 @@ function renderKey(){
   $('key').innerHTML='<ul class="key-list">'+(routes.on?'<li>Less fuel <span class="wedge"></span> More fuel an hour</li>':state.mode==='elec'
     ?sw(C_OK,'Makes it on batteries')+sw(C_DEAD,'Runs out')
     :'<li>Landing soon <span class="tripbar"></span> Just took off</li><li><span class="sw" style="background:'+rgb(C_DIM)+'"></span>No known route</li>')+'</ul>'
-    +(busy.inKey?'<ul class="key-list"><li><span class="dot" style="background:radial-gradient(#a5dcff,rgba(70,140,240,.15))"></span>Busy sky, zoom in for more planes</li></ul>':'')
-    +(wx.on&&wx.mesh&&!RP.on?'<ul class="key-list"><li><span class="dot" style="background:#dfe5ec"></span>Clouds at '+ct(wx.t)+'</li><li><span class="dot" style="background:#9f7cff"></span>Storms</li></ul>':'');
+    +(busy.inKey?'<ul class="key-list"><li><span class="dot" style="background:radial-gradient(#a5dcff,rgba(70,140,240,.15))"></span><span>Busy sky<span class="wide">, zoom in for more planes</span></span></li></ul>':'')
+    +(wx.on&&wx.mesh&&!RP.on?'<ul class="key-list"><li><span class="dot" style="background:#dfe5ec"></span>Clouds at '+ct(wx.t)+'</li><li><span class="dot" style="background:#8b63ee"></span>Storms</li></ul>':'');
 }
 
 // ---------- interaction ----------
@@ -2660,6 +2662,8 @@ function tuneDetail(t,dt){
   const ms=tune.dts.sort((a,b)=>a-b)[tune.dts.length>>1],lv=detail.lv,last=DETAIL.length-1;tune.dts=[];tune.sum=0;
   if(tune.capped){if(ms<tune.capped*1.4)return;tune.capped=0;}
   if(ms>SLOW_MS){
+    // clouds nobody asked for go before the picture gets much coarser
+    if(wx.on&&wx.auto&&wx.mesh&&(lv>0||ms>70)){setWeather(false,true);try{sessionStorage.setItem('fh-cloudless','1');}catch(e){}tune.from=t+1500;return;}
     if(lv===0)tune.base=ms;
     if(tune.tried){tune.tried=false;tune.wait=Math.min(tune.wait*3,9e5);}
     if(lv<last)setDetail(Math.min(last,lv+(ms>70?2:1)),t);
@@ -2731,8 +2735,9 @@ step();refreshArea();onDens();
   const face=fp?fp.pos.clone().normalize():at?vec(clamp(+at[1],-80,80),+at[2]):vec(FH_OPEN.lat,FH_OPEN.lon);
   camera.position.copy(face.multiplyScalar(STILL_MODE?STILL_MODE.d:at&&at[3]?clamp(+at[3],controls.minDistance,controls.maxDistance):1+2.2*Math.min(fitScale(),1.6)));}
 booting=false;if(location.hash&&!STILL)applyHash();
-// weather left on last time comes back once the globe itself is drawn
-if(!STILL_MODE)try{if(localStorage.getItem('fh-weather')==='1')whenStatic(()=>setWeather(true));}catch(e){}
+// clouds: once the globe, its names and borders are in, unless they were turned off, in lighter mode, or on a device that has been slow
+if(!STILL_MODE){let want=null,slow=null;try{want=localStorage.getItem('fh-clouds');slow=sessionStorage.getItem('fh-cloudless');}catch(e){}
+  if(want==='1'||want===null&&!FH_LITE&&!slow)whenStatic(()=>setTimeout(()=>{if(!wx.on&&!wx.touched)setWeather(true,want===null);},1200));}
 // after an update to a newer snapshot: the same view, mode and flight as before, now with the new data
 {let k=null;try{k=JSON.parse(sessionStorage.getItem('fh-keep')||'null');sessionStorage.removeItem('fh-keep');}catch(e){}
   if(k&&Date.now()-k.t<30000){if(k.mode==='elec')$('mElec').click();
