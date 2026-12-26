@@ -426,6 +426,7 @@ html.still-mode body>:not(#globe){display:none!important}
   <ul>
     <li><b>Click a plane</b> for its fuel gauge, its route and the path it has flown. The gauge runs from takeoff to landing; the safety reserve it keeps on top is under More details. The short tail behind each plane shows which way it's heading. Grey planes have no known route, so no estimate.</li>
     <li><b>The blue glow</b> marks the busiest skies. From far away only some of the planes there are drawn, picked evenly, so they don't pile up. Zoom in and the rest appear.</li>
+    <li><b>Zoom</b> by pinching. For a fine zoom with one finger, tap twice and hold, then slide down to go in or up to go out. With a mouse, scroll or double-click.</li>
     <li><b>Follow this flight</b>, on a flight's card, puts the camera behind the plane and counts its fuel down as it flies. Drag to look around it, and tap another plane to switch.</li>
     <li><b>Search</b> a flight number (UA123 or “Delta 123”), a route (JFK to LHR), city or airport, or ask “longest flight” or “A380s over Europe”. Press <b>/</b> to start typing from anywhere. Views and tools are there too: try “weather” or “replay”.</li>
     <li><b>Tap an airport</b> (a small ring with its code, or a city when you're zoomed out) to see its arrivals and departures streaming in and out, and the fuel they burned.</li>
@@ -704,7 +705,7 @@ const scene=new THREE.Scene();
 const camera=new THREE.PerspectiveCamera(38,1,0.005,100);
 camera.position.set(0,0.9,3.3);
 const controls=new THREE.OrbitControls(camera,canvas);
-controls.enablePan=false;controls.enableDamping=true;controls.dampingFactor=0.08;controls.minDistance=1.0025;  /* closer over an aerial photo: see lowest() */ controls.maxDistance=6;controls.zoomSpeed=0.8;
+controls.enablePan=false;controls.enableDamping=true;controls.dampingFactor=0.08;controls.minDistance=1.0025;  /* closer over an aerial photo: see lowest() */ controls.maxDistance=6;controls.enableZoom=false;  /* zooming is ours: see zoomTo() */
 let fly=null;controls.addEventListener('start',()=>{fly=null;zoom.on=false;uncover();});
 // the cover (the still picture, or the home page's last frame) goes once the full imagery is drawn, or as soon as the
 // visitor turns the globe or something flies it, provided the first imagery is there to show
@@ -1848,26 +1849,26 @@ function pick(x,y,touch){ // the plane nearest the pointer, on the near side of 
     if(d2(p,r)>near*near||planeSeen(p.idx,depth)<.4)continue;predict(p,now);const d=d2(p,r);if(d<bd){bd=d;best=p;}}
   return best;
 }
-const tip=$('tip');let ptr=null,downAt=null;
+const tip=$('tip');let ptr=null,downAt=null,tapped=null;  // tapped: the last tap that hit nothing, which may be the first of a double tap
 canvas.addEventListener('pointermove',e=>{ptr=[e.clientX,e.clientY,e.pointerType];});
 canvas.addEventListener('pointerleave',()=>{ptr=null;tip.hidden=true;hover(null);});
 canvas.addEventListener('pointerdown',e=>{downAt=[e.clientX,e.clientY];});
 canvas.addEventListener('pointerup',e=>{if(!downAt||RP.on)return;const moved=Math.hypot(e.clientX-downAt[0],e.clientY-downAt[1]);downAt=null;if(moved>(e.pointerType==='mouse'?6:12))return;
   if(ride.p){const p=pick(e.clientX,e.clientY,e.pointerType!=='mouse');if(p)startRide(p);return;}
   const h=pickAny(e.clientX,e.clientY,e.pointerType!=='mouse');if(h.a)openAirport(h.a.code);
-  else if(!h.p&&routes.on&&!state.sel)focusRoute(pickRoute(e.clientX,e.clientY,e.pointerType!=='mouse'),false);else select(h.p);});
+  else if(!h.p&&routes.on&&!state.sel)focusRoute(pickRoute(e.clientX,e.clientY,e.pointerType!=='mouse'),false);else{select(h.p);if(!h.p)tapped={t:e.timeStamp,x:e.clientX,y:e.clientY};}});
 // Zooming glides: the wheel, a trackpad and the buttons move the height the camera is heading for, and it eases there,
 // keeping the spot under the pointer in place. h: height above the ground; at: the spot, x and y: where it is on screen.
-const zoom={on:false,h:0,at:null,x:0,y:0},zoomRay=new THREE.Vector3(),zoomQ=new THREE.Quaternion(),zoomTurn=new THREE.Quaternion(),flyDir=new THREE.Vector3();
+const zoom={on:false,h:0,at:null,x:0,y:0,ease:95},zoomRay=new THREE.Vector3(),zoomQ=new THREE.Quaternion(),zoomTurn=new THREE.Quaternion(),flyDir=new THREE.Vector3();
 function groundAt(x,y,out){zoomRay.set(x/innerWidth*2-1,1-y/innerHeight*2,.5).unproject(camera).sub(camera.position).normalize();
   const c=camera.position,b=zoomRay.dot(c),q=b*b-c.lengthSq()+1;if(q<0||b>0)return null;return out.copy(c).addScaledVector(zoomRay,-b-Math.sqrt(q)).normalize();}
 function zoomTo(f,x,y){  // f: how many times higher; x, y: the pointer, if it was one
-  uncover();fly=null;if(!zoom.on){zoom.h=camera.position.length()-1;zoom.at=null;}
+  uncover();fly=null;if(!zoom.on){zoom.h=camera.position.length()-1;zoom.at=null;}zoom.ease=95;
   zoom.h=clamp(zoom.h*f,controls.minDistance-1,controls.maxDistance-1);
   if(x==null)zoom.at=null;else if(!zoom.at||Math.hypot(x-zoom.x,y-zoom.y)>4){camera.updateMatrixWorld();zoom.at=groundAt(x,y,new THREE.Vector3());zoom.x=x;zoom.y=y;}
   zoom.on=true;}
-function zoomFrame(dt){const h=camera.position.length()-1,k=reduce?1:1-Math.exp(-dt/95);let n=h*Math.pow(zoom.h/h,k);
-  if(Math.abs(Math.log(zoom.h/n))<.0015){n=zoom.h;zoom.on=false;}
+function zoomFrame(dt){const h=camera.position.length()-1,k=reduce?1:1-Math.exp(-dt/zoom.ease);let n=h*Math.pow(zoom.h/h,k);
+  if(Math.abs(Math.log(zoom.h/n))<.0015){n=zoom.h;zoom.on=!!pinch.n;}
   camera.position.setLength(1+n);if(!zoom.at)return;
   // turn the globe so that spot is back under the pointer; far out, where the whole Earth is in view, zooming out lets go of it
   camera.lookAt(0,0,0);camera.updateMatrixWorld();const p=groundAt(zoom.x,zoom.y,flyDir);if(!p){if(n<h)return;zoom.at=null;return;}
@@ -1876,14 +1877,41 @@ function zoomFrame(dt){const h=camera.position.length()-1,k=reduce?1:1-Math.exp(
 canvas.addEventListener('wheel',e=>{e.preventDefault();if(ride.p&&!e.ctrlKey)return;e.stopImmediatePropagation();if(ride.p)return rideZoom(Math.exp(e.deltaY*.012));if(leave.p)return;
   // a trackpad pinch arrives as Ctrl + wheel, with small steps; a wheel's steps can be in lines instead of pixels
   const dy=e.deltaY*(e.deltaMode===1?33:e.deltaMode===2?400:1);zoomTo(Math.exp(e.ctrlKey?clamp(dy,-40,40)*.012:clamp(dy,-160,160)*.0024),e.clientX,e.clientY);},{passive:false,capture:true});
+// Touch works as in Google Earth. Two fingers: the ground stays under them, so spreading them to twice as far apart halves
+// your height, at any height, and moving them together moves the map. One finger: tap twice and hold, then slide down to
+// zoom in or up to zoom out, or just tap twice to go in a step. A tap with two fingers goes out a step.
+const pinch={n:0,rest:null,gap:0,t0:0,moved:0,trail:[]};
+const mid=e=>{const [a,b]=e.touches;return b?[(a.clientX+b.clientX)/2,(a.clientY+b.clientY)/2,Math.max(24,Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY))]:[a.clientX,a.clientY,0];};
+function hold(e){const [x,y,gap]=mid(e);uncover();fly=null;downAt=null;camera.updateMatrixWorld();  // take hold of the ground under the fingers
+  Object.assign(zoom,{on:true,h:camera.position.length()-1,at:groundAt(x,y,new THREE.Vector3()),x,y,ease:28});
+  Object.assign(pinch,{n:e.touches.length>1?2:1,gap,y0:y,trail:[]});}
+canvas.addEventListener('touchstart',e=>{if(ride.p||leave.p||e.ours)return;
+  const two=e.touches.length>1,[x,y]=mid(e),again=!two&&tapped&&e.timeStamp-tapped.t<320&&Math.hypot(x-tapped.x,y-tapped.y)<40;tapped=null;
+  if(!two&&!again)return;
+  e.preventDefault();e.stopImmediatePropagation();if(!pinch.n)Object.assign(pinch,{t0:e.timeStamp,moved:0});hold(e);},{passive:false,capture:true});
+canvas.addEventListener('touchmove',e=>{
+  if(!pinch.n){const o=pinch.rest,a=e.touches[0];if(zoom.on&&o&&Math.hypot(a.clientX-o[0],a.clientY-o[1])>6)zoom.on=false;return;}  // dragging on ends the glide
+  e.preventDefault();e.stopImmediatePropagation();if(ride.p||leave.p)return;
+  const [x,y,gap]=mid(e),slide=pinch.n===1,f=slide?Math.exp((pinch.y0-y)*.007):pinch.gap/gap;
+  pinch.moved+=slide?Math.abs(y-pinch.y0):Math.abs(gap-pinch.gap)+Math.hypot(x-zoom.x,y-zoom.y);pinch.gap=gap;pinch.y0=y;
+  zoom.h=clamp(zoom.h*f,controls.minDistance-1,controls.maxDistance-1);if(!slide){zoom.x=x;zoom.y=y;}zoom.on=true;
+  const t=e.timeStamp;pinch.trail.push([t,Math.log(zoom.h)]);while(t-pinch.trail[0][0]>90)pinch.trail.shift();},{passive:false,capture:true});
+['touchend','touchcancel'].forEach(n=>canvas.addEventListener(n,e=>{if(!pinch.n)return;const t=e.timeStamp,slide=pinch.n===1,left=e.touches.length;downAt=null;
+  if(left>1||ride.p||leave.p){if(left>1)hold(e);else pinch.n=0;return;}
+  pinch.n=0;pinch.rest=null;
+  if(left){e.stopImmediatePropagation();pinch.rest=mid(e);const go=new Event('touchstart',{cancelable:true});go.touches=[...e.touches];go.ours=true;canvas.dispatchEvent(go);}  // the finger still down goes on dragging
+  if(n==='touchend'&&t-pinch.t0<280&&pinch.moved<10)zoomTo(slide?.5:2,zoom.x,zoom.y);
+  else{const T=pinch.trail,a=T[0],b=T[T.length-1],v=T.length>2&&t-b[0]<50?(b[1]-a[1])/Math.max(b[0]-a[0],16):0;  // let go while still zooming, it glides on a little
+    if(Math.abs(v)>.0008&&!reduce){zoom.h=clamp(zoom.h*Math.exp(clamp(v*110,-.4,.4)),controls.minDistance-1,controls.maxDistance-1);zoom.ease=110;zoom.on=true;}}},{capture:true}));
+canvas.addEventListener('dblclick',e=>{if(!ride.p&&!leave.p&&tapped&&e.timeStamp-tapped.t<400)zoomTo(.5,e.clientX,e.clientY);});
 function zoomBy(f){if(ride.p)return rideZoom(f<1?.6:1/.6);zoomTo(f);}
-$('zIn').addEventListener('click',()=>zoomBy(.45));$('zOut').addEventListener('click',()=>zoomBy(2.2));
+$('zIn').addEventListener('click',()=>zoomBy(.5));$('zOut').addEventListener('click',()=>zoomBy(2));
 $('rideIn').addEventListener('click',()=>rideZoom(.6));$('rideOut').addEventListener('click',()=>rideZoom(1/.6));
 // keyboard: + and - zoom, the arrow keys turn the globe, L lists the flights on screen
 const spin=new THREE.Quaternion(),spinAx=new THREE.Vector3();
 addEventListener('keydown',e=>{if(/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)||e.metaKey||e.ctrlKey||e.altKey||!$('info').hidden)return;
   if(e.key==='/'){e.preventDefault();endTour();if(ride.p)stopRide();slashed=true;$('q').focus();}
-  else if(e.key==='+'||e.key==='=')zoomBy(.45);else if(e.key==='-'||e.key==='_')zoomBy(2.2);
+  else if(e.key==='+'||e.key==='=')zoomBy(.5);else if(e.key==='-'||e.key==='_')zoomBy(2);
   else if(e.key==='l'||e.key==='L')setList(!board.list);
   else if(e.key==='f'||e.key==='F'){if(ride.p)stopRide();else if(state.sel&&!state.sel.landed)startRide(state.sel);}
   else if(ride.p&&/^Arrow/.test(e.key)){e.preventDefault();rideTurn(e.key==='ArrowLeft'?-.12:e.key==='ArrowRight'?.12:0,e.key==='ArrowUp'?.08:e.key==='ArrowDown'?-.08:0);}
@@ -2833,11 +2861,16 @@ function frame(t){
   if(tour.on)tourTick(t);
   // over an aerial photo you can go lower; leaving one, the camera is lifted back up gently
   if(!ride.p&&!leave.p){const m=controls.minDistance-1,to=lowest(camera.position);controls.minDistance=1+(to<=m?to:Math.min(to,m*Math.exp(Math.min(sinceDraw,50)/260)));}
-  const d=camera.position.length();controls.rotateSpeed=clamp((d-1)*.6,.00012,.45);
+  const d=camera.position.length();
+  // dragging: close in, the ground keeps up with the finger or the mouse; from far out the globe spins a little more easily
+  controls.rotateSpeed=clamp((d-1)*.11*(1+clamp((d-1)/2.2,0,1)*.9),.00002,.45);
   // the near plane follows the camera down, so the ground is never clipped when you're a mile or two up
-  {const nr=clamp(ride.p||leave.p?Math.min((d-1)*.25,camera.position.distanceTo(rideAt)*.4):(d-1)*.25,.00004,.005);if(Math.abs(camera.near-nr)>nr*.05){camera.near=nr;camera.updateProjectionMatrix();}}controls.zoomSpeed=clamp((d-1)*1.2,.25,.8);
+  {const nr=clamp(ride.p||leave.p?Math.min((d-1)*.25,camera.position.distanceTo(rideAt)*.4):(d-1)*.25,.00004,.005);if(Math.abs(camera.near-nr)>nr*.05){camera.near=nr;camera.updateProjectionMatrix();}}
   const per=n=>1-Math.pow(1-n,Math.min(sinceDraw,50)/16.7);  // a share per 60th of a second, so screens of any speed glide alike
-  controls.dampingFactor=per(.08);if(!ride.p&&!leave.p&&!(fly&&fly.q))controls.update();
+  controls.dampingFactor=per(.08);if(!ride.p&&!leave.p&&!(fly&&fly.q)){const p=camera.position,az=Math.atan2(p.x,p.z);controls.update();
+    // a turn east or west covers less ground away from the equator: make up for it, so a sideways drag isn't slower than one up or down
+    if(!fly&&!zoom.on){let da=Math.atan2(p.x,p.z)-az;da-=2*Math.PI*Math.round(da/(2*Math.PI));const c=Math.hypot(p.x,p.z)/d;
+      if(Math.abs(da)>1e-9){p.applyAxisAngle(camera.up,da*(1/Math.max(c,.25)-1)*clamp(1.4-(d-1),0,1));camera.lookAt(0,0,0);}}}
   if(!ride.p&&!leave.p&&rideMix)rideMix=rideMix>.01?rideMix*(1-per(.1)):0;
   rideSky();
   camera.updateMatrixWorld(); // labels must use this frame's camera, not the last one, or they trail behind the globe
