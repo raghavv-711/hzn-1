@@ -39,8 +39,8 @@
 <script src="assets/glossary.js?v=1ec3cdfa1b" defer></script>
 <script src="assets/tour.js?v=e0dcfb89a6" defer></script>
 <style>@view-transition{navigation:auto}::view-transition-old(root),::view-transition-new(root){animation-duration:.32s}</style>
-<link rel="preload" as="image" href="globe/earth-west-1k.webp" fetchpriority="high">
-<link rel="preload" as="image" href="globe/earth-east-1k.webp" fetchpriority="high">
+<link rel="preload" as="fetch" crossorigin="anonymous" href="globe/earth-west-1k.webp" fetchpriority="high">
+<link rel="preload" as="fetch" crossorigin="anonymous" href="globe/earth-east-1k.webp" fetchpriority="high">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@600&family=Figtree:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;1,6..72,400&display=swap">
@@ -389,7 +389,7 @@ a{color:inherit}
 </main>
 
 <script type="module">
-import { loadData, mountGlobe, describe, snapshotAge, rampColor } from './assets/horizon.js?v=3b59ef1040';
+import { loadData, mountGlobe, describe, snapshotAge, rampColor } from './assets/horizon.js?v=85302c34a9';
 const $ = id => document.getElementById(id);
 const S = getComputedStyle(document.documentElement), v = n => S.getPropertyValue(n).trim();
 const RAMP = ['#fa8f3d', '#f2f2f0', '#73c2ff'];  // trip fuel left: amber about to land, white about halfway, blue just took off (as on the Globe page)

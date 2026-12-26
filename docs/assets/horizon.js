@@ -10,8 +10,8 @@
 // centre and radius on the canvas, and optionally k: one over the camera's distance in Earth radii, for a view with real
 // perspective like the Globe page's (0, the default, is the flat far-away view), sky: how bright to draw the stars (1 by default), and skyTop: a height in pixels over which the stars fade in from the canvas's top edge, or from skyFrom pixels below it. h: the height to size things by, when it isn't the canvas's own (the opening, on phones).
 // Behind the Earth is the sky as it really was at the snapshot's moment (sky.js).
-import { sky } from './sky.js?v=6cab66dccf';
-import { makeEarth, distanceFor, planePx, FLY, FLY_MAX } from './earth.js?v=cffbb68845';
+import { sky } from './sky.js?v=0f4cd66d0c';
+import { makeEarth, distanceFor, planePx, FLY, FLY_MAX } from './earth.js?v=b0379e3043';
 const D2R = Math.PI / 180;
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
@@ -251,11 +251,14 @@ export function mountGlobe(canvas, data, cfg) {
     flagUp = !cfg.onFrame || cfg.onFrame({ feature: at(feature), sel: at(sel), geo, mode, moving: !!tween }) !== false;
   }
 
+  let drew = 0;
   function tick(now) {
     const dt = Math.min(.05, (now - last) / 1000); last = now;
     if (onScreen && mode === 'horizon' && !tween && cfg.spin && !reduce && !drag && hoverI < 0 && now > idleUntil) { lon += cfg.spin * D2R * dt; dirty = true; }
     const live = !reduce || tween || swap || left || (earth && earth.fading) || (sel >= 0 && now - selT < 1200);
-    if (onScreen && (dirty || live)) { dirty = false; draw(now); }
+    if (earth) earth.pump(3);
+    // while the Earth only turns slowly by itself, 60 pictures a second are plenty, whatever the screen can show
+    if (onScreen && (dirty || live) && (tween || drag || now - drew > 10)) { dirty = false; drew = now; draw(now); }
     requestAnimationFrame(tick);
   }
   requestAnimationFrame(tick);

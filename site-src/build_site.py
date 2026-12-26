@@ -496,7 +496,7 @@ const FH_OPEN=(function(){const tz=-new Date().getTimezoneOffset()/4;let lon=0,b
   const img=new Image();img.id='still';img.alt='';img.decoding='async';img.fetchPriority='high';
   img.width=img.height=Math.round(size);img.onerror=()=>img.remove();
   // then the globe's first imagery, while the flights and three.js are still downloading
-  img.addEventListener('load',()=>['earth-west-1k.webp','earth-east-1k.webp'].forEach(f=>{new Image().src=f;}));
+  img.addEventListener('load',()=>['earth-west-1k.webp','earth-east-1k.webp'].forEach(f=>{const l=document.createElement('link');l.rel='preload';l.as='fetch';l.crossOrigin='anonymous';l.href=f;document.head.appendChild(l);}));
   img.src='still/'+(o.tall?'tall':'wide')+(o.lon<0?'w':'e')+Math.abs(o.lon)+'.webp?v=__STILL_V__';
   document.getElementById('globe').after(img);document.getElementById('loading').classList.add('imagery');
   let gl=null;try{gl=document.createElement('canvas').getContext('webgl');}catch(e){}
@@ -548,18 +548,6 @@ def build(data_json=None):
             'const EARTH_HI=Math.min(screen.width,screen.height)<820||(navigator.connection&&navigator.connection.saveData)?null:["earth-west.webp","earth-east.webp"];</script>')
     g = rep(g, '<script>const EARTH_EAST="data:image/jpeg;base64,__EARTH1__";</script>\n', '')
     g = rep(g, "const DATA=JSON.parse(document.getElementById('fh').textContent);", "const DATA=Object.assign({},window.FH_DATA);")
-    g = rep(g, "function buildEarth(){\n  [EARTH_WEST,EARTH_EAST].forEach((src,i)=>{const img=new Image();img.onload=()=>{",
-            # a light first image (1,536 px a side) makes the globe usable sooner; the cover picture stays up until the
-            # sharper one and the city lights are drawn (or the visitor turns the globe), then borders and names, and after them the sky
-            # and, on larger screens, the full-resolution imagery
-            "function buildEarth(){\n  setLoading(STILL?'Loading the 3D globe…':'Loading satellite imagery…');\n"
-            "  loadEarth(EARTH_FIRST,()=>{hideLoading();earthShown=true;if(coverWanted)uncover();\n"
-            "    loadLights(()=>loadEarth(FH_LITE?[]:[EARTH_WEST,EARTH_EAST],()=>requestAnimationFrame(()=>requestAnimationFrame(()=>{uncover();loadMore();loadStatic(()=>{loadSky();\n"
-            "      if(EARTH_HI)loadEarth(EARTH_HI,()=>{window.__stillReady=true;});else window.__stillReady=true;});}))));});\n}\n"
-            "function loadEarth(srcs,done){let left=srcs.length;const finish=()=>{if(--left===0&&done)done();};if(!left)return done&&done();\n"
-            "  srcs.forEach((src,i)=>{const img=new Image();img.onerror=finish;img.onload=()=>{")
-    g = rep(g, "earthMats[i].uniforms.map.value=tex;earthMats[i].uniforms.hasMap.value=1;};img.src=src;});",
-            "const old=earthMats[i].uniforms.map.value;earthMats[i].uniforms.map.value=tex;earthMats[i].uniforms.hasMap.value=1;if(old&&old.dispose)old.dispose();finish();};img.src=src;});")
     for name, file in (("sky", "sky.js"), ("stars", "stars.bin"), ("milkyway", "milkyway.webp"), ("milkyway-small", "milkyway-small.webp"), ("moon", "moon.webp")):
         g = rep(g, f"__V_{name}__", version(DOCS / "assets" / file))
     g = rep(g, "replay.json?v=__RV__", f"replay.json?v={version(DOCS / 'globe' / 'replay.json')}")
