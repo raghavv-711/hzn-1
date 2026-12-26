@@ -142,7 +142,7 @@ CATEGORY_CLASS = {"A1": 6, "A2": 4, "A3": 2, "A4": 2, "A5": 1, "A6": 5, "A7": 7,
 OPENSKY_CATEGORY = {**{n: "A%d" % (n - 1) for n in range(2, 9)}, 9: "B1", 10: "B2", 11: "B3", 12: "B4", 14: "B6", 15: "B7"}
 # the kinds that can hover, drift or soar: 7 helicopters, 8 gliders and ultralights, 9 balloons and airships, 10 drones
 SLOW_CLASSES = {7, 8, 9, 10}
-KIND_TOP_KT = {8: 180, 9: 130}   # faster than this, a "glider" or "balloon" is a plane with its transponder set up wrong
+KIND_TOP_KT = {8: 180, 9: 130, 10: 200}   # faster than this, one that only calls itself a glider, balloon or drone is a mislabelled plane
 MIN_KT = 39                      # other aircraft slower than this are nearly always taxiing
 AIRLINE = re.compile(r"^[A-Z]{3}\d")
 
@@ -182,10 +182,12 @@ class Matcher:
     def row(self, hexid, cs, lat, lon, alt_ft, gs, trk, vr_fpm, category, country, tpos, type_hint=None, squawk=""):
         cs = (cs or "").strip()
         t = type_hint or self.types.get(hexid, "")
+        if t in ("DRON", "ULAC") and gs > KIND_TOP_KT[TYPE_CLASS[t]]:  # catch-all types, sometimes given to ordinary planes
+            t = ""
         cls = TYPE_CLASS.get(t)
         if cls is None and category in CATEGORY_CLASS:
             cls = CATEGORY_CLASS[category]
-            if cls >= 8 and (AIRLINE.match(cs) or gs > KIND_TOP_KT.get(cls, 1e9)):
+            if cls >= 8 and (AIRLINE.match(cs) or gs > KIND_TOP_KT[cls]):
                 cls = None
         inferred = cls is None
         r = self.route(cs, lat, lon, trk) if cls is None or cls < 8 else None

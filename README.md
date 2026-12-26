@@ -37,7 +37,7 @@ Then open http://localhost:8770. Add `?debug` to the landing page URL to expose 
 
 - Run it now: Actions → *Build and deploy site* → *Run workflow*, or `gh workflow run site.yml`.
 - Optional: add `OPENSKY_CLIENT_ID` and `OPENSKY_CLIENT_SECRET` as repository secrets for higher OpenSky limits.
-- Recommended: add `ADSB_LOL_KEY`, a free key from [adsb.lol](https://www.adsb.lol/mmb), as a repository secret. adsb.lol adds aircraft OpenSky doesn't hear. Without a key its 500 free requests a day are counted per internet address, and GitHub's machines share theirs with strangers, so some refreshes get none.
+- Optional: add `ADSB_LOL_KEY`, a free key from [adsb.lol](https://www.adsb.lol/mmb), as a repository secret. adsb.lol adds aircraft OpenSky doesn't hear; the key doubles its 500 free requests a day, so each refresh asks it about twice as many places.
 - GitHub pauses scheduled workflows after 60 days without commits; re-enable it from the Actions tab if that happens.
 
 ## Editing

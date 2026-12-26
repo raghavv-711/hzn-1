@@ -23,14 +23,15 @@ REPLAY_DIR = F.CACHE / "replay"   # one compact frame per run, kept between runs
 REPLAY_HOURS = 24.5
 REPLAY_MIN_GAP = 40 * 60      # pushes add extra frames; keep at most one per 40 minutes
 MIN_FLIGHTS = 2000      # a healthy global pull has 5,000-10,000 airborne aircraft
-# Where adsb.lol is asked for more aircraft, 250 nm around each point, the ones that added most when measured on
-# 2026-12-26 first, and the kinds it's asked for worldwide. One request each: 20 an hour stays inside its 500 free
-# requests a day. With a free key (ADSB_LOL_KEY) the limit is 1,000, so the refresh asks about MORE points too.
-LOL_TYPES = ["BALL", "SHIP", "GLID", "Q9"]
-LOL_POINTS = [(29, -81), (37, -77), (38, -87), (34, -117), (45, -88), (44, -77), (31, -88), (32, -97), (39, -110),
-              (39, -98), (33, -107), (46, 11), (52, 9), (40, -121), (-23, -47), (53, -4)]
-LOL_MORE = [(47, -121), (41, -4), (46, -110), (25, 55), (46, -99), (-41, 174), (19, -99), (47, 1), (40, 15), (61, -150),
-            (-33, 150), (59, 16), (23, 113), (14, 101), (51, 21), (4, -74), (-34, -58), (-37, 144), (1, 104), (-26, 28)]
+# What adsb.lol is asked for on top of OpenSky, one request each: everything within 250 nm of a point, or a kind of
+# aircraft worldwide (balloons, then common helicopters). Picked by how many aircraft each added on 2026-12-26 at 19:50
+# UTC; the 52 that were answered added 917. Twenty an hour stays inside its 500 free requests a day; with a free key (ADSB_LOL_KEY)
+# the limit is 1,000, so the refresh asks for MORE too.
+LOL_TYPES = ["BALL", "B407", "R44", "EC30"]
+LOL_POINTS = [(29, -81), (37, -77), (34, -117), (38, -87), (39, -110), (25, 55), (31, -88), (44, -77), (45, -88),
+              (46, -110), (32, -97), (39, -98), (46, -99), (33, -107), (51, 21), (-41, 174)]
+MORE_TYPES = ["SHIP", "GLID", "Q9", "EC35", "AS50", "B06", "R66", "B429", "EC45", "A139"]
+MORE_POINTS = [(40, -121), (-23, -47), (19, -99), (4, -74), (41, -4), (40, 15), (47, -121), (46, 11), (52, 9), (53, -4)]
 TRAIL_KEEP = 7200       # seconds of path to ship with the snapshot
 TRAIL_STEP = 180        # one trail point every 3 minutes keeps the file small
 
@@ -295,7 +296,8 @@ def main():
     if not got or len(live.global_rows) < MIN_FLIGHTS:
         live.save_history()
         sys.exit(f"refresh failed: {got} successful pulls, {len(live.global_rows)} flights. {live.global_note}")
-    live.fill_in(LOL_POINTS + (LOL_MORE if os.environ.get("ADSB_LOL_KEY") else []), LOL_TYPES)
+    more = bool(os.environ.get("ADSB_LOL_KEY"))
+    live.fill_in(LOL_POINTS + (MORE_POINTS if more else []), LOL_TYPES + (MORE_TYPES if more else []))
     rows, t = live.global_rows, live.global_t
     live.save_history()
 

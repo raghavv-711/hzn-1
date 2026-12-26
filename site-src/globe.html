@@ -555,12 +555,13 @@ const MAKERS=[[/^(THE )?BOEING( COMPANY)?\b/i,'Boeing'],[/^AIRBUS( CANADA LP| S\
   [/^EMBRAER([- ]EMPRESA BRASILEIRA DE| S\.?\s?A\.?| EXECUTIVE AIRCRAFT INC)?\b/i,'Embraer'],[/^BOMBARDIER( INC\.?)?\b/i,'Bombardier'],
   [/^TEXTRON AVIATION( INC)?\b/i,'Cessna'],[/^CESSNA( AIRCRAFT CO)?\b/i,'Cessna'],[/^GULFSTREAM( AEROSPACE( CORP)?)?\b/i,'Gulfstream'],
   [/^ATR\b.*?(?=\d|$)/i,'ATR '],[/^DE HAVILLAND( AIRCRAFT OF CANADA( LTD)?)?\b/i,'De Havilland'],[/^PILATUS( AIRCRAFT( LTD)?)?\b/i,'Pilatus']];
-function planeName(p,model){if(TYPES[p.type])return TYPES[p.type];if(!model)return p.type||'';
+function planeName(p,model){if(TYPES[p.type])return TYPES[p.type];if(!model)return /^(BALL|SHIP|GLID|ULAC|GYRO|DRON)$/.test(p.type)?'':p.type||'';  // those codes only repeat what kind it is
+ 
   let m=model.trim();for(const [re,name] of MAKERS)if(re.test(m)){m=(name+' '+m.replace(re,'').trim()).replace(/\s+/g,' ').trim();break;}
   return m===m.toUpperCase()?m.replace(/\b([A-Z])([A-Z]+)\b/g,(w,a,b)=>w.length<=3?w:a+b.toLowerCase()):m;}
 const PERF={0:[150000,7600,490],1:[100000,5600,485],2:[21000,2450,450],3:[9500,1600,430],4:[5000,650,280],5:[7000,850,450],6:[150,30,120],7:[600,250,120],8:[0,0,50],9:[0,0,15],10:[0,0,100]};
 const noFuel=p=>p.cls>=8;  // gliders, balloons and drones: nothing sensible to say about their fuel
-const SIZE=[1.45,1.25,1,.85,.75,.7,.6,.72,.72,.8,.72];  // by class, so a jumbo looks bigger than a regional jet
+const SIZE=[1.45,1.25,1,.85,.75,.7,.6,.95,.95,.95,.95];  // by class, so a jumbo looks bigger than a regional jet
 const AP=DATA.ap;
 const $=id=>document.getElementById(id);
 // the still picture of the opening view (put up by the loading code before anything else arrives), and the mode that
@@ -1119,22 +1120,23 @@ function addBorders(){countryIds=Object.keys(DATA.areas.shapes).filter(k=>k.star
 
 // ---------- aircraft: bold plane shapes far away, detailed silhouettes up close ----------
 // One strip of eight squares: the plane, then a helicopter, a glider, a balloon and a drone (SHAPE says which a plane uses).
+// w is how thick thin parts are drawn: more for the strip used zoomed out, where a rotor blade would otherwise vanish.
 const SHAPE=[0,0,0,0,0,0,0,1,2,3,4];
 const ring=(g,x,y,r)=>{g.moveTo(x+r,y);g.arc(x,y,r,0,Math.PI*2);g.closePath();};
 const bar=(g,x0,y0,x1,y1,w)=>{const l=Math.hypot(x1-x0,y1-y0),a=(y1-y0)/l*w/2,b=(x1-x0)/l*w/2;g.moveTo(x0+a,y0-b);g.lineTo(x1+a,y1-b);g.lineTo(x1-a,y1+b);g.lineTo(x0-a,y0+b);g.closePath();};
 const KINDS=[
-  g=>{bar(g,20,16,108,92,11);bar(g,108,16,20,92,11);g.moveTo(64,22);g.bezierCurveTo(80,22,84,42,82,58);g.bezierCurveTo(81,72,72,78,70,84);g.lineTo(69,108);g.lineTo(82,108);g.lineTo(82,118);g.lineTo(46,118);g.lineTo(46,108);g.lineTo(59,108);
+  (g,w)=>{bar(g,16,12,112,96,w);bar(g,112,12,16,96,w);g.moveTo(64,22);g.bezierCurveTo(80,22,84,42,82,58);g.bezierCurveTo(81,72,72,78,70,84);g.lineTo(69,108);g.lineTo(82,108);g.lineTo(82,118);g.lineTo(46,118);g.lineTo(46,108);g.lineTo(59,108);
     g.lineTo(58,84);g.bezierCurveTo(56,78,47,72,46,58);g.bezierCurveTo(44,42,48,22,64,22);g.closePath();},
-  g=>{g.moveTo(64,18);g.bezierCurveTo(70,18,71,30,71,42);g.lineTo(123,52);g.lineTo(123,61);g.lineTo(70,62);g.lineTo(67,102);g.lineTo(84,106);g.lineTo(84,114);g.lineTo(44,114);g.lineTo(44,106);g.lineTo(61,102);g.lineTo(58,62);g.lineTo(5,61);g.lineTo(5,52);g.lineTo(57,42);g.bezierCurveTo(57,30,58,18,64,18);g.closePath();},
+  (g,w)=>{w=Math.min(w,16);g.moveTo(64,14);g.bezierCurveTo(71,14,72,28,72,40);g.lineTo(123,48);g.lineTo(123,50+w);g.lineTo(71,52+w);g.lineTo(67,102);g.lineTo(84,106);g.lineTo(84,114);g.lineTo(44,114);g.lineTo(44,106);g.lineTo(61,102);g.lineTo(57,52+w);g.lineTo(5,50+w);g.lineTo(5,48);g.lineTo(56,40);g.bezierCurveTo(56,28,57,14,64,14);g.closePath();},
   g=>{g.moveTo(64,8);g.bezierCurveTo(92,8,106,30,102,52);g.bezierCurveTo(99,70,84,82,76,94);g.lineTo(52,94);g.bezierCurveTo(44,82,29,70,26,52);g.bezierCurveTo(22,30,36,8,64,8);g.closePath();g.rect(53,102,22,17);},
-  g=>{bar(g,30,30,98,98,12);bar(g,98,30,30,98,12);ring(g,28,28,19);ring(g,100,28,19);ring(g,28,100,19);ring(g,100,100,19);g.rect(49,46,30,36);}];
-function icon(draw){const c=document.createElement('canvas');c.width=1024;c.height=128;const g=c.getContext('2d');g.lineJoin='round';g.lineWidth=10;
-  [draw,...KINDS].forEach((d,i)=>{g.setTransform(1,0,0,1,i*128,0);g.beginPath();d(g);g.closePath();g.strokeStyle='rgba(0,0,0,.6)';g.stroke();g.fillStyle='#fff';g.fill();});return new THREE.CanvasTexture(c);}
+  (g,w)=>{bar(g,30,30,98,98,w);bar(g,98,30,30,98,w);ring(g,28,28,19);ring(g,100,28,19);ring(g,28,100,19);ring(g,100,100,19);g.rect(49,46,30,36);}];
+function icon(w,draw){const c=document.createElement('canvas');c.width=1024;c.height=128;const g=c.getContext('2d');g.lineJoin='round';g.lineWidth=10;
+  [draw,...KINDS].forEach((d,i)=>{g.setTransform(1,0,0,1,i*128,0);g.beginPath();d(g,w);g.closePath();g.strokeStyle='rgba(0,0,0,.6)';g.stroke();g.fillStyle='#fff';g.fill();});return new THREE.CanvasTexture(c);}
 // zoomed out, a bold top-down plane that still reads as one at a few pixels (the key's swatch is the same shape)
-const ARROW=icon(g=>{g.moveTo(64,4);g.bezierCurveTo(69,4,72,10,72,18);g.lineTo(72,44);g.lineTo(122,74);g.lineTo(122,86);g.lineTo(72,72);g.lineTo(72,98);
+const ARROW=icon(22,g=>{g.moveTo(64,4);g.bezierCurveTo(69,4,72,10,72,18);g.lineTo(72,44);g.lineTo(122,74);g.lineTo(122,86);g.lineTo(72,72);g.lineTo(72,98);
   g.lineTo(96,114);g.lineTo(96,124);g.lineTo(64,116);g.lineTo(32,124);g.lineTo(32,114);g.lineTo(56,98);g.lineTo(56,72);g.lineTo(6,86);g.lineTo(6,74);
   g.lineTo(56,44);g.lineTo(56,18);g.bezierCurveTo(56,10,59,4,64,4);});
-const PLANE=icon(g=>{g.moveTo(64,6);g.bezierCurveTo(71,6,72,16,72,26);g.lineTo(72,46);g.lineTo(120,76);g.lineTo(120,86);g.lineTo(72,72);
+const PLANE=icon(11,g=>{g.moveTo(64,6);g.bezierCurveTo(71,6,72,16,72,26);g.lineTo(72,46);g.lineTo(120,76);g.lineTo(120,86);g.lineTo(72,72);
   g.lineTo(72,100);g.lineTo(90,113);g.lineTo(90,121);g.lineTo(64,114);g.lineTo(38,121);g.lineTo(38,113);g.lineTo(56,100);
   g.lineTo(56,72);g.lineTo(8,86);g.lineTo(8,76);g.lineTo(56,46);g.lineTo(56,26);g.bezierCurveTo(56,16,57,6,64,6);});
 const N=planes.length;
@@ -1308,7 +1310,7 @@ function busyLook(d,dt,h=innerHeight){
   busy.mix=reduce||STILL_MODE?want:clamp(busy.mix+(want?1:-1)*dt/450,0,1);
   const m=busy.mix*busy.mix*(3-2*busy.mix),near=clamp((d-1.12)/.3,0,1),pxPerUnit=h/(2*Math.tan(camera.fov/2*D2R));
   U.uGap.value=GAP_PX*clamp(h/800,.7,1.3)/pxPerUnit*m*near;
-  U.uCrowd.value=clamp((d-1.2)/.8,0,1)*(1-m);
+  U.uCrowd.value=!RP.on&&state.q&&state.q.set.size<=400?0:clamp((d-1.2)/.8,0,1)*(1-m);  // a question's few answers have room to be full size
   glowU.op.value=m*clamp((d-1.2)/.6,0,1);glowU.horizon.value=1/d;
   if(!RP.on){busy.look=Math.min(1,busy.look+dt/700);const b=busy.maps[busy.cur];glowU.b.value=b;glowU.a.value=busy.maps[busy.cur^1]||b;glowU.f.value=reduce||STILL_MODE?1:busy.look;}
   glow.visible=glowU.op.value>0&&!!glowU.b.value;
@@ -1438,8 +1440,8 @@ function apFuelHTML(code,arr,dep){
 // a plane's colour is how much of this trip's fuel it still has to burn (its safety reserve aside): a clear blue just after
 // takeoff, white around the middle and amber as it nears its destination (blue, so it stands apart from the city lights). Every flight lands with its reserve, so none of these
 // is a warning; the colour shows where each plane is in its trip, weighted by fuel (a climb burns more than a cruise).
-// Planes with no known route are a darker grey. Electric: white if the flight could be finished on batteries, red if not.
-const C_HI=[.45,.76,1],C_MID=[.95,.95,.94],C_LO=[.98,.56,.24],C_DIM=[.42,.44,.47],C_OK=[.90,.93,.97],C_DEAD=[.74,.31,.30];  // C_DEAD: a muted red, as most flights can't be electric
+// Planes with no known route are a darker grey; helicopters, gliders, balloons and drones, told apart by shape, a lighter one. Electric: white if the flight could be finished on batteries, red if not.
+const C_HI=[.45,.76,1],C_MID=[.95,.95,.94],C_LO=[.98,.56,.24],C_DIM=[.42,.44,.47],C_KIND=[.70,.73,.77],C_OK=[.90,.93,.97],C_DEAD=[.74,.31,.30];  // C_DEAD: a muted red, as most flights can't be electric
 const MIDT=.5;  // trip fuel left where the colour is white
 function ramp(t,out){t=clamp(t,0,1);const [a,b,f]=t<MIDT?[C_LO,C_MID,t/MIDT]:[C_MID,C_HI,(t-MIDT)/(1-MIDT)];
   out[0]=a[0]+(b[0]-a[0])*f;out[1]=a[1]+(b[1]-a[1])*f;out[2]=a[2]+(b[2]-a[2])*f;return out;}
@@ -1449,7 +1451,7 @@ function recolor(){
   for(const p of planes){const i=p.idx;let s=SIZE[p.cls],c=[0,0,0];
     if(p.landed||(area.on&&!p.inA&&p!==state.sel)||(state.q&&!state.q.set.has(p)&&p!==state.sel)||(routes.on&&!routes.planes.has(p)&&p!==state.sel)){aSize[i]=0;p.col=C_DIM;continue;}
     if(routes.on&&p.B){const k=routes.sel&&routes.planes.get(p)!==routes.sel?.4:1;c=C_OK.map(v=>v*k);s*=.8;}  // there the arcs carry the colour
-    else if(!p.B){c=C_DIM.slice();if(p.cls<7)s*=.75;}
+    else if(!p.B){if(p.cls<7){c=C_DIM.slice();s*=.75;}else c=C_KIND.slice();}
     else if(state.mode==='fuel')ramp(fuelState(p).trip,c);
     else if(elecState(p,state.dens).feasible)c=C_OK.slice();else{c=C_DEAD.slice();s*=.85;}
     if(p.est&&p!==state.sel){c=[c[0]*.55+.06,c[1]*.55+.07,c[2]*.55+.09];s*=.85;}  // estimated: out of receiver range, moved along its route
@@ -1649,7 +1651,7 @@ function summary(){
   const where=asked+(!area.on||(state.q&&/(^| · )over /.test(state.q.label))?'':area.air?' to and from '+esc(area.name):area.circle?' within '+fmt(area.circle.km)+' km of '+esc(area.name):' over '+esc(area.name));
   if(routes.on)return;
   if(state.mode==='fuel'){if(live.about!==where){live.about=where;live.kg=0;live.at=Date.now();}live.rate=burn;
-    setNow(air?'<b>'+fmt(air)+' plane'+(air===1?'':'s')+'</b>'+where+'<span class="wide">'+(air===1?' is':' are')+' burning</span><span class="thin">,</span> about <b>'+(burn<1000?fmt(Math.round(burn/100)*100)+'\u00a0kg':rough(burn/1000))+'</b> of fuel an hour':'No planes'+where+' in this snapshot');}
+    setNow(air&&burn<50?'<b>'+fmt(air)+' aircraft</b>'+where+(air===1?' is':' are')+' in the air':air?'<b>'+fmt(air)+' plane'+(air===1?'':'s')+'</b>'+where+'<span class="wide">'+(air===1?' is':' are')+' burning</span><span class="thin">,</span> about <b>'+(burn<1000?fmt(Math.round(burn/100)*100)+'\u00a0kg':rough(burn/1000))+'</b> of fuel an hour':'No planes'+where+' in this snapshot');}
   else{live.rate=0;live.about=null;setNow('<b>'+fmt(feas)+'</b> of '+fmt(rt)+' flights'+where+' could finish on batteries, <b>'+fmt(rt?feas/rt*100:0,1)+'%</b>');}
 }
 
